@@ -1,6 +1,6 @@
 import {SNORKEL_NET,snorkelNetPose,snorkelFishSize} from './imasora-coast-snorkel-net.mjs?v=120ob';
 import * as T from './three.module.min.js';
-import {SNORKEL,REEF_FISH,reefFish} from './imasora-coast-snorkeling.mjs?v=120ob';
+import {SNORKEL,REEF_FISH,reefFish,SNORKEL_SURFACE_SPOTS} from './imasora-coast-snorkeling.mjs?v=121my-tide';
 import {coastWalkingHeight} from './imasora-coast-layout.mjs?v=120mx';
 import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
 // Each tuft is rooted to the existing seabed. Two static instance batches
@@ -88,6 +88,13 @@ export function createSnorkelView(){
  const sign=mesh(new T.TorusGeometry(7,1.5,6,16),yellow,stand);sign.position.set(0,3,0);sign.rotation.x=-Math.PI/2;const tube=mesh(new T.CylinderGeometry(1.2,1.2,17,8),yellow,stand);tube.position.set(10,3,0);tube.rotation.x=Math.PI/2;stand.name='シュノーケルと魚とり網';stand.userData.nearbyName={id:'coast:snorkel',name:'シュノーケリングの入り江',hx:22,hz:22,height:25};
  const boundary=batch(new T.SphereGeometry(1,8,6),yellow,9);for(let n=0;n<9;n++){const a=-Math.PI/2+n*Math.PI/8,x=SNORKEL.x+Math.cos(a)*(SNORKEL.rx-12),z=SNORKEL.z+Math.sin(a)*(SNORKEL.rz-12);stamp(boundary,n,x,-3,z,4,4,4);}boundary.instanceMatrix.needsUpdate=true;
  const bubbles=batch(new T.SphereGeometry(1,6,4),mat(0xc6f5ff,{emissive:0x9ae5ef,emissiveIntensity:.3}),18);bubbles.visible=false;
+ const restFloats=SNORKEL_SURFACE_SPOTS.map(({x,z})=>{
+  const float=mesh(new T.TorusGeometry(12,2.2,8,24),mint);
+  float.name='潮の緩い浮上地点';
+  float.rotation.x=-Math.PI/2;
+  float.position.set(x-SNORKEL.x,0,z-SNORKEL.z);
+  return float;
+ });
  const net=new T.Group();net.name='魚とり網';root.add(net);net.visible=false;
  const shaftMat=mat(0xb9874c),netRim=mat(0x17667d,{emissive:0x19596c,emissiveIntensity:.24}),netCloth=mat(0x398a9d,{transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false});
  const handle=mesh(new T.CylinderGeometry(.85,.85,20,8),shaftMat,net);handle.name='木の網の柄';handle.rotation.x=Math.PI/2;handle.position.z=10;
@@ -104,8 +111,12 @@ export function createSnorkelView(){
  function ownBody(character,hide){if(hiddenCharacter&&(hiddenCharacter!==character||!hide)){hiddenCharacter.visible=hiddenCharacterVisible;hiddenCharacter=null;}if(hide&&character){if(!hiddenCharacter){hiddenCharacter=character;hiddenCharacterVisible=character.visible;}character.visible=false;}}
 
  function highlight(target,character){if(disposed)return;marker.visible=!!target;if(target){marker.position.set(target.x-SNORKEL.x,target.y,target.z-SNORKEL.z);marker.quaternion.copy(character?.quaternion??new T.Quaternion());}}
- function update({visible,fish=[],target=null,active=false,character=null,time=0,waveTime=0,swing=0,aim=null,swimming=false,firstPerson=false}){
+ function update({visible,fish=[],target=null,active=false,character=null,time=0,waveTime=0,swing=0,aim=null,swimming=false,firstPerson=false,current=0}){
   if(disposed)return;ownBody(character,visible&&active&&firstPerson);for(const h of handViews)h.visible=false;root.visible=visible;if(!visible)return;stand.visible=!active;grass.visible=fans.visible=active;boundary.visible=true;sway.value=waveTime;
+  for(const float of restFloats){
+   float.visible=active;
+   float.position.y=coastWave(float.position.x+SNORKEL.x,float.position.z+SNORKEL.z,waveTime).height+1.5;
+  }
   // A paused swimmer (or an unused beach rack) must not upload identical fish
   // batches every frame. Compare real poses too: catches and restored fish can
   // change at the same clock. Live waves and the hand-held net stay independent.
@@ -122,7 +133,7 @@ export function createSnorkelView(){
   let tool=null;if(hand){hand.getWorldPosition(handPoint);tool=snorkelNetPose(handPoint,character.rotation.y,swing,aim);net.position.set(handPoint.x-SNORKEL.x,handPoint.y,handPoint.z-SNORKEL.z);net.rotation.set(tool.pitch,tool.yaw,0,'YXZ');}else net.visible=false;
   const b=character.userData.snorkelNeutralBody??character.userData.collisionFootprint,scale=character.scale.y,offset=character.userData.grounding?.verticalOffset??0;
   const faceEyes=character.userData.faceFeatures??[];if(faceEyes.length){facePoint.set(0,0,0);for(const eye of faceEyes)facePoint.add(eye.getWorldPosition(handPoint));facePoint.multiplyScalar(1/faceEyes.length);}else{facePoint.set(0,((b?.maxY??40)*.72-offset)/scale,((b?.halfZ??12)*.92)/scale);character.localToWorld(facePoint);}mask.position.set(facePoint.x-SNORKEL.x,facePoint.y,facePoint.z-SNORKEL.z);mask.quaternion.copy(character.quaternion);
-  bubbles.visible=swimming&&facePoint.y<coastWave(facePoint.x,facePoint.z,waveTime).height-6;if(bubbles.visible){for(let n=0;n<18;n++){const age=(time*.7+n/18)%1,size=.5+age*.8;stamp(bubbles,n,facePoint.x+Math.sin(n*4+age*5)*age*9,facePoint.y+age*36,facePoint.z-9+Math.cos(n*3)*age*9,size,size,size);}bubbles.instanceMatrix.needsUpdate=true;}if(tool)tool.face={x:facePoint.x,y:facePoint.y,z:facePoint.z};return tool;
+  bubbles.visible=swimming&&facePoint.y<coastWave(facePoint.x,facePoint.z,waveTime).height-6;if(bubbles.visible){for(let n=0;n<18;n++){const age=(time*.7+n/18)%1,size=.5+age*.8;stamp(bubbles,n,facePoint.x+current*age*1.4+Math.sin(n*4+age*5)*age*9,facePoint.y+age*36,facePoint.z-9+Math.cos(n*3)*age*9,size,size,size);}bubbles.instanceMatrix.needsUpdate=true;}if(tool)tool.face={x:facePoint.x,y:facePoint.y,z:facePoint.z};return tool;
  }
  return{root,update,highlight,dispose(){if(disposed)return;disposed=true;ownBody(null,false);root.removeFromParent();batches.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
 }

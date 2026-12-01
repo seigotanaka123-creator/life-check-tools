@@ -491,10 +491,11 @@ body[data-ufo-space-origin="mars"] .space-transition-overlay.is-mars-atmosphere 
 .rain-rescue-matte.top{top:0}.rain-rescue-matte.bottom{bottom:0}
 .rain-rescue-film p{position:absolute;bottom:var(--matte);left:50%;width:max-content;max-width:90%;transform:translateX(-50%);box-sizing:border-box;margin:0 0 9px;padding:.28em .65em;border-radius:.28em;background:#101923de;color:#fff9e9;text-align:center;font:650 clamp(14px,2vw,22px)/1.55 system-ui,sans-serif}
 .rain-rescue-film::after{content:"";position:absolute;inset:0;background:#05070b;opacity:var(--rescue-fade,0)}
-body:is([data-rain-rescue],[data-rain-delivery-farewell]) .viewport{position:fixed;inset:0;min-height:0!important;height:100dvh!important;width:100vw;z-index:2000}
-body:is([data-rain-rescue],[data-rain-delivery-farewell]) :is(.world-player-bar,.world-camera-controls,.world-direction-guide,.imasora-control-display-toggle,.camera-reticle,#touchPad,#ufoMovePad,#rainStoryHint,#buildMenuButton,#buildPlacementMenuButton,#walkDashButton,#constructionJumpButton,.sky-wind-action){visibility:hidden!important;pointer-events:none!important}
-body:is([data-rain-rescue],[data-rain-delivery-farewell]) .viewport::before,
-body:is([data-rain-rescue],[data-rain-delivery-farewell]) .viewport::after{display:none}
+body:is([data-rain-rescue],[data-rain-delivery-farewell],[data-rain-station-meeting],[data-amane-first-visit]) .viewport{position:fixed;inset:0;min-height:0!important;height:100dvh!important;width:100vw;z-index:2000}
+body:is([data-rain-rescue],[data-rain-delivery-farewell],[data-rain-station-meeting],[data-amane-first-visit],[data-amane-repair-film]) :is(.world-player-bar,.world-camera-controls,.world-direction-guide,.imasora-control-display-toggle,.camera-reticle,#touchPad,#ufoMovePad,#rainStoryHint,#buildMenuButton,#buildPlacementMenuButton,#walkDashButton,#constructionJumpButton,.sky-wind-action){visibility:hidden!important;pointer-events:none!important}
+body:is([data-rain-rescue],[data-rain-delivery-farewell],[data-rain-station-meeting],[data-amane-first-visit]) .viewport::before,
+body:is([data-rain-rescue],[data-rain-delivery-farewell],[data-rain-station-meeting],[data-amane-first-visit]) .viewport::after{display:none}
+body:is([data-rain-station-meeting],[data-amane-first-visit]) #viewport > :not(canvas,#rainRescuePresentation){visibility:hidden!important;pointer-events:none!important}
 body[data-rain-delivery-farewell] #viewport > :not(#worldCanvas,#rainRescuePresentation){visibility:hidden!important;pointer-events:none!important}
 body[data-rain-works] .viewport{position:fixed;inset:0;min-height:0!important;height:100dvh!important;width:100vw;z-index:2000}
 body[data-rain-works] :is(.world-player-bar,.viewport-footer),
@@ -504,6 +505,8 @@ body[data-rain-works] #viewport > :not(#worldCanvas,#rainWorksPanel,#rainWorksBr
 .rain-works-preview canvas{width:100%;height:100%;display:block}
 .amane-repair-progress{position:absolute;z-index:18;left:50%;bottom:max(15%,56px);transform:translateX(-50%);width:min(56%,268px);height:12px;accent-color:#f4d197}
 .amane-repair-progress[hidden]{display:none}
+.amane-repair-survey-plan{position:absolute;top:calc(var(--matte) + 12px);right:clamp(10px,3vw,36px);width:min(33%,270px);height:auto;border:1px solid #efe2c4;border-radius:5px;box-shadow:0 5px 20px #05070b70}
+.amane-repair-survey-plan[hidden]{display:none}
 body[data-amane-repair-work] :is(.world-player-bar,.world-camera-controls){visibility:hidden!important;pointer-events:none!important}
 body[data-amane-repair-film] :is(.world-player-bar,.viewport-footer),
 body[data-amane-repair-film] #viewport>:not(#worldCanvas,.amane-repair-film){visibility:hidden!important;pointer-events:none!important}
@@ -623,19 +626,7 @@ body[data-rain-works] .viewport::before,body[data-rain-works] .viewport::after{d
 #rainWorksBrief footer{margin:12px 0 4px}
 #rainWorksBrief footer button{min-height:52px;padding:8px 16px;font-size:clamp(18px,1.8vw,23px)}
 #rainWorksBrief footer button:disabled{cursor:wait;opacity:.65}
-.rain-works-plan{
-  margin:.45em 0 .75em;padding:.5em .65em .62em;border:1px solid #7b9baa;border-radius:8px;display:flex;
-  align-items:center;justify-content:space-between;gap:.4em;background:#233b4f;color:#fff6e3;font-size:clamp(16px,1.4vw,19px);
-}
-.rain-works-plan div{flex:1;display:flex;gap:3px;transform:rotate(3deg)}
-.rain-works-plan div span{flex:1;padding:.14em .2em;border-block:3px solid #8edbe3;background:#285e71;text-align:center}
-.rain-works-dialogue p{
-  display:grid;grid-template-columns:max-content 1fr;gap:.62em;padding:.36em .5em;
-  border-left:2px solid #6f9dbb;background:#172a3e;
-}
-.rain-works-dialogue strong{color:#ffe08e}
 .rain-works-preview #rainWorksBrief[open]{width:min(840px,calc(100% - 26px))}
-.rain-works-preview :is(.rain-works-plan,.rain-works-dialogue){display:none}
 .rain-works-garage{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);gap:12px;margin:10px 0}
 .rain-works-showcase{
   position:relative;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;
@@ -674,7 +665,6 @@ body[data-rain-works] .viewport::before,body[data-rain-works] .viewport::after{d
  .rain-works-showcase canvas{height:clamp(84px,20dvh,144px)}
  .rain-works-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
  #rainWorksBrief .rain-works-choice{gap:6px;padding-inline:6px}
- .rain-works-dialogue p{grid-template-columns:1fr;gap:.15em}
 }
 @media(max-height:600px){
  .rain-works-panel header{padding-block:6px 8px}
@@ -918,7 +908,7 @@ body.world-player-game.coast-snorkel-mode .coast-snorkel-info{left:auto;right:ma
   font: 800 15px system-ui, sans-serif;
   cursor: pointer;
 }
-.sky-race-invitation #skyRaceAccept { color: #153349; background: linear-gradient(#c5f7e8, #70ccb9); border-color: #c5f7e8; }
+.sky-race-invitation :is(#skyRaceAccept,[data-accept]) { color: #153349; background: linear-gradient(#c5f7e8, #70ccb9); border-color: #c5f7e8; }
 .sky-race-invitation button:focus-visible { outline: 2px solid #ffd89a; outline-offset: 2px; }
 .sky-wind-dialog[open] {
   position:fixed;inset:auto 0 max(14px,env(safe-area-inset-bottom));margin:0 auto;
@@ -948,6 +938,89 @@ body.world-player-game.coast-snorkel-mode .coast-snorkel-info{left:auto;right:ma
   text-align:center;font:650 14px/1.45 system-ui,sans-serif;pointer-events:none;
 }
 .rain-story-hint[hidden]{display:none}
+.amane-visit-hint{top:max(56px,calc(env(safe-area-inset-top) + 50px))}
+.amane-survey-hud:not([hidden]){
+  top:max(56px,calc(env(safe-area-inset-top) + 50px));display:flex;gap:8px;align-items:center;
+  background:#172e3af2;color:#e1f5ec;border-color:#8cd7d3
+}
+.amane-survey-meter{display:flex;gap:3px;align-items:flex-end;min-width:30px;height:14px}
+.amane-survey-meter i{display:block;width:7px;height:5px;border-radius:2px;background:#66828a}
+.amane-survey-meter i:nth-child(2){height:9px}
+.amane-survey-meter i:nth-child(3){height:13px}
+.amane-survey-hud:is([data-level="1"],[data-level="2"],[data-level="3"]) i:first-child,
+.amane-survey-hud:is([data-level="2"],[data-level="3"]) i:nth-child(2),
+.amane-survey-hud[data-level="3"] i:nth-child(3){background:#f6d691}
+.sky-wind-dialog.is-amane-excavation-map{width:min(610px,calc(100% - 24px))}
+.amane-field-map-chart{position:relative;container-type:inline-size;width:min(100%,max(200px,calc((100dvh - var(--amane-map-reserve,303px)) * 1.2)));margin:8px auto 0;border-radius:11px;overflow:hidden;border:1px solid #dbb78b70;background:#713e31}
+.is-amane-winnowing-map .amane-field-map-chart{width:min(100%,max(200px,calc((100dvh - var(--amane-map-reserve,303px)) * 1.12)))}
+.is-amane-grain-bag-map .amane-field-map-chart{width:min(100%,max(200px,calc((100dvh - var(--amane-map-reserve,303px)) * 1.09)))}
+.is-amane-delivery-story .amane-field-map-chart{--amane-map-reserve:360px}
+.amane-field-map-chart canvas{display:block;width:100%;height:auto}
+.amane-delivery-guide:not([hidden]){
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+  margin-top:8px;padding:6px;border:1px solid #dfbb7770;border-radius:12px;
+  background:linear-gradient(120deg,#203653,#122841);
+}
+.amane-delivery-guide button{min-height:40px;padding-inline:11px}
+.amane-delivery-guide button:disabled{opacity:.42}
+.amane-delivery-guide p{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 9px;margin:0;text-align:center}
+.amane-delivery-guide p span{color:#e8bf78;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amane-delivery-guide strong{color:#fff0cb;font-size:1rem;overflow-wrap:anywhere}
+.sky-wind-dialog [data-amane-delivery-story].is-route-entry{
+  background:linear-gradient(#f6da91,#e2b879);color:#302618;border-color:#ffdf9e;font-weight:750
+}
+.amane-field-map-pins{position:absolute;inset:0;pointer-events:none}
+.amane-field-map-pins .amane-map-pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;
+  width:44px;min-height:44px;padding:0;border:none;background:transparent;pointer-events:auto;border-radius:50%}
+.amane-map-pin span{display:grid;place-items:center;width:28px;height:28px;width:min(28px,var(--amane-pin-size,7.25cqw));height:min(28px,var(--amane-pin-size,7.25cqw));
+  border-radius:50%;background:#255254;border:2px solid #e2f0ce;box-shadow:0 2px 7px #281a12d0;
+  color:#f4f6db;font-size:clamp(.68rem,var(--amane-pin-font,4cqw),1rem);font-weight:850}
+.is-amane-eastern-map{--amane-pin-size:6.14cqw;--amane-pin-font:3.5cqw}
+.is-amane-field-gate-map{--amane-pin-size:5.94cqw}
+.is-amane-water-ditch-map{--amane-pin-size:5.57cqw}
+.is-amane-griddle-map{--amane-pin-size:5.3cqw}
+.amane-field-map-pins .amane-map-pin[aria-pressed=true]{background:transparent}
+.amane-map-pin[aria-pressed=true] span{background:#f7cf7e;color:#3d2721;border-color:#fff1c1}
+.amane-map-pin.is-uncovered span{background:#794d36;border-style:dashed;border-color:#ffd297}
+.amane-map-pin.is-uncovered[aria-pressed=true] span{background:#f1c279;color:#3d2721}
+@media (max-width:430px), (max-height:490px){
+  .amane-field-map-pins .amane-map-pin{width:36px;min-height:36px}
+  .is-amane-water-ditch-map .amane-field-map-pins .amane-map-pin{
+    width:min(32px,9.6cqw);height:min(32px,9.6cqw);min-height:0
+  }
+}
+.amane-field-map-route{color:#a6f0d6;font-size:.88rem}
+.amane-field-map-delivery{color:#ffdf9d}
+.amane-field-map-route span:not([hidden])+span:not([hidden]){margin-inline-start:1em}
+.amane-field-map-info{margin-top:8px;padding:9px 11px;border:1px solid #adc1cd35;border-radius:9px;background:#13253f}
+.amane-field-map-info h3{margin:0;color:#ffe3a6;font-size:1rem}
+.amane-field-map-info small{display:block;margin-top:2px;color:#c2d7df}
+.amane-field-map-info small[hidden]{display:none}
+.amane-field-map-info p{margin:4px 0 0}
+.sky-wind-dialog .amane-map-related:not([hidden]){
+  margin-top:9px;min-height:38px;border-color:#b8dec8;color:#edfff3;background:linear-gradient(#2a6862,#1d4a48)
+}
+.amane-visit-dialog .amane-excavation-clue:not([hidden]){padding:8px 11px;border-left:3px solid #e4bf7a;background:#fff2cd10;color:#ffe4ae}
+.amane-receipt-controls:not([hidden]){padding:9px 11px;margin-block:9px;border:1px solid #d5bb7b75;border-radius:10px;background:#13253f}
+.amane-receipt-controls p{margin:0 0 6px;color:#ffe4ab}
+.amane-receipt-controls .sky-wind-marks{margin:0;gap:6px}
+.amane-receipt-controls button span{color:#ffc972;font-size:1.2em;font-weight:900}
+.amane-tool-controls:not([hidden]){margin-block:9px}
+.amane-tool-controls [role=status]{padding:6px 10px;border-radius:8px;background:#0c1a30a8;color:#ffe3ad}
+.amane-tool-buttons{display:grid;grid-template-columns:1fr minmax(7.8rem,1.6fr) 1fr;gap:8px}
+.amane-tool-buttons button{display:flex;align-items:center;justify-content:center;gap:6px;padding-inline:6px}
+.amane-tool-buttons button:active{transform:translateY(1px)}
+.amane-tool-buttons [data-amane-tool-action],.amane-visit-dialog .amane-tool-carry{background:linear-gradient(#f7deb0,#e7bc70);color:#262131;border-color:#f6dea8}
+.amane-tool-buttons button[aria-disabled=true]{opacity:.5;cursor:default}
+html[data-control-display=keyboard] .amane-tool-buttons button::after{margin-inline-start:0}
+@media (max-width:370px){
+  .amane-tool-buttons{gap:4px;grid-template-columns:1fr minmax(7rem,1.45fr) 1fr}
+  .amane-tool-buttons button{gap:4px}
+}
+body[data-ufo-world-map=mars] #viewport #toast,
+#viewport:has(.amane-visit-hint:not([hidden])) #toast{
+  top:auto;bottom:max(32%,calc(env(safe-area-inset-bottom) + 135px));max-width:85%;text-align:center;
+}
 .rain-story-controls.is-construction {
   position:absolute;z-index:14;inset-inline:0;bottom:max(19%,calc(env(safe-area-inset-bottom) + 48px));
   width:min(25rem,calc(100% - 32px));margin-inline:auto;display:grid;justify-items:center;gap:10px;
@@ -977,12 +1050,36 @@ body.world-player-game.coast-snorkel-mode .coast-snorkel-info{left:auto;right:ma
 @media(max-height:500px){
   .rain-story-hint{max-width:min(56%,470px);padding:5px 9px;font-size:12px}
 }
-.amane-record-visual {margin:.6rem 0;color:#ffe2a6}
-.amane-record-visual::after {
-  content:"";display:block;width:52%;height:.5rem;margin:.4rem 0;border-radius:6px;
-  background:repeating-linear-gradient(90deg,#67d1e2 0 11%,#153150 11% 13%);
+.amane-record-visual {
+  --wind-ink:#34745e;--rain-ink:#365e91;
+  margin:.65rem 0;padding:.65rem .9rem;border:1px solid #cfb889;border-radius:12px;
+  background:linear-gradient(143deg,#fff4d8,#eddbb5);color:#3d3020;
 }
-.amane-record-visual[data-period="new"]::after {width:26%}
+.amane-weather-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.amane-weather-heading canvas {
+  width:32px;height:32px;border:1px solid #af9169;border-radius:7px;
+}
+.amane-weather-legend {
+  display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86rem;
+}
+.amane-weather-legend span {display:inline-flex;align-items:center;gap:6px}
+.amane-weather-legend span::before {
+  content:"";width:.8em;height:.65em;border-radius:2px;background:var(--wind-ink);
+}
+.amane-weather-legend span+span::before {background:var(--rain-ink)}
+.amane-weather-table {width:100%;margin-top:.45rem;border-collapse:collapse;font-size:.85rem}
+.amane-weather-table th {padding:.22rem 0;font-weight:650;text-align:left}
+.amane-weather-table tr > :first-child {width:1%;padding-right:.75rem;white-space:nowrap}
+.amane-weather-table thead span:last-child {float:right;margin-left:6px}
+.amane-weather-table tbody td {
+  padding:.25rem 0;border-bottom:1px solid #a0805338;
+  background:repeating-linear-gradient(90deg,#a0805338 0 1px,transparent 1px 20%);
+}
+.amane-weather-table td span {display:block;height:5px;border-radius:2px}
+.amane-weather-wind {background:var(--wind-ink)}
+.amane-weather-rain {margin:3px 0 0 8%;background:var(--rain-ink)}
 .amane-source-evidence {
   display:grid;justify-items:center;margin:.65rem 0;overflow:hidden;
   border-radius:9px;background:#101e2b;box-shadow:0 3px 12px #0812207a;
@@ -1419,6 +1516,17 @@ body.world-player-game .transport-play .transport-note .transport-stock>div{
 }
 .transport-stock dt{font-size:13px;font-weight:700;line-height:1.28;color:#e6f5fd;overflow-wrap:anywhere}
 .transport-stock dd{margin:0;font-size:16px;font-weight:850;color:#ffe1a0;font-variant-numeric:tabular-nums}
+.transport-note>.construction-mission-cab{
+  position:static;transform:none;width:100%;max-width:100%;margin-top:8px;text-align:left;
+}
+.transport-note>.construction-mission-cab #constructionMissionAction{
+  box-sizing:border-box;max-width:100%;white-space:normal;text-align:left;
+  background:#ffdc74!important;color:#203228!important;border:2px solid #735128!important;
+  box-shadow:0 3px 0 #675135!important;
+}
+.transport-note>.construction-mission-cab #constructionMissionAction:active:not(:disabled){
+  transform:translateY(2px);box-shadow:0 1px 0 #675135!important;
+}
 @media(max-width:560px){
   body.world-player-game .transport-play.transport-active .transport-header{row-gap:7px}
   body.world-player-game .transport-play .transport-top>.imasora-control-display-toggle{font-size:12px!important}
@@ -1432,17 +1540,17 @@ body.world-player-game .transport-play .transport-note .transport-stock>div{
   body.world-player-game .transport-play.transport-active .transport-top>button:not(.imasora-control-display-toggle){padding-inline:7px;font-size:12px}
 }
 
-/* The Sky Station HUD uses the existing movement and camera controls. */
-body.world-player-game[data-ufo-world-map="sky"] {
+/* Sky Station and Amane share the same surface HUD. */
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) {
   --sky-button-top:#36617c;
   --sky-button-base:#182e46;
   --sky-button-trim:#8fc8da;
   --sky-button-icon:#b7f2f6;
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(
-  [data-player-menu], #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton,
-  #walkDashButton:not(.ufo-dash), #constructionJumpButton
-) {
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(
+  #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton
+), body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(#walkDashButton:not(.ufo-dash), #constructionJumpButton),
+  body.world-player-game #walkDashButton.ufo-dash) {
   background:linear-gradient(118deg,#ffffff12 0 13%,transparent 13% 100%),
              linear-gradient(var(--sky-button-top),var(--sky-button-base) 64%)!important;
   color:#f9fcff!important;
@@ -1450,38 +1558,38 @@ body.world-player-game[data-ufo-world-map="sky"] :is(
   border-radius:10px 16px 10px 16px!important;
   box-shadow:inset 0 1px #ffffff45,inset 0 -2px #06142670,0 3px 0 #122236,0 6px 12px #142e4d64!important;
 }
-body.world-player-game[data-ufo-world-map="sky"] .world-camera-controls.camera-distance-control {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) .world-camera-controls.camera-distance-control {
   gap:8px;
   width:148px;
   transform:none;
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(.world-camera-controls>button,.world-player-bar>[data-player-menu]){
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(.world-camera-controls>button,.world-player-bar>[data-player-menu]){
   display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:7px 10px;
   min-height:44px;font-size:13px;line-height:1.25;font-weight:800;white-space:normal;
   text-align:left;
 }
-body.world-player-game[data-ufo-world-map="sky"] .world-player-bar>[data-player-menu]{
-  --sky-button-top:#604e7d;--sky-button-base:#24213e;--sky-button-trim:#c8b8eb;--sky-button-icon:#f1dcff;
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) .world-player-bar>[data-player-menu]{
+  --sky-button-icon:var(--menu-gold,#ffdb5d);
 }
-body.world-player-game[data-ufo-world-map="sky"] #emergencyEscapeButton{
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #emergencyEscapeButton{
   --sky-button-top:#914c37;--sky-button-base:#4a261f;--sky-button-trim:#f2b16d;--sky-button-icon:#ffdb96;
 }
-body.world-player-game[data-ufo-world-map="sky"] #cameraModeButton{
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #cameraModeButton{
   --sky-button-top:#455b88;--sky-button-base:#252e53;--sky-button-trim:#9eb3e8;--sky-button-icon:#d3e0ff;
 }
-body.world-player-game[data-ufo-world-map="sky"] #walkDashButton:not(.ufo-dash){
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #walkDashButton, body.world-player-game #walkDashButton.ufo-dash){
   --sky-button-top:#996231;--sky-button-base:#4c2e21;--sky-button-trim:#ffcb80;--sky-button-icon:#ffe8a7;
 }
-body.world-player-game[data-ufo-world-map="sky"] #constructionJumpButton{
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #constructionJumpButton{
   --sky-button-top:#267d87;--sky-button-base:#163c54;--sky-button-trim:#99eddc;--sky-button-icon:#ccfff0;
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(
   [data-player-menu], #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton
 )::before {
   content:"";display:block;width:18px;height:18px;flex:0 0 18px;
   color:var(--sky-button-icon);box-sizing:border-box;pointer-events:none;
 }
-body.world-player-game[data-ufo-world-map="sky"] [data-player-menu]::before {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) [data-player-menu]::before {
   background:
     linear-gradient(currentColor,currentColor) 1px 1px/6px 6px,
     linear-gradient(currentColor,currentColor) 11px 1px/6px 6px,
@@ -1489,12 +1597,12 @@ body.world-player-game[data-ufo-world-map="sky"] [data-player-menu]::before {
     linear-gradient(currentColor,currentColor) 11px 11px/6px 6px;
   background-repeat:no-repeat;
 }
-body.world-player-game[data-ufo-world-map="sky"] #emergencyEscapeButton::before {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #emergencyEscapeButton::before {
   background:linear-gradient(#563122,#563122) center 6px/2px 5px no-repeat,
              linear-gradient(#563122,#563122) center 13px/2px 2px no-repeat,currentColor;
   clip-path:polygon(50% 0,100% 96%,0 96%);
 }
-body.world-player-game[data-ufo-world-map="sky"] #cameraDistanceButton::before {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #cameraDistanceButton::before {
   background:
     linear-gradient(currentColor,currentColor) left top/7px 2px,
     linear-gradient(currentColor,currentColor) right top/7px 2px,
@@ -1506,42 +1614,45 @@ body.world-player-game[data-ufo-world-map="sky"] #cameraDistanceButton::before {
     linear-gradient(currentColor,currentColor) right bottom/2px 7px;
   background-repeat:no-repeat;
 }
-body.world-player-game[data-ufo-world-map="sky"] #cameraModeButton::before {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #cameraModeButton::before {
   height:13px;border:2px solid currentColor;border-radius:4px;
   background:radial-gradient(circle,currentColor 0 2px,transparent 3px);
 }
-body.world-player-game[data-ufo-world-map="sky"] #viewport>:is(#walkDashButton:not(.ufo-dash),#constructionJumpButton)>span {
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #viewport>:is(#walkDashButton:not(.ufo-dash),#constructionJumpButton),
+  body.world-player-game #viewport>#walkDashButton.ufo-dash)>span {
   display:block;margin:0 auto 3px;width:27px;height:22px;font-size:0;line-height:0;
   background:var(--sky-button-icon);
 }
-body.world-player-game[data-ufo-world-map="sky"] #viewport>#constructionJumpButton>span {
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #viewport>#constructionJumpButton>span {
   clip-path:polygon(50% 0,92% 46%,68% 46%,68% 81%,32% 81%,32% 46%,8% 46%,50% 0,50% 88%,84% 88%,84% 100%,16% 100%,16% 88%,50% 88%);
 }
-body.world-player-game[data-ufo-world-map="sky"] #viewport>#walkDashButton:not(.ufo-dash)>span {
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #viewport>#walkDashButton,
+  body.world-player-game #viewport>#walkDashButton.ufo-dash)>span {
   clip-path:polygon(0 8%,23% 8%,54% 50%,23% 92%,0 92%,30% 50%,0 8%,
     46% 8%,69% 8%,100% 50%,69% 92%,46% 92%,76% 50%,46% 8%);
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(
-  [data-player-menu], #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton,
-  #walkDashButton:not(.ufo-dash), #constructionJumpButton
-):is(:active,[data-game-press=true],[data-key-held=true],[aria-pressed=true],[aria-expanded=true]):not(:disabled){
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(
+  #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton
+), body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(#walkDashButton:not(.ufo-dash), #constructionJumpButton),
+  body.world-player-game #walkDashButton.ufo-dash):is(:active,[data-game-press=true],[data-key-held=true],[aria-pressed=true],[aria-expanded=true]):not(:disabled){
   background:linear-gradient(var(--sky-button-base),var(--sky-button-top))!important;
   box-shadow:inset 0 3px 6px #040d1abe,0 1px 0 #121c2b!important;
   transform:none!important;
   translate:0 2px;
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(
-  [data-player-menu], #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton,
-  #walkDashButton:not(.ufo-dash), #constructionJumpButton
-):focus-visible{
+:is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(
+  #emergencyEscapeButton, #cameraDistanceButton, #cameraModeButton
+), body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(#walkDashButton:not(.ufo-dash), #constructionJumpButton),
+  body.world-player-game #walkDashButton.ufo-dash):focus-visible{
   outline:2px solid #e5fbff;outline-offset:3px;
 }
-body.world-player-game[data-ufo-world-map="sky"] :is(#cameraModeButton,#cameraDistanceButton):disabled{
+body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) :is(#cameraModeButton,#cameraDistanceButton):disabled{
   background:#26374c!important;color:#c8d3df!important;border-color:#71859a!important;box-shadow:inset 0 -1px #182636!important;
 }
 @media(pointer:coarse),(max-width:700px),(max-height:500px){
-  body.world-player-game[data-ufo-world-map="sky"] #viewport{--thumb-step:62px}
-  body.world-player-game[data-ufo-world-map="sky"] #viewport>:is(#walkDashButton:not(.ufo-dash),#constructionJumpButton) span{
+  body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #viewport{--thumb-step:62px}
+  :is(body.world-player-game:is([data-ufo-world-map="sky"],[data-ufo-world-map="mars"]) #viewport>:is(#walkDashButton:not(.ufo-dash),#constructionJumpButton),
+    body.world-player-game #viewport>#walkDashButton.ufo-dash) span{
     width:23px;height:18px;font-size:0;margin-bottom:2px;
   }
 }
@@ -1554,3 +1665,160 @@ body.world-player-game[data-ufo-world-map="sky"] :is(#cameraModeButton,#cameraDi
     transform:none;
   }
 }
+
+
+@media(max-width:840px),(max-height:500px) {
+  body.world-player-game[data-ufo-world-map="mars"] #viewport :is(#rainStoryHint,.amane-visit-hint,.amane-survey-hud) {
+    box-sizing:border-box;
+    inset-inline:auto max(8px,env(safe-area-inset-right));
+    top:calc(max(10px,env(safe-area-inset-top)) + 46px);
+    max-width:min(350px,calc(100% - 180px));
+    margin-inline:0;
+    transform:none;
+  }
+  body.world-player-game[data-ufo-world-map="mars"] #viewport:has(.amane-visit-hint:not([hidden]),.amane-survey-hud:not([hidden])) #rainStoryHint {
+    top:max(120px,calc(env(safe-area-inset-top) + 120px));
+  }
+}
+
+@media(max-width:560px) and (min-height:621px) {
+  body.world-player-game[data-ufo-world-map="mars"] #viewport .sky-wind-action {
+    bottom:44%;
+    box-sizing:border-box;
+    max-width:calc(100% - 24px);
+    white-space:normal;
+  }
+  body.world-player-game[data-ufo-world-map="mars"] #viewport #toast {
+    bottom:calc(44% + 56px);
+  }
+}
+@media(max-width:560px) and (max-height:620px) {
+  body.world-player-game[data-ufo-world-map="mars"] #viewport .sky-wind-action {
+    left:auto;
+    right:max(8px,env(safe-area-inset-right));
+    top:clamp(108px,35%,190px);
+    bottom:auto;
+    transform:none;
+    box-sizing:border-box;
+    max-width:calc(100% - 180px);
+    white-space:normal;
+  }
+}
+@media(max-width:380px) {
+  body.world-player-game[data-ufo-world-map="mars"]>.imasora-control-display-toggle {
+    width:max-content;
+    max-width:calc(100vw - 132px);
+    font-size:12px!important;
+    white-space:normal;
+  }
+}
+
+@media(max-width:380px) and (min-height:501px) {
+  body.world-player-game[data-ufo-world-map="mars"]>.imasora-control-display-toggle {
+    left:max(8px,env(safe-area-inset-left))!important;
+    top:max(6px,env(safe-area-inset-top))!important;
+  }
+}
+
+/* Amane action buttons keep keyboard badges and thumb positions. */
+body.world-player-game[data-ufo-world-map="mars"] .world-camera-controls {
+  --sky-button-top:var(--menu-raised);
+  --sky-button-base:var(--menu-panel);
+  --sky-button-trim:var(--menu-outline);
+  --sky-button-icon:var(--menu-focus);
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-camera-controls #cameraModeButton {
+  --sky-button-top:#364962;
+  --sky-button-base:var(--menu-panel);
+  --sky-button-trim:var(--menu-outline);
+  --sky-button-icon:var(--menu-ink);
+}
+body.world-player-game[data-ufo-world-map="mars"] #viewport :is(.sky-wind-action,#ufoDepartureButton):not(:disabled) {
+  background:var(--menu-active)!important;
+  color:var(--menu-warm-ink)!important;
+  border:1px solid #ffe88f!important;
+  border-radius:var(--menu-shape)!important;
+  box-shadow:inset 0 1px #fff9,0 3px #905717,0 6px 12px #080f1a80!important;
+  font-weight:850;
+}
+body.world-player-game[data-ufo-world-map="mars"] #viewport :is(.sky-wind-action,#ufoDepartureButton):is(:active,[data-game-press=true]):not(:disabled) {
+  box-shadow:inset 0 2px 4px #75460895,0 1px #905717!important;
+  translate:0 2px;
+}
+body.world-player-game[data-ufo-world-map="mars"] #viewport :is(#buildMenuButton,#buildPlacementControls button):not(:disabled),
+body.world-player-game[data-ufo-world-map="mars"]>.imasora-control-display-toggle {
+  background:var(--menu-plate)!important;
+  color:var(--menu-ink)!important;
+  border-color:var(--menu-outline)!important;
+  border-radius:var(--menu-shape)!important;
+  box-shadow:var(--menu-shadow)!important;
+}
+body.world-player-game[data-ufo-world-map="mars"] :is(.imasora-control-display-toggle,[data-player-menu],
+  .world-camera-controls>button,#walkDashButton,#constructionJumpButton,.sky-wind-action,#ufoDepartureButton,
+  #buildMenuButton,#buildPlacementControls button):focus-visible {
+  outline:3px solid var(--menu-focus)!important;
+  outline-offset:2px;
+}
+
+/* Amane menu layout and local boarding guidance. */
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu>header {
+  padding:12px clamp(12px,3vw,24px)!important;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu>header h2 {
+  font-size:clamp(18px,4.4vw,25px)!important;
+  line-height:1.25;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu>header small {
+  display:none;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu .world-amane-race [data-player-race] {
+  width:100%;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu
+  :is(.ufo-section>p.muted:not(.world-amane-ufo-note),#ufoBoardButton,.world-player-help>p:last-child) {
+  display:none;
+}
+body:not([data-ufo-world-map="mars"]) .world-amane-ufo-note {
+  display:none;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu :is(.ufo-section .ufo-actions,#buildCatalogButton) {
+  width:100%;
+  margin-block:8px;
+}
+body.world-player-game[data-ufo-world-map="mars"] .world-player-menu #ufoStatus {
+  padding:7px 10px;
+}
+@media(max-height:500px) and (orientation:landscape) {
+  body.world-player-game[data-ufo-world-map="mars"] .world-player-menu>header {
+    padding-block:6px!important;
+  }
+}
+
+/* The escape runs in its own view while the surface scene is held. */
+.amane-escape-dialog {
+  box-sizing:border-box;
+  width:100%;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
+  border:0;
+  background:#150e1d;
+  color:#fff2e6;
+  overflow:hidden;
+}
+.amane-escape-dialog[open] {display:grid;place-content:center;justify-items:center;gap:1rem}
+.amane-escape-dialog::backdrop {background:#150e1d}
+.amane-escape-dialog iframe {position:absolute;inset:0;width:100%;height:100%;border:0}
+.amane-escape-dialog button {padding:.75rem 1.2rem;font:inherit;border:1px solid #c5987e;border-radius:.75rem;background:#563345;color:inherit}
+.amane-escape-dialog::after {content:"";position:absolute;inset:0;pointer-events:none;background:#150e1d;opacity:0;transition:opacity .15s}
+.amane-escape-dialog.is-exiting::after {opacity:1}
+
+#amaneEscapeAction:disabled {
+  opacity:.76;
+  cursor:default;
+  background:#4d352e;
+  color:#fff1df;
+}
+#amaneEscapeAction:disabled kbd {display:none}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>アマネ星の試遊</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./ridge.css?v=121nr">
+  <link rel="stylesheet" href="./field-trials.css?v=121rf">
+</head>
+<body>
+  <canvas id="ridge" tabindex="0"></canvas>
+  <header>
+    <div class="heading"><p>アマネ星・試遊</p><h1 id="title"></h1></div>
+    <div class="top-actions">
+      <a id="courses" href="./flight-courses.html?v=121rf" hidden>コース選択 <kbd>C</kbd></a>
+      <button id="view" type="button" aria-keyshortcuts="T">視点 <kbd>T</kbd></button>
+      <button id="help" type="button">遊び方</button>
+      <button id="audio" type="button" aria-pressed="true" hidden>音あり</button>
+    </div>
+    <div class="flight-instruments">
+      <aside id="flight" aria-label="滑空中の計器" hidden>
+        <div id="flight-time" hidden><span>飛行時間</span><b id="elapsed">0:00</b></div>
+        <div><span>速度</span><b id="speed">0</b><small>km/h</small></div>
+        <div id="lift" data-active="false"><span>上昇気流</span><b id="wind">0.0</b><small>m/s</small></div>
+      </aside>
+      <aside id="route" aria-label="航法計器" hidden><span>着陸地 <b id="where"></b></span><span>地上高 <b id="height"></b> m</span><span>水平風 <b id="wind-dir"></b> m/s</span></aside>
+    </div>
+  </header>
+  <div id="landing-sighting" role="status" hidden>着陸地点</div>
+  <div class="flight-bottom">
+    <output id="status" class="status" aria-live="polite"></output>
+    <section id="landing-card" role="status" hidden>
+      <div><strong id="landing-title"></strong><p id="landing-detail"></p><button type="button" id="landed-return" aria-keyshortcuts="Enter" hidden>乗り場に戻る <kbd>Enter</kbd></button></div>
+      <figure id="landing-plot"><canvas id="landing-map" width="272" height="144" aria-hidden="true"></canvas><figcaption id="landing-legend"></figcaption></figure>
+    </section>
+    <div class="control-dock" aria-label="操作">
+      <div class="pad-area">
+        <div class="pad" data-pad aria-label="方向"><span>↑</span><span>←</span><span>→</span><span>↓</span><i></i></div>
+      </div>
+      <div class="keyboard-legend" id="keymap"></div>
+      <div class="tools">
+        <button id="reset" type="button" aria-keyshortcuts="R">やり直す <kbd>R</kbd></button>
+        <button id="launch" type="button" aria-keyshortcuts="Space" hidden>滑空を始める <kbd>Space</kbd></button>
+        <button id="dig" type="button" data-action="dig" hidden>掘る <kbd>L</kbd><span>長押し</span></button>
+      </div>
+    </div>
+  </div>
+  <dialog id="guide" aria-labelledby="help-title">
+    <h2 id="help-title">遊び方</h2>
+    <div id="help-body"></div>
+    <button type="button" id="control-display" hidden aria-keyshortcuts="F2"></button>
+    <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
+  </dialog>
+  <p id="load-error" role="alert" hidden>3Dを読み込めませんでした。ページを再読み込みしてください。</p>
+  <script type="module">
+    import('./field-trials.mjs?v=121rf').catch(error=>{
+      document.querySelector('#load-error').hidden=false;
+      if(parent!==window&&new URLSearchParams(location.search).get('from')==='mountain-stand')parent.postMessage({type:'amane-glide-error'},location.origin);
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

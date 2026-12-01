@@ -85,7 +85,7 @@
  }
  function explicitKeys(b){
   return (b.getAttribute('aria-keyshortcuts')??'').trim().split(/\s+/).filter(Boolean)
-   .map(k=>/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():/^[0-9]$/.test(k)?'Digit'+k:k);
+   .map(k=>k==='<'?'Comma':/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():/^[0-9]$/.test(k)?'Digit'+k:k);
  }
  function keysFor(b,e){
   const api=global.IMASORA_KEYS,bindings=api?.bindings??{},canonical=Object.prototype.hasOwnProperty.call(e,'imasoraConfirm');
@@ -239,7 +239,7 @@
   if(b.matches(directionSelector)){
    const key=keysFor(b,{}).find(Boolean);
    b.hidden=!key;
-   const name=key?keyName(key):'';
+   const name=key?(b.dataset.directionKeyLabel||keyName(key)):'';
    if(b.firstElementChild.textContent!==name)b.firstElementChild.textContent=name;
    return;
   }
@@ -400,11 +400,15 @@
    releaseKeyboard();
    current=rows;
    guide.setAttribute('aria-label',label);
-   guide.replaceChildren(...rows.map(([action,name,slot])=>{
+   guide.replaceChildren(...rows.map(([action,name,slot,shortcut])=>{
     const row=doc.createElement('span'),key=doc.createElement('kbd'),caption=doc.createElement('span');
     row.dataset.keyDirection='';
-    row.dataset.gameAction=action;
+    if(action)row.dataset.gameAction=action;
     if(slot!==undefined)row.dataset.directionSlot=slot;
+    if(shortcut){
+     row.setAttribute('aria-keyshortcuts',shortcut);
+     row.dataset.directionKeyLabel=shortcut;
+    }
     caption.textContent=name;
     row.append(key,caption);
     return row;

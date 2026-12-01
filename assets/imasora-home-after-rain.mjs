@@ -1,3 +1,5 @@
+import {storyFootStep,storyWalk} from './imasora-character-360.js?v=121mt-story-steps';
+
 const afterRainEase=(a,b,t)=>{const p=Math.max(0,Math.min(1,(t-a)/(b-a)));return p*p*(3-2*p);};
 const afterRainMix=(a,b,t)=>a+(b-a)*t;
 export function homeAfterRainFrame(seconds,reduced=false){
@@ -85,11 +87,11 @@ export function createHomeAfterRainScene(T,h){
     [8.06,-1.88,c,1.75,0,0,.82],
     [8.70,-1.36,c,2.31,.18,0,.40],
     [9.04,-1.43,c,2.91,.26,0,.34],
-    [9.39,-1.25,c,2.98,1.36,0,.21],
-    [9.89,-.46,c,3.065,1.54,0,.36],
-    [10.31,-.46,c,3.065,1.54,0,0],
-    [11.10,-.46,c,3.065,4.71,0,0],
-    [11.76,-1.75,c,2.93,4.71,0,.53],
+    [9.39,-1.25,c,3.14,1.36,0,.21],
+    [9.89,-.46,c,3.28,1.54,0,.36],
+    [10.31,-.46,c,3.28,1.54,0,0],
+    [11.10,-.46,c,3.28,4.71,0,0],
+    [11.76,-1.75,c,3.12,4.71,0,.53],
     [12.06,-1.86,c,2.65,3.68,0,.45],
     [12.53,-2.06,c,2.01,3.39,0,.47],
    ],[-2.06,1.95],[-.29,.36],13.11,14.07,14.51,14.99,16.04),
@@ -109,6 +111,8 @@ export function createHomeAfterRainScene(T,h){
   const airborne=t>=launchTime&&t<landTime;
   const onCushion=t>=landTime&&t<sitTime;
   const walkingOnCushion=t>=turnTime&&t<walkEnd;
+  const floorWalk=reduced||airborne||onCushion||walk<=0?null:storyWalk(fraction,to[1]-from[1],to[3]-from[3]);
+  const direction=floorWalk?Math.atan2(floorWalk.dx,floorWalk.dz)-yaw:0;
   let tuck=0,anticipation=0,pitch=0;
   if(airborne){
    const progress=(t-launchTime)/(landTime-launchTime);
@@ -127,18 +131,19 @@ export function createHomeAfterRainScene(T,h){
    pitch=.065*anticipation;
   }
   model.position.set(x,y,z);
-  model.rotation.set(pitch,yaw,reduced?0:Math.sin(t*8.6)*walk*.023);
+  model.rotation.set(pitch,yaw,0);
   model.scale.copy(baseScale);
   for(const [i,foot] of footMotion.entries()){
-   const phase=t*11.7+i*Math.PI,step=reduced?0:walk;
+   const footstep=storyFootStep(floorWalk,bodyHeight*baseScale.y,i%2);
    foot.part.position.copy(foot.standing).lerp(foot.seated,seated);
    // On the cushion, take a narrower step so the planted sole stays on the seat.
    const narrow=afterRainEase((landTime+launchTime)/2,landTime,t)*(1-afterRainEase(sitTime-.51,sitTime,t));
    const rugEdge=afterRainEase(2.64,2.94,z);
    foot.part.position.x*=1-.47*Math.max(narrow,rugEdge);
    foot.part.position.x+=.125*narrow*Math.sin(yaw)/baseScale.x;
-   let lift=Math.max(0,Math.sin(phase))*step*.05*bodyHeight;
-   let stride=Math.cos(phase)*step*.042*bodyHeight;
+   let lift=footstep.lift/baseScale.y;
+   let stride=footstep.forward*Math.cos(direction)/baseScale.z;
+   foot.part.position.x+=footstep.forward*Math.sin(direction)/baseScale.x;
    if(walkingOnCushion&&!reduced){
     const distance=Math.abs(row.homePosition.x-landing[0]);
     const cycleLength=distance/Math.max(1,Math.round(distance/.66));
@@ -155,7 +160,7 @@ export function createHomeAfterRainScene(T,h){
    foot.part.position.y+=lift+tuck*.105*bodyHeight+.047*anticipation/baseScale.y;
    foot.part.position.z+=stride-tuck*.047*bodyHeight;
    foot.part.rotation.copy(foot.standingTurn);
-   foot.part.rotation.x=afterRainMix(foot.standingTurn.x,foot.seatedTurn.x,seated)+tuck*.17;
+   foot.part.rotation.x=afterRainMix(foot.standingTurn.x,foot.seatedTurn.x,seated)+tuck*.17+footstep.tip;
   }
   const byTable=afterRainEase(2.66,2.94,z);
   const settlingOnCushion=afterRainEase(landTime-.22,landTime,t)*(1-afterRainEase(walkEnd,walkEnd+.38,t));

@@ -1,7 +1,7 @@
 import{assertCoastAccess,validateCoastAction,applyCoastEvent}from'./imasora-coast-forage.mjs?v=120ps';
 import {coastRigAccess} from './imasora-coast-rig.mjs?v=120mx';
 import {IndexedConstructionStore} from './imasora-construction-storage.js';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121if';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121ni8-amane-haul';
 import {EARTH_AUTHORITY_SCOPE,EARTH_LIVE_SCOPE} from './imasora-construction-earth-authority.js?v=120ov';
 import {canonical} from './imasora-construction-state.js';
 import {commitEarthRestore,readEarthRestore,readEarthRestoreState,validateEarthRestoreBefore,validateEarthRestoreJournal,createEarthRestoreLedger} from './imasora-construction-earth-restore-store.js?v=120pv';
@@ -21,7 +21,7 @@ import {projectStarterToolkit,assertStarterTool,requiredStarterTool} from './ima
 import {worldTransportTotals} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {prepareTransportRestorePlan,snapshotTransportRestoreRecord,sameTransportRestoreValue,validateTransportRestoreJournal} from './imasora-construction-transport-restore.mjs?v=120pv';
 import {runTransportRecoveryTask} from './imasora-construction-recovery-client.mjs?v=120pv';
-import {runWorldSaveTask,worldSaveCandidateNeedsWorker,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=121if';
+import {runWorldSaveTask,worldSaveCandidateNeedsWorker,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=121ni8-amane-haul';
 import {runSharedSaveTask} from './imasora-save-task-queue.mjs?v=120pv';
 import {commitTransportRestore,readTransportRestoreState,rememberCheckedTransportRestore} from './imasora-construction-transport-restore-store.mjs?v=120pv';
 import {assertWorldTransportWorkReceipt,assertWorldTransportWorkReceiptIdentity,isWorldTransportWorkSnapshot} from './imasora-construction-transport-work-flow.mjs?v=120pv';
@@ -470,6 +470,14 @@ export class WorldSaveService{
   recordRainSkyStage(stage,draft){
     if(this.mode!=='live')return Promise.reject(Error('物語の進行を保存できません。'));
     return this.enqueueDraft(draft,(s,snapshot)=>L.recordRainSkyStage(s,stage,snapshot));
+  }
+  recordAmaneExcavation(stage,draft){
+    if(this.mode!=='live')return Promise.reject(Error('発掘記録を保存できません。'));
+    return this.enqueueDraft(draft,(s,snapshot)=>L.recordAmaneExcavation(s,stage,snapshot));
+  }
+  recordAmaneToolShedRepair(stage,draft){
+    if(this.mode!=='live')return Promise.reject(Error('道具庫の修繕を保存できません。'));
+    return this.enqueueDraft(draft,(s,snapshot)=>L.recordAmaneToolShedRepair(s,stage,snapshot));
   }
   recordRainAmaneStage(stage,draft){
     if(this.mode!=='live')return Promise.reject(Error('物語の進行を保存できません。'));

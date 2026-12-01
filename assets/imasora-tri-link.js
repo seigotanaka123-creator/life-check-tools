@@ -713,6 +713,7 @@ class ImasoraTriLink3D {
     this.avatarTextureUrls = [];
     this.avatarLoadedCount = 0;
     this.lastTouch = null;
+    this.keeperAttackMemory = new Map();
     this.touchHistory = [];
     this.roundPath = [];
     this.decisivePath = [];
@@ -5140,6 +5141,14 @@ class ImasoraTriLink3D {
     };
   }
 
+  rememberKeeperAttack(defender, scorer, lateral) {
+    if (defender.index === 0 || scorer.index !== 0) return;
+    const matchup = JSON.stringify([defender.id, scorer.id]);
+    const tendency = clamp(lateral / GOAL_PUCK_CENTER_HALF_WIDTH, -1, 1);
+    const previous = this.keeperAttackMemory.get(matchup) ?? 0;
+    this.keeperAttackMemory.set(matchup, previous * .35 + tendency * .65);
+  }
+
   keeperTrackingPlan(player, puck = this.puck) {
     const normalX = Math.cos(player.angle);
     const normalZ = Math.sin(player.angle);
@@ -5168,13 +5177,18 @@ class ImasoraTriLink3D {
       && sectorDelta < MALLET_HALF_SECTOR * .92;
     const shouldTrack = player.active && puck.visible && this.serveTimer <= 0
       && (goalwardThreat || insideDefensiveSector);
+    const markup = player.active && player.index !== 0 && this.players?.[0]
+      ? this.keeperAttackMemory?.get(JSON.stringify([player.id, this.players[0].id])) ?? 0
+      : 0;
+    // The keeper anticipates before the shot, then reacts to the puck itself.
+    const anticipation = goalwardThreat ? 0 : markup * keeperTravel * .53;
 
     return {
       shouldTrack,
       goalwardThreat,
       targetOffset: shouldTrack
-        ? clamp(projectedTangent, -keeperTravel, keeperTravel)
-        : 0,
+        ? clamp(projectedTangent + anticipation, -keeperTravel, keeperTravel)
+        : anticipation,
       projectedTangent,
       secondsToKeeperPath,
       keeperTravel
@@ -6360,6 +6374,9 @@ class ImasoraTriLink3D {
       Number.isFinite(pose.rotationY) ? Math.round(pose.rotationY * 100000) / 100000 : null
     )));
     const coordinates = this.goalCoordinates(defender);
+    if (scorer && !testTriggered && this.touchHistory.at(-1) === scorer.index) {
+      this.rememberKeeperAttack(defender, scorer, coordinates.lateral);
+    }
     const incomingSpeed = Math.hypot(this.puck.vx, this.puck.vz);
     const entrySpeed = clamp(
       Math.max(coordinates.radialVelocity, incomingSpeed * .16),

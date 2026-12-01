@@ -1,6 +1,8 @@
 import * as T from './three.module.min.js';
+import {createStoryFootPlacement,keepStoryPalmClose,keepStoryPalmsClose,storyWalk,storyWalkFacing} from './imasora-character-360.js?v=121mv-story-palms';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs';
 import {eveningLight,createLightHalos,createLightPools} from './imasora-evening-light.mjs';
+import {RAIN_WATER_ORIGIN_RESIDENT_ID} from './imasora-world-startup.mjs?v=121nf-town-wait';
 import {buildMatureStarCharacter360,disposeMatureCharacterModel,WHITE_MICHI_ROAD_SABER_REN_ID} from './imasora-character-360.js?v=120ob';
 // Detail stays on the existing house envelope; it never changes bridge, ground,
 // body collisions, saved buildings or the map connection.
@@ -170,7 +172,8 @@ function makeEndingWeather(scene, material, geometry) {
 }
 
 function createRainStoryCast(){
-  const actorRoots=[];
+  const actorRoots=[],placeFeet=createStoryFootPlacement(T);
+  const soleOrigin=new T.Vector3(),actorOrigin=new T.Vector3();
   const shadowMap=document.createElement('canvas');shadowMap.width=shadowMap.height=64;
   const ctx=shadowMap.getContext('2d');
   const falloff=ctx.createRadialGradient(32,32,4,32,32,32);
@@ -189,17 +192,30 @@ function createRainStoryCast(){
     contact.rotation.x=-Math.PI*.5;contact.scale.set(height*1.43,height*1.12,1);
     contact.position.y=.008;base.add(contact);
     return {base,model,height,y:-bounds.min.y*ratio,scaleY:model.scale.y,
-      feet:(model.userData.feet??[]).map(part=>({part,x:part.rotation.x})),
+      feet:(model.userData.feet??[]).map(part=>({part,x:part.rotation.x,position:part.position.clone()})),
       hands:(model.userData.hands??[]).map(part=>({part,x:part.rotation.x,z:part.rotation.z,xPos:part.position.x,yPos:part.position.y,zPos:part.position.z})),
       eyes:(model.userData.faceFeatures??[]).slice(0,2).map(part=>({part,y:part.scale.y})),
     };
   }
-  function pose(a,x,z,yaw,{bob=0,pitch=0,tilt=0,steps=0,crouch=0,reach=0,embrace=0,eyes=1,y=0}={}) {
+  function pose(a,x,z,yaw,{bob=0,pitch=0,tilt=0,steps=0,crouch=0,reach=0,embrace=0,eyes=1,y=0,walk=null,faceTravel=1}={}) {
     a.base.position.set(x,y,z);
     a.model.position.y=a.y*(1-crouch)+bob;
-    a.model.rotation.set(pitch,yaw,tilt);
+    a.model.rotation.set(pitch,storyWalkFacing(yaw,walk,faceTravel),tilt);
     a.model.scale.y=a.scaleY*(1-crouch);
-    for(const [i,{part,x:rest}] of a.feet.entries())part.rotation.x=rest+(i%2?-1:1)*steps;
+    for(const [i,{part,x:rest,position}] of a.feet.entries()){
+      part.position.copy(position);
+      part.rotation.x=rest+(i%2?-1:1)*steps;
+    }
+    placeFeet(a.model,a.feet,walk,a.height,bob);
+    a.base.getWorldPosition(actorOrigin);
+    let lift=0;
+    for(const {part} of a.feet){
+      part.getWorldPosition(soleOrigin);
+      const m=part.matrixWorld.elements;
+      const sole=soleOrigin.y-Math.hypot(m[1],m[5],m[9])*(part.geometry.parameters.radius??1);
+      lift=Math.max(lift,actorOrigin.y-sole);
+    }
+    a.model.position.y+=lift/Math.hypot(a.base.matrixWorld.elements[4],a.base.matrixWorld.elements[5],a.base.matrixWorld.elements[6]);
     for(const [i,{part,x:rest,z:rz,xPos,yPos,zPos}] of a.hands.entries()){
       part.rotation.x=rest+reach*.64-(i%2?-1:1)*steps*.43;
       part.rotation.z=rz+(i%2?1:-1)*reach*.32;
@@ -207,6 +223,7 @@ function createRainStoryCast(){
       part.position.y=yPos+reach*2.3-2*embrace;
       part.position.z=i===0?mix(zPos+reach*2.8,37,embrace):zPos+reach*2.8;
     }
+    keepStoryPalmsClose(a.model);
     for(const row of a.eyes)row.part.scale.y=row.y*eyes;
   }
   function dispose(){
@@ -220,7 +237,11 @@ export function createRainStoryPrologue({reducedMotion=false}={}) {
   return createRainStoryEnding({reducedMotion, prologue:true});
 }
 
-export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=false, stationWaiting=false}) {
+export function createRainStoryWaterQueue({reducedMotion=false}={}) {
+  return createRainStoryEnding({reducedMotion, waterQueue:true});
+}
+
+export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=false, stationWaiting=false, waterQueue=false}) {
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(39,1,.05,280);
   const ambient=new T.HemisphereLight(0xdbe9f3,0x796654,2.17);
@@ -299,10 +320,22 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       }`,
   });
   const sky=new T.Mesh(new T.SphereGeometry(200,28,16),skyInk);sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
-  function house(parent,x,z,w,h,d,wall,{blueDoor=false,detail=true,roofInk=m.roof}={}) {
+  function house(parent,x,z,w,h,d,wall,{blueDoor=false,detail=true,roofInk=m.roof,interior=false}={}) {
     const g=group(parent,x,0,z);
-    box(g,wall,0,h*.5,0,w,h,d);
-    box(g,m.grout,0,.25,0,w+.18,.5,d+.2);
+    const clearWidth=blueDoor&&interior?2.74:1.38,clearHeight=blueDoor&&interior?2.64:2.24;
+    const left=-.65-clearWidth*.5,right=-.65+clearWidth*.5;
+    if(interior){
+      // The open doorway and its trim have the same clear span.
+      box(g,wall,(-w*.5+left)*.5,h*.5,d*.5,left+w*.5,h,.24);
+      box(g,wall,(right+w*.5)*.5,h*.5,d*.5,w*.5-right,h,.24);
+      box(g,wall,(left+right)*.5,(h+clearHeight)*.5,d*.5,right-left,h-clearHeight,.24);
+      box(g,wall,0,h*.5,-d*.5,w,h,.24);
+      for(const side of [-1,1])box(g,wall,side*w*.5,h*.5,0,.24,h,d);
+      box(g,m.wood,0,.08,0,w,.16,d);
+    }else{
+      box(g,wall,0,h*.5,0,w,h,d);
+      box(g,m.grout,0,.25,0,w+.18,.5,d+.2);
+    }
     const ridge=h+w*.23;
     mesh(g,geo.gable,wall,0,h,-d*.5,w,ridge-h,d);
     beam(g,roofInk,[-w*.575,h-.31,d*.5+.42],[0,ridge+.07,d*.5+.42],.16);
@@ -315,7 +348,12 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     box(g,m.wood,w*.26,ridge-.19,-d*.18,.55,1.08,.68);
     box(g,roofInk,w*.26,ridge+.37,-d*.18,.64,.12,.76);
     if(detail){
-      for(let y=1.25;y<h-.4;y+=1.08)box(g,m.trim,0,y,d*.5,w+.04,.038,.055);
+      for(let y=1.25;y<h-.4;y+=1.08){
+        if(interior&&y<clearHeight){
+          box(g,m.trim,(-w*.5+left)*.5,y,d*.5,left+w*.5,.038,.055);
+          box(g,m.trim,(w*.5+right)*.5,y,d*.5,w*.5-right,.038,.055);
+        }else box(g,m.trim,0,y,d*.5,w+.04,.038,.055);
+      }
       for(const side of [-1,1]){
         box(g,m.trim,w*side*.28,h*.68,d*.5+.04,1.03,1.39,.16);
         box(g,m.lit,w*side*.28,h*.68,d*.5+.13,.82,1.16,.07);
@@ -324,13 +362,16 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       }
     }
     const opening=group(g,-.65,0,d*.5+.08);
-    box(opening,m.dark,0,1.12,0,1.38,2.24,.13);
-    box(opening,m.lit,0,1.1,.08,1.2,2.1,.075);
-    const door=group(opening,-.63,0,.19);
-    box(door,blueDoor?m.blue:m.wood,.62,1.11,0,1.22,2.15,.1);
-    box(door,m.trim,.63,1.56,.06,.72,.56,.045);
-    ball(door,m.chrome,1.05,1.1,.09,.058,.058,.058);
-    box(g,m.grout,-.65,.09,d*.5+.49,1.72,.18,.98);
+    if(!interior){
+      box(opening,m.dark,0,1.12,0,1.38,2.24,.13);
+      box(opening,m.lit,0,1.1,.08,1.2,2.1,.075);
+    }
+    const half=clearWidth*.5;
+    const door=group(opening,-half+.06,0,.19);
+    box(door,blueDoor?m.blue:m.wood,half-.07,clearHeight*.5-.01,0,clearWidth-.16,clearHeight-.09,.1);
+    box(door,m.trim,half-.06,clearHeight*.70,.06,clearWidth*.52,.56,.045);
+    ball(door,m.chrome,clearWidth-.33,1.1,.09,.058,.058,.058);
+    box(g,m.grout,-.65,.09,d*.5+.49,clearWidth+.34,.18,.98);
     return {group:g,door};
   }
   function vessel(parent,x,y,z) {
@@ -342,6 +383,27 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     beam(g,m.steel,[-.22,1.06,0],[.22,1.06,0],.046);
     beam(g,m.steel,[.22,1.06,0],[.29,.83,0],.046);
     return g;
+  }
+  function emptyWaterVessel(parent,x,z) {
+    const can=group(parent,x,0,z);
+    geo.emptyWaterCan??=new T.LatheGeometry([[0,0],[.32,0],[.36,.08],[.41,.77],[.40,.79],[.37,.79],[.33,.08],[0,.08]]
+      .map(([r,y])=>new T.Vector2(r,y)),24);
+    mesh(can,geo.emptyWaterCan,m.steel,0,0,0,1,1,1);
+    beam(can,m.steel,[-.30,.78,0],[-.18,1.04,0],.035);
+    beam(can,m.steel,[-.18,1.04,0],[.18,1.04,0],.035);
+    beam(can,m.steel,[.18,1.04,0],[.30,.78,0],.035);
+    return can;
+  }
+  const gripUp=new T.Vector3(0,1,0),gripSpan=new T.Vector3();
+  function poseHandle(bars,start,left,right,end){
+    const line=[start,left,right,end];
+    bars.forEach((bar,i)=>{
+      const a=line[i],b=line[i+1];
+      gripSpan.copy(b).sub(a);
+      bar.position.copy(a).lerp(b,.5);
+      bar.scale.y=gripSpan.length();
+      if(bar.scale.y>1e-6)bar.quaternion.setFromUnitVectors(gripUp,gripSpan.normalize());
+    });
   }
   const {actor,pose,dispose:disposeCast}=createRainStoryCast();
 
@@ -364,7 +426,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
   }
   box(shed,m.wood,2.4,.57,.18,2.55,.13,.58);
   box(shed,m.steel,2.4,.31,.18,2.15,.62,.36);
-  const blueDoor=house(town,-21,5,7,5,5.5,m.sage,{blueDoor:true});
+  const blueDoor=house(town,-21,5,7,5,5.5,m.sage,{blueDoor:true,interior:prologue});
   const neighborDoors=[
     house(town,-17,-15,7.1,5.3,6.4,m.cream).door,
     house(town,19,-16,7.4,5.8,6.4,m.warm).door,
@@ -372,7 +434,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
   for(let i=0;i<24;i++){
     const x=(i%8-3.5)*13+sample(i+81)*5,z=-25-Math.floor(i/8)*15-sample(i+5)*7;
     house(town,x,z,6+sample(i+11)*4,3.8+sample(i)*6,5+sample(i+31)*3,[m.pale,m.cream,m.warm,m.sage][i%4],
-      {detail:!prologue&&i<16,roofInk:[m.roofWarm,m.roof,m.roofCool][(i*7+Math.floor(i/3))%3]});
+      {detail:!prologue&&!waterQueue&&i<16,roofInk:[m.roofWarm,m.roof,m.roofCool][(i*7+Math.floor(i/3))%3]});
   }
   const seaInk=new T.ShaderMaterial({
     uniforms:{uTime:{value:0},light:{value:0}},
@@ -401,131 +463,404 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       ball(town,m.tree,x,2.45,-17,.88,1.36,.88);
     }
   }
-  if(prologue){
-    const child=actor(town,'star-hero-young-seed-sky-walk-cute-comet',1.37);
-    const parent=actor(town,'star-hero-young-seed-sky-walk-cool-b-forest',2.33);
-    const hero=actor(town,WHITE_MICHI_ROAD_SABER_REN_ID,2.65);
-    const jug=vessel(town,-11.3,0,11.96);
-    const lid=jug.children[1];
+  function addWaterCistern() {
     const cistern=group(town,-6.2,0,3.8);
     cylinder(cistern,m.grout,0,.49,0,.9,.98);
     const rim=mesh(cistern,geo.ring,m.chrome,0,.99,0,.91,.91,1);
     rim.rotation.x=-Math.PI/2;
     cylinder(cistern,m.steel,0,1.02,0,.88,.07);
     box(cistern,m.wood,0,.62,.92,1.46,.36,.075);
-    const washHouse=house(town,-6.1,-2.7,5.2,4.1,4.8,m.cream,{roofInk:m.roofWarm});
-    vessel(town,-4.8,0,1.7);
-    box(town,m.pale,-8.7,.57,.05,1.8,.16,.66);
-    box(town,m.wood,-8.7,.26,.05,1.45,.52,.5);
-    washHouse.door.rotation.y=.2;
+  }
+  if(prologue||waterQueue){
+    addWaterCistern();
+    const washHouse=house(town,-6.1,-2.7,5.2,4.1,4.8,m.cream,{roofInk:m.roofWarm,interior:true});
+    washHouse.door.rotation.y=-1.63;
+
+    const notice=group(town,-6.23,1.43,4.78);
+    notice.name='給水所のひっくり返る札';
+    for(const x of [-.74,.74])box(notice,m.wood,x,-.69,0,.09,1.48,.12);
+    const axle=group(notice);
+    for(const side of [-1,1]){
+      const hinge=cylinder(notice,m.steel,side*.72,0,0,.047,.13);
+      hinge.rotation.z=Math.PI/2;
+    }
+    box(axle,m.wood,0,0,0,1.40,.54,.062);
+    const cardGeometry=new T.PlaneGeometry(1.31,.45),signTextures=[];
+    const notices=waterQueue?['夕方','17:00〜17:15']:['給水中','次は夕方'];
+    for(const [index,text] of notices.entries()){
+      const canvas=document.createElement('canvas');
+      canvas.width=512;canvas.height=176;
+      const ink=canvas.getContext('2d');
+      ink.fillStyle=index?'#f5dfb5':'#e6e9cf';ink.fillRect(0,0,512,176);
+      ink.strokeStyle='#776049';ink.lineWidth=6;ink.strokeRect(13,13,486,150);
+      ink.textAlign='center';ink.textBaseline='middle';ink.font='bold 77px sans-serif';
+      ink.fillStyle='#322916';ink.fillText(text,256,91,430);
+      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;signTextures.push(texture);
+      const label=new T.Mesh(cardGeometry,new T.MeshBasicMaterial({map:texture,toneMapped:false}));
+      label.position.z=index?-.036:.036;
+      if(index)label.rotation.set(0,Math.PI,Math.PI);
+      axle.add(label);
+    }
+
+    function disposeStreet(){
+      disposeCast();
+      for(const child of axle.children)if(child.geometry===cardGeometry)child.material.dispose();
+      for(const texture of signTextures)texture.dispose();
+      cardGeometry.dispose();
+      Object.values(geo).forEach(geometry=>geometry.dispose());
+      materials.forEach(material=>material.dispose());
+      sky.geometry.dispose();skyInk.dispose();
+      sea.geometry.dispose();seaInk.dispose();
+      stone.dispose();woodTexture.dispose();
+    }
+
+    if(waterQueue){
+      const baltia=actor(town,'star-hero-young-seed-walk-walk-cool-a-comet',2.46);
+      if(baltia.model.userData.soraDama)baltia.model.userData.soraDama.visible=false;
+      const attendant=actor(town,'star-hero-young-seed-leaf-walk-cute-crown',1.45);
+      const waiting=[
+        {id:'star-hero-young-seed-leaf-sky-cool-b-forest',x:-4.38,z:6.14,height:2.11},
+        {id:RAIN_WATER_ORIGIN_RESIDENT_ID,x:-2.35,z:7.05,height:1.95},
+        {id:'star-hero-young-seed-city-walk-cute-forest',x:-.12,z:8.22,height:1.90},
+        {id:'star-hero-young-seed-luck-walk-cool-a-forest',x:2.12,z:9.28,height:2.17},
+      ].map((person,i)=>({...person,actor:actor(town,person.id,person.height),
+        can:i===3?emptyWaterVessel(town,0,0):vessel(town,0,0,0)}));
+      const empty=waiting.at(-1).can;
+      const flask=vessel(town,0,0,0);flask.scale.setScalar(.62);
+      const focus=new T.Vector3(),palm=new T.Vector3(),target=new T.Vector3();
+      const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
+      const pointHand=(a,hand,point,weight=1)=>{
+        if(!hand)return;
+        hand.part.position.lerp(a.model.worldToLocal(target.copy(point)),weight);
+        keepStoryPalmClose(a.model,hand.part);
+      };
+      function render(renderer,t){
+        const turn=smooth(2.0,3.15,t),write=smooth(1.30,1.94,t)*(1-smooth(3.11,3.65,t));
+        axle.rotation.x=Math.PI*turn;
+        pose(attendant,-7.42,5.13,1.54,{pitch:.10,reach:.30});
+        pointHand(attendant,attendant.hands[1],palm.set(-6.88,1.48,5.00),write);
+        const walk=smooth(3.65,8.82,t),wait=smooth(9.1,10.02,t),noticeCan=smooth(9.55,10.6,t);
+        const wantToAsk=smooth(11.23,12.26,t),letGo=smooth(13.2,14.09,t);
+        const bx=mix(7.2,3.62,walk)-1.38*smooth(14.1,15.88,t),bz=mix(14.64,13.91,walk);
+        const pace=reducedMotion?0:Math.sin(t*11)*.23*(smooth(3.5,4.2,t)-smooth(8.2,8.82,t)+smooth(14.1,14.55,t)-smooth(15.35,15.9,t));
+        const lookAtLine=wantToAsk*(1-letGo);
+        pose(baltia,bx,bz,mix(mix(-1.82,-.87,wait),-2.22,lookAtLine),{
+          pitch:.036+.15*noticeCan*(1-wantToAsk),eyes:1-.13*noticeCan,steps:pace,
+          walk:storyWalk(walk,-3.58,-.73)??storyWalk(smooth(14.1,15.88,t),-1.38,0),
+          bob:Math.abs(pace)*.12,reach:.12*lookAtLine,
+        });
+        const grip=baltia.hands[1]?.part;
+        if(grip){
+          grip.getWorldPosition(palm);
+          const yaw=baltia.model.rotation.y;
+          const body=baltia.model.userData.body;
+          body.geometry.boundingBox??=new T.Box3().setFromBufferAttribute(body.geometry.attributes.position);
+          const box=body.geometry.boundingBox;
+          body.localToWorld(box.getCenter(target));
+          const radius=(box.max.x-box.min.x)*.5*body.scale.x*baltia.model.scale.x;
+          const flank=radius+.43;
+          flask.position.set(target.x+flank*Math.cos(yaw),palm.y-.79,target.z-flank*Math.sin(yaw));
+          flask.rotation.z=.042+pace*.15;
+          pointHand(baltia,baltia.hands[1],palm.copy(flask.position).add(target.set(0,.79,0)));
+        }
+        const lineStep=smooth(12.0,13.72,t);
+        for(const [i,person] of waiting.entries()){
+          const move=lineStep*(i===3?.59:1),x=person.x-.78*move,z=person.z-.41*move;
+          const step=reducedMotion?0:Math.sin(t*11+i)*.24*(smooth(12+i*.09,12.35+i*.09,t)-smooth(13.42,13.72,t));
+          const lowering=i===3?smooth(8.25,9.33,t):1;
+          pose(person.actor,x,z,-2.03,{pitch:.1+(i===3?.11*(smooth(8.15,9,t)-smooth(9.6,10.3,t)):0),steps:step,
+            bob:Math.abs(step)*.09,walk:storyWalk(move,-.78,-.41)});
+          person.can.position.set(x+(i===3?1.63:-.63),.43*(1-lowering),z+(i===3?.96:1.64));
+          if(i===3){
+            const carrying=1-smooth(9.13,9.48,t),hand=person.actor.hands[1];
+            pointHand(person.actor,hand,palm.copy(person.can.position).add(target.set(-.18,1.16,0)),carrying);
+            empty.worldToLocal(hand.part.getWorldPosition(palm));
+            poseHandle(empty.children.slice(1),target.set(-.30,.78,0),
+              new T.Vector3(-.18,1.04,0).lerp(palm,carrying),
+              new T.Vector3(.18,1.04,0).lerp(palm,carrying*.74),new T.Vector3(.30,.78,0));
+          }
+        }
+        if(t<4.45){camera.position.set(-7.55,2.14,8.7);focus.set(-6.56,1.34,4.83);}
+        else if(t<8.2){camera.position.set(5.7,3.23,18.3);focus.set(1.38,1.22,9.35);}
+        else if(t<9.89){camera.position.set(-1.56,1.43,11.52);focus.set(.68,.59,10.38);}
+        else {camera.position.set(-2.55,2.45,12.96);focus.set(2.12,1.18,11.0);}
+        camera.lookAt(focus);
+        camera.aspect=renderer.domElement.width/Math.max(1,renderer.domElement.height);
+        camera.updateProjectionMatrix();
+        sky.position.copy(camera.position);seaInk.uniforms.uTime.value=t;
+        renderer.render(scene,camera);
+        return {tap:t>=9.33,curtain:Math.max(1-smooth(0,.42,t),smooth(15.25,16.15,t)),finished:t>=16.15};
+      }
+      skyInk.uniforms.light.value=.61;seaInk.uniforms.light.value=.61;
+      return {render,dispose:disposeStreet};
+    }
+    const child=actor(town,'star-hero-young-seed-sky-walk-cute-comet',1.37);
+    const parent=actor(town,'star-hero-young-seed-sky-walk-cool-b-forest',2.33);
+    const hero=actor(town,WHITE_MICHI_ROAD_SABER_REN_ID,2.65);
+    const jug=vessel(town,-11.3,0,11.96);jug.name='青い戸まで運ぶ水のバケツ';
+    const lid=jug.children[1];
+    const shopkeeper=actor(town,'star-hero-young-seed-leaf-walk-cute-crown',1.30);
+    const washer=actor(town,'star-hero-young-seed-leaf-sky-cool-b-forest',1.70);
+    const shopBucket=group(town,-6.40,0,.88);
+    shopBucket.name='店先の桶';
+    cylinder(shopBucket,m.wood,0,.21,0,.48,.43);
+    cylinder(shopBucket,m.steel,0,.415,0,.49,.055);
+    cylinder(shopBucket,m.dark,0,.446,0,.408,.028);
+    const grip=mesh(shopBucket,new T.TorusGeometry(.22,.022,8,20,Math.PI),m.steel,0,.445,0,1,1,1);
+    grip.name='桶の取っ手';
+    const shopHandle=Array.from({length:3},()=>box(shopBucket,m.steel,0,0,0,.034,1,.034));
+    const washX=-10, washZ=.55;
+    box(town,m.pale,washX,.57,washZ,1.65,.16,1.20);
+    box(town,m.wood,washX,.26,washZ,1.32,.52,.92);
+    const bowl=group(town,washX,.65,washZ);
+    bowl.name='洗い桶';
+    cylinder(bowl,m.steel,0,.085,0,.60,.17);
+    cylinder(bowl,m.water,0,.177,0,.55,.018);
+    const bowlRim=mesh(bowl,geo.ring,m.chrome,0,.182,0,.57,.57,1);bowlRim.rotation.x=-Math.PI/2;
+    const clothGeometry=new T.PlaneGeometry(1,1,12,5);
+    const cloth=new T.Mesh(clothGeometry,mat(0xe3d9a9,{side:T.DoubleSide}));
+    cloth.name='洗い場の布';cloth.frustumCulled=false;town.add(cloth);
+    const drops=Array.from({length:5},()=>ball(bowl,m.drop,0,0,0,.018,.043,.018));
+    const leftHand=new T.Vector3(),rightHand=new T.Vector3();
+    const contactPoint=new T.Vector3(),handTarget=new T.Vector3(),palmWorld=new T.Vector3();
+    function reachTo(actor,hand,point,weight){
+      hand.part.position.lerp(actor.model.worldToLocal(handTarget.copy(point)),weight);
+      keepStoryPalmClose(actor.model,hand.part);
+    }
+    const openingBeats=[
+      {end:3.05,from:[-4.55,2.28,8.36],to:[-5.09,2.10,8.07],focus:[-6.24,1.36,4.73]},
+      {end:6.25,from:[-3.59,2.50,3.69],to:[-3.50,2.36,3.42],focus:[-6.63,1.15,.09]},
+      {end:9.55,from:[-12.30,2.45,-.63],to:[-12.13,2.36,-.53],focus:[-9.99,1.04,1.02]},
+    ];
+    const openingLength=openingBeats.at(-1).end,originalOpening=3.8;
+    function prepareOpening(time){
+      axle.rotation.x=-Math.PI*ease(.72,1.55,time);
+      const walk=ease(4.18,5.49,time),lift=ease(3.44,3.98,time),setDown=ease(5.42,5.88,time);
+      const holding=ease(3.05,3.44,time)*(1-ease(5.88,6.14,time));
+      const shopZ=mix(1.59,-1.48,walk);
+      pose(shopkeeper,-6.75,shopZ,Math.PI,{
+        y:.18*ease(4.24,4.54,time)-.02*ease(4.73,4.96,time),
+        crouch:.075*(ease(3.05,3.42,time)*(1-ease(3.74,4.09,time))+ease(5.40,5.64,time)*(1-ease(5.89,6.19,time))),
+        walk:storyWalk(walk,0,-3.07)
+      });
+      shopBucket.position.set(-6.40,.16*ease(3.98,4.62,time)+.17*lift*(1-setDown),shopZ-1.23);
+      grip.rotation.x=.68*holding;
+      grip.localToWorld(contactPoint.set(0,.22,0));
+      reachTo(shopkeeper,shopkeeper.hands[0],contactPoint,holding);
+      grip.visible=holding<=.01;
+      shopHandle.forEach(bar=>bar.visible=!grip.visible);
+      if(!grip.visible){
+        shopBucket.worldToLocal(shopkeeper.hands[0].part.getWorldPosition(palmWorld));
+        poseHandle(shopHandle,new T.Vector3(-.22,.44,0),new T.Vector3(-.1,.64,0).lerp(palmWorld,holding),
+          new T.Vector3(.1,.64,0).lerp(palmWorld,holding*.79),new T.Vector3(.22,.44,0));
+      }
+      washHouse.door.rotation.y=mix(-1.63,-.14,ease(5.95,6.24,time));
+
+      const wet=ease(6.28,6.85,time)*(1-ease(6.96,7.48,time));
+      const twist=ease(7.50,8.07,time)*(1-ease(8.88,9.37,time));
+      const holdingCloth=1-ease(9.05,9.49,time);
+      const pinch=.40-.11*twist, handHeight=1.015-.042*wet+.045*twist;
+      leftHand.set(washX-pinch,handHeight+.045*twist,washZ+.40-.11*twist);
+      rightHand.set(washX+pinch,handHeight-.045*twist,washZ+.40+.11*twist);
+      pose(washer,washX,2.03,Math.PI,{crouch:.10*wet,pitch:.09*wet,reach:.30});
+      reachTo(washer,washer.hands[1],leftHand,holdingCloth);
+      reachTo(washer,washer.hands[0],rightHand,holdingCloth);
+      washer.hands[1].part.getWorldPosition(leftHand);
+      washer.hands[0].part.getWorldPosition(rightHand);
+      const clothPositions=clothGeometry.attributes.position;
+      const clothUV=clothGeometry.attributes.uv;
+      for(let i=0;i<clothPositions.count;i++){
+        const u=clothUV.getX(i),v=clothUV.getY(i),span=Math.sin(Math.PI*u);
+        clothPositions.setXYZ(i,
+          mix(washX+(u-.5)*.79,mix(leftHand.x,rightHand.x,u),holdingCloth),
+          mix(.84+span*.012,mix(leftHand.y,rightHand.y,u)-v*(.035+span*(.04+.10*wet+.09*twist)),holdingCloth),
+          mix(washZ+.21-v*.52,mix(leftHand.z,rightHand.z,u)-v*(.41-.19*twist),holdingCloth));
+      }
+      clothPositions.needsUpdate=true;clothGeometry.computeVertexNormals();
+      for(const [index,drop] of drops.entries()){
+        const age=(time-7.91-index*.11)*2.35;
+        drop.visible=age>=0&&age<1;
+        if(drop.visible)drop.position.set((index-2)*.058,mix(.34,.19,age*age),.23+(index%2)*.055);
+      }
+    }
     skyInk.uniforms.light.value=.64;
     seaInk.uniforms.light.value=.64;
     sun.position.set(-22,27,18);
     const dialogue=[
       [4.0,7.1,'ここまでは、持てたんだけど'],
       [7.5,9.8,'おうちはどこ？'],
-      [10.2,14.1,'あの青い戸。お父さん、台所で待ってる'],
-      [21.1,23.0,'持って帰れた'],
-      [23.3,25.3,'持ってもらった'],
-      [25.7,29.3,'うん。あとはお父さんが持つよ。ほら、入ろう'],
-      [29.7,33.4,'ねえ、お父さん。ふたはちゃんと押さえたよ'],
+      [10.2,14.6,'あの青い戸の所。お父さんが台所で待ってる'],
+      [21.54,25.61,'あ、お父さん！持って帰れたけど途中で持ってもらった'],
+      [25.9,29.55,'おかえり、あとはお父さんが持つよ。ほら、入ろう'],
+      [30.57,34.02,'ありがとう、セハルネ。重かっただろう'],
+      [34.44,37.81,'ねえ、お父さん。ふたはちゃんと押さえたよ'],
     ];
     const shots=[
-      {end:3.8,from:[-3.2,4.7,11],to:[-4.5,3.5,10],focus:[-6.6,1.2,3.6]},
       {end:10.2,from:[-10.2,2.67,16.9],to:[-10.5,2.43,16.5],focus:[-10.85,1.1,11.03]},
       {end:16,from:[-11.45,2.60,16.1],to:[-12.6,2.45,15.8],focus:[-11.10,1.08,10.95]},
-      {end:21,from:[-12.5,2.5,15.1],to:[-19.3,2.8,14.8],focus:[-17.75,1.2,9.35],startFocus:[-13.0,1.25,10.25]},
-      {end:29.5,from:[-18.7,3.03,15.0],to:[-18.5,2.78,14.65],focus:[-20.8,1.25,9.15]},
-      {end:35.8,from:[-16.0,3.6,14.7],to:[-14.5,4.6,16.3],focus:[-17.9,1.2,9.4]},
+      {end:21.34,fov:43,from:[-12.5,2.5,15.1],to:[-19.3,2.8,14.8],focus:[-17.75,1.2,9.35],startFocus:[-13.0,1.25,10.25]},
+      {end:23.75,from:[-24.68,2.32,10.66],to:[-24.53,2.30,10.62],focus:[-20.31,.94,12.00]},
+      {end:25.72,from:[-18.7,3.03,15.0],to:[-18.57,2.94,14.89],focus:[-20.5,1.25,9.4]},
+      {end:29.54,from:[-24.26,2.97,13.40],to:[-24.02,2.80,13.02],focus:[-20.61,1.10,10.15]},
+      {end:34.4,from:[-18.57,2.94,14.89],to:[-18.5,2.78,14.65],focus:[-20.5,1.25,9.4]},
+      {end:40.2,from:[-16.0,3.6,14.7],to:[-14.5,4.6,16.3],focus:[-17.9,1.2,9.4]},
     ];
-    const end=35.8, focus=new T.Vector3();
-    function render(renderer,time){
-      let start=0;
-      const shot=shots.find(shot=>{
-        if(time<shot.end)return true;
+    const end=40.2, focus=new T.Vector3();
+    const frontStepY=z=>.18*(1-ease(9.12,9.48,z))-.02*(1-ease(7.60,7.90,z));
+    let openingPoseAt=-1;
+    function render(renderer,seconds){
+      const establishing=seconds<openingLength;
+      const time=establishing?originalOpening:seconds-(openingLength-originalOpening);
+      let start=establishing?0:originalOpening;
+      const activeShots=establishing?openingBeats:shots;
+      const shotTime=establishing?seconds:time;
+      const shot=activeShots.find(shot=>{
+        if(shotTime<shot.end)return true;
         start=shot.end;
         return false;
-      })??shots.at(-1);
-      const u=reducedMotion?0:ease(start,shot.end,time);
+      })??activeShots.at(-1);
+      const u=reducedMotion?0:ease(start,shot.end,shotTime);
       camera.position.set(...shot.from.map((value,i)=>mix(value,shot.to[i],u)));
       focus.set(...shot.focus.map((value,i)=>mix(shot.startFocus?.[i]??value,value,u)));
       camera.lookAt(focus);
       const {width,height}=renderer.domElement;
       camera.aspect=width/Math.max(1,height);
+      camera.fov=shot.fov??38;
       camera.updateProjectionMatrix();
       sky.position.copy(camera.position);
-      seaInk.uniforms.uTime.value=time;
+      seaInk.uniforms.uTime.value=seconds;
+      const openingTime=Math.min(seconds,openingLength);
+      if(openingPoseAt!==openingTime){prepareOpening(openingTime);openingPoseAt=openingTime;}
+      hero.base.visible=child.base.visible=!establishing;
 
       const approach=ease(4.0,7.5,time), lower=ease(6,8.4,time)*(1-ease(13,15.3,time));
-      const route=ease(15.6,21,time), settle=ease(24.5,26.0,time), leave=ease(30.3,35.7,time);
-      const facing=mix(mix(-1.49,-1.57,ease(14,15.5,time)),1.6,ease(29.0,30.3,time));
-      const step=(a,b)=>time>a&&time<b&&!reducedMotion?Math.sin((time-a)*11)*.22:0;
-      const heroX=mix(mix(-8.1,-10.0,approach),-18.6,route)+leave*7.9;
-      const heroZ=mix(mix(10.9,10.48,approach),9.12,route)+leave*1.45;
+      const route=ease(15.6,21,time),leave=ease(34.55,40.1,time);
+      const nearHero=ease(24.63,26.52,time),stepBack=ease(28.82,29.92,time);
+      const nearDad=ease(25.35,26.72,time),dadBack=ease(28.72,29.57,time);
+      const facing=mix(mix(-1.49,-1.57,ease(14,15.5,time)),1.6,ease(34.17,34.78,time));
+      const heroWalk=storyWalk(approach,-1.9,-.42)??storyWalk(route,-8.6,-1.01)
+        ??storyWalk(nearHero,-.74,0)??storyWalk(stepBack,1.24,0)??storyWalk(leave,7.16,1.45);
+      const heroX=mix(mix(-8.1,-10.0,approach),-18.6,route)-.74*nearHero +1.24*stepBack+leave*7.16;
+      const heroZ=mix(mix(10.9,10.48,approach),9.47,route)+leave*1.45;
       pose(hero,heroX,heroZ,facing,{
         crouch:.09*lower,pitch:.13*lower,
-        steps:step(4,7.5)+step(15.6,21)+step(30.3,35.7),
+        walk:heroWalk,faceTravel:stepBack>0&&stepBack<1?0:1,
       });
-      const childX=mix(-12.28,-20.19,route)-ease(27.1,29.5,time)*1.38;
-      const childZ=mix(11.08,10.87,route)-ease(28,29.85,time)*2.72;
-      const childDirection=mix(mix(1.8,-1.54,ease(14.5,15.9,time)),-Math.PI,ease(27,29,time));
-      pose(child,childX,childZ,childDirection,
-        {pitch:.12*(1-ease(6.7,8.6,time)),steps:step(15.6,21)+step(27.1,29.85)});
-      blueDoor.door.rotation.y=-1.57*ease(20.7,22.0,time)*(1-ease(30.4,32.5,time));
-      const doorStep=ease(20.9,22.0,time);
-      parent.base.visible=doorStep>.08;
-      pose(parent,-22.4-ease(26.6,27.9,time)*.56,8.95+doorStep*.49,1.03,{steps:step(20.9,22)+step(26.6,27.9)});
-      const lift=ease(13.4,15.6,time);
+      const enter=ease(29.94,31.11,time),threshold=ease(31.11,32.0,time),inside=ease(32.0,33.76,time);
+      const seesDad=ease(21.19,21.51,time),looksAtHero=ease(23.3,23.82,time)*(1-ease(25.4,25.86,time));
+      const aroundBucket=.26*ease(29.88,30.27,time)*(1-ease(30.48,30.90,time));
+      const childX=mix(-12.65,-20.12,route)-.22*enter-1.50*threshold+1.68*inside+aroundBucket;
+      const childZ=mix(11.38,12.18,route)-2.74*enter-1.65*threshold-3.72*inside;
+      let childDirection=mix(mix(1.8,-1.54,ease(14.5,15.9,time)),-2.29,seesDad);
+      childDirection=mix(childDirection,1.97-2*Math.PI,looksAtHero);
+      childDirection=mix(childDirection,-Math.PI,ease(29.29,30.01,time));
+      const perk=seesDad*(1-ease(21.75,22.65,time));
+      pose(child,childX,childZ,childDirection,{
+        pitch:.12*(1-ease(6.7,8.6,time))-.12*perk,eyes:1+.09*perk,reach:.26*perk,
+        walk:storyWalk(route,-7.47,.80)??storyWalk(enter,-.22,-2.74)??storyWalk(threshold,-1.50,-1.65)
+          ??storyWalk(inside,1.68,-3.72),y:frontStepY(childZ),
+      });
+      blueDoor.door.rotation.y=-2.54*ease(20.51,21.86,time)*(1-ease(36.77,37.83,time));
+      const doorStep=ease(20.84,22.08,time),aside=ease(22.08,22.91,time);
+      const lineUp=ease(34.60,35.35,time),returnInside=ease(35.35,36.72,time);
+      const makeRoom=ease(29.65,30.45,time),stayBack=ease(32.96,34.08,time);
+      parent.base.visible=!establishing;
+      const fatherX=-21.66-.96*aside+.74*(nearDad-dadBack)+.96*lineUp;
+      const fatherZ=6.81+2.88*doorStep+.64*(makeRoom-stayBack)-3.04*returnInside;
+      const fatherYaw=mix(mix(.30,1.64,ease(24.5,26.35,time)),Math.PI,ease(33.97,34.66,time));
+      pose(parent,fatherX,fatherZ,fatherYaw,{
+        walk:storyWalk(doorStep,0,2.88)??storyWalk(aside,-.96,0)??storyWalk(nearDad,.74,0)
+          ??storyWalk(dadBack,-.74,0)??storyWalk(makeRoom,0,.64)??storyWalk(stayBack,0,-.64)
+          ??storyWalk(lineUp,.96,0)??storyWalk(returnInside,0,-3.04),faceTravel:0,y:frontStepY(fatherZ),
+      });
+      // Keep the free palm inside the opening on both passes through the doorway.
+      if(parent.hands[1]){
+        const stepsOut=ease(20.91,21.09,time)*(1-ease(21.40,21.61,time));
+        const stepsIn=ease(35.43,35.63,time)*(1-ease(36.02,36.36,time));
+        parent.hands[1].part.position.x*=1-.26*Math.max(stepsOut,stepsIn);
+      }
+      const lift=ease(13.4,15.6,time),extend=ease(25.52,27.04,time);
+      const accept=ease(28.51,29.64,time),release=ease(28.18,28.75,time);
+      const nearSide=Math.sin(fatherYaw),inFront=Math.cos(fatherYaw);
+      const inDoor=ease(33.98,34.82,time);
+      const dadForward=mix(1.36,1.58,inDoor),dadSide=mix(1.02,.10,inDoor);
+      const heldX=mix(heroX-.88,(heroX+fatherX)*.5,extend);
+      const heldZ=mix(heroZ+1.39,(heroZ+fatherZ)*.5+1.28,extend);
       jug.position.set(
-        mix(mix(-11.3,heroX-.62,lift),-21.2,settle)-ease(27,29.5,time)*.24,
-        .34*lift*(1-settle),
-        mix(mix(11.96,heroZ+1.05,lift),9.94,settle)-ease(27,29.5,time)*1.34,
+        mix(mix(-11.58,heldX,lift),fatherX+dadForward*nearSide-dadSide*inFront,accept),
+        mix(lift*mix(.21,.25,extend),.21+frontStepY(fatherZ),accept),
+        mix(mix(12.27,heldZ,lift),fatherZ+dadForward*inFront+dadSide*nearSide,accept),
       );
-      jug.visible=time<30.0;
+      jug.rotation.y=(fatherYaw-1.64)*accept;
+      // The carrier keeps hold until the receiving palm is fully on the handle.
+      const heroHand=hero.hands[1],fatherHand=parent.hands[0];
+      const heroSupport=ease(12.88,13.49,time)*(1-release);
+      const parentSupport=ease(26.32,27.47,time);
+      if(heroHand){
+        const grip=ease(12.88,13.49,time);
+        jug.localToWorld(contactPoint.set(.195,1.18+.32*Math.sin(Math.PI*grip)+.57*Math.sin(Math.PI*release),0));
+        reachTo(hero,heroHand,contactPoint,grip*(1-release));
+        heroHand.part.position.y+=.27*Math.sin(Math.PI*release)/hero.base.scale.y;
+        keepStoryPalmClose(hero.model,heroHand.part);
+      }
+      if(fatherHand){
+        const grip=ease(26.32,27.47,time);
+        jug.localToWorld(contactPoint.set(-.195,1.18+.46*Math.sin(Math.PI*grip),0));
+        reachTo(parent,fatherHand,contactPoint,grip);
+      }
+      // Keep the bucket away from both bodies. Its bail rises toward the
+      // attached palm, and both palms support it during the brief handoff.
+      const right=new T.Vector3(.22,1.06,0),left=new T.Vector3(-.22,1.06,0);
+      if(heroHand&&heroSupport>0)right.lerp(jug.worldToLocal(heroHand.part.getWorldPosition(palmWorld)),heroSupport);
+      if(fatherHand&&parentSupport>0)left.lerp(jug.worldToLocal(fatherHand.part.getWorldPosition(palmWorld)),parentSupport);
+      if(heroSupport>0&&parentSupport<1)left.lerp(right,heroSupport*(1-parentSupport)*.72);
+      if(parentSupport>0&&heroSupport<1)right.lerp(left,parentSupport*(1-heroSupport)*.72);
+      poseHandle(jug.children.slice(3,6),new T.Vector3(-.29,.83,0),left,right,new T.Vector3(.29,.83,0));
+      jug.visible=!establishing;
       lid.position.x=.11*ease(13.7,14.4,time)*(1-ease(14.7,15.45,time));
       renderer.render(scene,camera);
-      const line=dialogue.find(([from,to])=>time>=from&&time<to)?.[2]??'';
-      return {line,curtain:Math.max(1-ease(0,.62,time),ease(34.7,end,time)),finished:time>=end};
+      const line=establishing?'':dialogue.find(([from,to])=>time>=from&&time<to)?.[2]??'';
+      return {line,curtain:Math.max(1-ease(0,.62,seconds),ease(39.15,end,time)),finished:time>=end};
     }
     return {render,dispose(){
-      disposeCast();
-      Object.values(geo).forEach(geometry=>geometry.dispose());
-      materials.forEach(material=>material.dispose());
-      sky.geometry.dispose();skyInk.dispose();
-      sea.geometry.dispose();seaInk.dispose();
-      stone.dispose();woodTexture.dispose();
+      clothGeometry.dispose();grip.geometry.dispose();
+      disposeStreet();
     }};
   }
   const train=group(town,0,0,-10.22);
+  const bodyInk=stationWaiting?mat(0x0d63bd,{roughness:.35,metalness:.38}):m.train;
+  const brimInk=stationWaiting?mat(0xf0b63b,{roughness:.29,metalness:.48}):m.trim;
+  const sillInk=stationWaiting?mat(0x782272,{roughness:.46,metalness:.25}):m.trim;
+  const windowInk=stationWaiting?mat(0x389bb1,{roughness:.22,metalness:.18}):m.window;
   box(train,m.rail,0,.58,0,35,.55,3.5);
-  box(train,m.train,0,4,0,35,.48,3.6);
-  box(train,m.trim,0,1.12,0,35,.45,3.6);
-  box(train,m.train,0,2.42,-1.69,35,2.65,.15);
+  box(train,bodyInk,0,4,0,35,.48,3.6);
+  box(train,sillInk,0,1.12,0,35,.45,3.6);
+  box(train,bodyInk,0,2.42,-1.69,35,2.65,.15);
   box(train,m.dark,0,2.5,.03,2.55,2.70,.08);
   box(train,m.lit,0,3.63,.42,2.12,.094,.30);
   box(train,m.wood, .95,1.89,.38,.46,.16,.52);
-  box(train,m.trim,0,3.88,1.83,35,.094,.08);
+  box(train,brimInk,0,3.88,1.83,35,.094,.08);
   box(train,m.pale,0,1.28,.9,2.52,.09,1.84);
-  for(const x of [-17.45,17.45])box(train,m.train,x,2.53,0,.3,2.71,3.54);
+  for(const x of [-17.45,17.45])box(train,bodyInk,x,2.53,0,.3,2.71,3.54);
   for(const x of [-9.43,9.43]){
-    box(train,m.train,x,2.52,1.72,16.02,2.56,.19);
-    box(train,m.cream,x,1.77,1.84,16.02,.13,.08);
+    box(train,bodyInk,x,2.52,1.72,16.02,2.56,.19);
+    box(train,stationWaiting?brimInk:m.cream,x,1.77,1.84,16.02,.13,.08);
   }
   for(const x of [-15.6,-12.5,-9.4,-6.3,-3.2,3.2,6.3,9.4,12.5,15.6]){
-    box(train,m.steel,x,2.94,1.848,2.55,1.28,.1);
-    box(train,m.window,x,2.94,1.91,2.29,1.03,.04);
-    box(train,m.lit,x,3.21,1.937,2.26,.33,.023);
+    box(train,stationWaiting?brimInk:m.steel,x,2.94,1.848,2.55,1.28,.1);
+    box(train,windowInk,x,2.94,1.91,2.29,1.03,.04);
+    if(!stationWaiting)box(train,m.lit,x,3.21,1.937,2.26,.33,.023);
     box(train,m.chrome,x,2.75,1.937,2.28,.034,.025);
     box(train,m.steel,x,2.94,1.96,.07,1.03,.03);
   }
   for(const x of [-14,-11,11,14]){
     const wheel=cylinder(train,m.rail,x,.51,1.76,.49,.18);wheel.rotation.x=Math.PI/2;
-    const hub=cylinder(train,m.chrome,x,.51,1.86,.24,.07);hub.rotation.x=Math.PI/2;
+    const hub=cylinder(train,stationWaiting?brimInk:m.chrome,x,.51,1.86,.24,.07);hub.rotation.x=Math.PI/2;
   }
   const trainDoors=[-1,1].map(side=>{
     const door=group(train,side*.65,0,1.82);
-    box(door,m.train,0,2.57,0,1.26,2.42,.12);
-    box(door,m.lit,0,3.08,.078,.77,.83,.038);
+    box(door,bodyInk,0,2.57,0,1.26,2.42,.12);
+    box(door,stationWaiting?windowInk:m.lit,0,3.08,.078,.77,.83,.038);
     box(door,m.chrome,-side*.46,2.28,.081,.035,.42,.044);
     return door;
   });
@@ -618,9 +953,36 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
   scene.fog=new T.FogExp2(grayFog,.013);
   const look=new T.Vector3(),camA=new T.Vector3(),camB=new T.Vector3(),size=new T.Vector2();
   if(stationWaiting){
+    const roof=mesh(train,new T.CylinderGeometry(1.82,1.82,35,28,1,true,0,Math.PI),bodyInk,0,4.22,0,.39,1,1);
+    roof.rotation.z=Math.PI/2;
+    const ribGeo=new T.TorusGeometry(1.83,.04,7,24,Math.PI);
+    for(const x of [-16.4,-12.3,-8.2,-4.1,0,4.1,8.2,12.3,16.4]){
+      const rib=mesh(train,ribGeo,brimInk,x,4.22,0,1,.39,1);rib.rotation.y=Math.PI/2;
+    }
+    for(const [z,y] of [[2.01,.98],[2.49,.53],[2.97,.19]])
+      box(train,m.steel,0,y-.075,z,1.61,.15,.54);
     const railDriver=actor(town,'star-hero-young-seed-leaf-walk-cool-b-forest',2.05);
     const attendant=actor(town,'star-hero-young-seed-leaf-walk-cool-a-crown',2.12);
-    const waiting=actor(town,'star-hero-young-seed-walk-walk-cute-crown',2.02);
+    const waiting=actor(town,RAIN_WATER_ORIGIN_RESIDENT_ID,1.95);
+    waiting.base.name='荷札を見た海辺の住民';
+    child.base.name='セハルネの無事を待つ子';
+    parent.base.name='子のそばで待つ親';
+    addWaterCistern();
+    const waitingCan=emptyWaterVessel(town,-2.72,1.56);
+    waitingCan.name='海辺の住民の空の容器';
+    const familyCan=emptyWaterVessel(town,3.86,2.30);
+    familyCan.name='親子の空の容器';
+    for(const [id,x,z,height] of [
+      ['star-hero-young-seed-leaf-sky-cool-b-forest',-6.55,6.04,2.11],
+      ['star-hero-young-seed-city-walk-cute-forest',-8.60,7.27,1.90],
+      ['star-hero-young-seed-luck-walk-cool-a-forest',-10.62,8.52,2.17],
+    ]){
+      const person=actor(town,id,height);
+      person.base.name='給水を待つ住民';
+      pose(person,x,z,-2.03,{pitch:.06});
+      emptyWaterVessel(town,x+.70,z-1.55).name='給水を待つ空の容器';
+    }
+    jug.visible=false;
     for(const a of [hero,baltia])a.base.visible=false;
     amane.visible=cloudStation.visible=false;
     weather.rain.visible=weather.rainbow.visible=false;
@@ -629,34 +991,76 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     seaInk.uniforms.light.value=.06;
     scene.fog.density=.008;
     const heading=(x,z,toX,toZ)=>Math.atan2(toX-x,toZ-z);
+    const turnToward=(a,b,amount)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*amount;
     return {dispose,render(renderer,t,report=false){
-      const arrived=ease(0,2.0,t),leaving=report?0:ease(14.1,19.5,t);
-      train.position.x=mix(-44,0,arrived)+40*leaving;
-      const open=ease(1.28,3.0,t)*(1-ease(12.3,13.5,t));
+      const arrived=ease(0,2.0,t);
+      train.position.x=mix(-44,0,arrived);
+      const open=ease(2.0,2.47,t)*(1-ease(12.3,13.5,t));
       for(const [i,door] of trainDoors.entries())door.position.x=(i===0?-1:1)*(.65+open*1.18);
-      railDriver.base.visible=t>=1.75;
-      const step=ease(1.75,3.2,t),dx=mix(-1.66,-1.50,step),dz=mix(-6.1,-4.55,step);
-      pose(railDriver,dx,dz,heading(dx,dz,1.6,-.8),{steps:reducedMotion?0:Math.sin(t*14)*4*step*(1-step)*.30,reach:.35*ease(2.0,3.7,t)});
-      pose(attendant,1.02,-4.7,-.57,{reach:report?0:.56*ease(11.5,12.6,t),pitch:.045});
-      const worry=report?.48:ease(9.0,16.7,t),childX=1.05,childZ=.35;
-      const gaze=mix(heading(childX,childZ,dx,dz),.07,worry);
-      pose(child,childX,childZ,gaze,{pitch:-.28*worry,eyes:1-.14*worry,bob:reducedMotion?0:.018*worry*Math.sin(t*4.1)});
-      pose(parent,3.21,.45,heading(3.21,.45,1.2,-1.9)-.35*worry,{pitch:.045*worry,eyes:.96});
-      pose(neighbor,-4.6,-1.95,heading(-4.6,-1.95,dx,dz),{pitch:.13*worry,crouch:.085*worry});
+      railDriver.base.visible=t>=2.48;
+      const descend=ease(2.48,3.78,t),step=ease(3.78,4.84,t);
+      const dx=-1.5*step,dz=mix(-8.50,-6.52,descend)+2.41*step;
+      const zAtDoor=dz-train.position.z;
+      const atStep=1.345-.365*ease(2.30,2.52,zAtDoor)-.45*ease(2.83,3.04,zAtDoor)
+        -.34*ease(3.22,3.44,zAtDoor)-.046*ease(3.72,4.08,zAtDoor);
+      pose(railDriver,dx,dz,mix(0,heading(dx,dz,1.6,-.8),step),
+        {y:atStep,walk:storyWalk(step,-1.5,2.41)??storyWalk(descend,0,1.98)});
+      pose(attendant,1.57,-3.08,-.57,{reach:report?0:.56*ease(11.5,12.6,t),pitch:.045});
+      const worry=report?.48:ease(7.4,14.3,t),childX=1.05,childZ=.35;
+      const residentX=-3.35,residentZ=-.1;
       const turn=ease(5.7,6.4,t)*(1-ease(8.7,9.6,t));
-      pose(waiting,-3.35,-.1,heading(-3.35,-.1,dx,dz),{reach:.48*turn,pitch:.08*turn});
-      jug.position.set(4.45,0,.92);
-      tear.visible=!report&&t>15.4&&t<20.1;
+      // The last word ends at station time 14.6. Let the look travel from
+      // the driver to the cans and on to the child before the child speaks.
+      const lookAtVessel=report?0:ease(14.62,15.42,t);
+      const lookAlongLine=report?0:ease(15.55,16.24,t);
+      const towardCan=heading(residentX,residentZ,waitingCan.position.x,waitingCan.position.z);
+      const towardLine=heading(residentX,residentZ,-6.55,6.04);
+      const residentGaze=turnToward(heading(residentX,residentZ,dx,dz),
+        turnToward(towardCan,towardLine,lookAlongLine*.55),lookAtVessel);
+      pose(waiting,residentX,residentZ,residentGaze,{
+        reach:.48*turn,pitch:mix(.08*turn,mix(.32,.18,lookAlongLine),lookAtVessel),eyes:1-.1*lookAtVessel,
+      });
+      const followGaze=report?0:ease(15.65,16.37,t);
+      const skyward=report?0:ease(16.51,17.25,t);
+      const listen=heading(childX,childZ,dx,dz);
+      const seeCan=heading(childX,childZ,waitingCan.position.x,waitingCan.position.z);
+      const gaze=report?turnToward(listen,.07,worry)
+        :turnToward(turnToward(listen,seeCan,followGaze),.10,skyward);
+      pose(child,childX,childZ,gaze,{
+        pitch:report?-.28*worry:mix(.19*followGaze,-.34,skyward),
+        eyes:1-(report?.14:.10)*worry-.06*skyward,
+        bob:reducedMotion?0:.017*skyward*Math.sin(t*4.1),
+      });
+      const watchChild=report?worry:ease(16.01,16.81,t);
+      const parentListen=report?heading(3.21,.45,1.2,-1.9):heading(3.21,.45,dx,dz);
+      pose(parent,3.21,.45,turnToward(parentListen,heading(3.21,.45,childX,childZ),watchChild),
+        {pitch:(report?.06:.08)*watchChild,eyes:.96});
+      pose(neighbor,-4.6,-1.95,heading(-4.6,-1.95,dx,dz),{pitch:.13*worry,crouch:.085*worry});
+      tear.visible=!report&&t>=17.31&&t<20.1;
       if(tear.visible){
-        child.model.updateWorldMatrix(true,true);
         child.eyes[0]?.part.getWorldPosition(eyePoint);
-        tear.position.copy(eyePoint);tear.position.z+=.1;tear.position.y-=fract(t*.98)*.29;
+        tear.position.copy(eyePoint);
+        tear.position.x+=.042*Math.sin(gaze);
+        tear.position.z+=.042*Math.cos(gaze);
+        tear.position.y-=fract((t-17.31)*.75)*.22;
       }
-      const push=report?ease(1.8,6.4,t):ease(10.1,17,t);
-      camera.position.set(mix(-5.65,.12,push),mix(2.95,1.92,push),mix(11.5,6.33,push));
-      camera.lookAt(mix(.18,1.65,push),mix(1.40,.88,push),mix(-3.92,-.35,push));
       renderer.getSize(size);camera.aspect=Math.max(.35,size.x/Math.max(1,size.y));
-      camera.fov=camera.aspect<1?48:39;camera.updateProjectionMatrix();
+      const portrait=camera.aspect<1;
+      const establishQueue=report?0:1-ease(.45,2.25,t);
+      if(!report&&t>=14.62&&t<16.52){
+        camera.position.set(portrait?-1.12:-.13,2.89,portrait?6.24:4.96);
+        camera.lookAt(-2.82,1.04,.82);
+      }else if(!report&&t>=16.52){
+        const closer=ease(16.53,19.8,t);
+        camera.position.set(mix(1.85,1.55,closer),mix(2.46,1.88,closer),mix(portrait?7.28:5.78,portrait?6.70:5.14,closer));
+        camera.lookAt(mix(1.75,1.42,closer),.99,.50);
+      }else{
+        const push=report?ease(1.8,6.4,t):ease(10.1,17,t);
+        camera.position.set(mix(-5.65,.12,push)-2.35*establishQueue,
+          mix(2.95,1.92,push)+1.85*establishQueue,mix(11.5,6.33,push)+6.6*establishQueue);
+        camera.lookAt(mix(.18,1.65,push)-5.35*establishQueue,mix(1.40,.88,push),mix(-3.92,-.35,push)+3.2*establishQueue);
+      }
+      camera.fov=portrait?48+8*establishQueue:39+5*establishQueue;camera.updateProjectionMatrix();
       sky.position.copy(camera.position);seaInk.uniforms.uTime.value=t;
       renderer.render(scene,camera);
     }};
@@ -682,14 +1086,14 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     const disembark=ease(4.0,6.9,t), run=ease(5.0,8.65,t), hug=ease(8.25,9.4,t);
     const childRunning=4*run*(1-run), walk=4*disembark*(1-disembark);
     pose(hero,mix(-.05,-.94,disembark),mix(-7.4,.16,disembark),mix(-.12,1.15,hug),
-      {bob:Math.sin(t*16)*walk*.053+Math.sin(t*3)*hug*.011,pitch:hug*.23,tilt:-hug*.051,steps:Math.sin(t*16)*walk*.4,crouch:hug*.17,reach:hug*.95,embrace:hug,eyes:mix(1,.68,hug)});
+      {bob:Math.sin(t*16)*walk*.053+Math.sin(t*3)*hug*.011,pitch:hug*.23,tilt:-hug*.051,walk:storyWalk(disembark,-.89,7.56),crouch:hug*.17,reach:hug*.95,embrace:hug,eyes:mix(1,.68,hug)});
     if(smile)smile.visible=t>=8.05;
     pose(child,mix(6.7,.57,run),mix(4.7,.74,run),mix(-2.2,-.90,hug),
-      {bob:Math.abs(Math.sin(t*19))*childRunning*.18,steps:Math.sin(t*19)*childRunning*.55,pitch:childRunning*.22,tilt:hug*.09,reach:hug*.56,eyes:mix(1,.70,hug)});
+      {bob:Math.abs(Math.sin(t*19))*childRunning*.18,walk:storyWalk(run,-6.13,-3.96,{running:true}),pitch:childRunning*.22,tilt:hug*.09,reach:hug*.56,eyes:mix(1,.70,hug)});
     const lower=ease(19.2,21.2,t);
     pose(baltia,10.4,2.54,mix(-.56,.1,lower),{pitch:mix(-.16,.25,lower),eyes:1-.42*lower,tilt:-.06*lower,bob:Math.sin(t*3.1)*.015});
     const stand=ease(21.05,25.1,t),stride=4*stand*(1-stand);
-    pose(parent,mix(15.55,13.05,stand),mix(4.31,2.54,stand),mix(-1.85,.13,stand),{bob:Math.abs(Math.sin(t*12))*stride*.064,steps:Math.sin(t*12)*stride*.38});
+    pose(parent,mix(15.55,13.05,stand),mix(4.31,2.54,stand),mix(-1.85,.13,stand),{bob:Math.abs(Math.sin(t*12))*stride*.064,walk:storyWalk(stand,-2.5,-1.77)});
     const seesRain=ease(14.7,17.3,t);
     pose(neighbor,-6.8,2.3,1.16,{pitch:-.28*seesRain,eyes:mix(1,.89,seesRain),bob:.045*seesRain*Math.sin(t*2.8)});
     const wetEye=baltia.eyes[1]?.part;
@@ -707,8 +1111,8 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       const walkHome=ease(36.1,41.5,t),step=4*walkHome*(1-walkHome);
       const x=mix(-18.45,-21.35,walkHome),z=mix(10.5,8.0,walkHome);
       blueDoor.door.rotation.y=-ease(39,40.7,t)*1.23;
-      pose(parent,x,z,-2.71,{bob:Math.abs(Math.sin(t*12))*step*.043,steps:Math.sin(t*12)*step*.41,reach:.6});
-      pose(child,x+.74,z+.48,-2.5,{bob:Math.abs(Math.sin(t*15))*step*.055,steps:Math.sin(t*15)*step*.44,reach:.68});
+      pose(parent,x,z,-2.71,{bob:Math.abs(Math.sin(t*12))*step*.043,walk:storyWalk(walkHome,-2.9,-2.5),reach:.6});
+      pose(child,x+.74,z+.48,-2.5,{bob:Math.abs(Math.sin(t*15))*step*.055,walk:storyWalk(walkHome,-2.9,-2.5),reach:.68});
       jug.position.set(x+.40,.3,z-.09);
     }else{
       train.visible=true;hero.base.visible=true;baltia.base.visible=true;neighbor.base.visible=true;
@@ -721,7 +1125,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     carts[1].position.set(mix(-5.2,-12.6,pass),0,mix(-10.5,-7.5,pass));
     for(const [i,hauler] of haulers.entries()){
       const walk=Math.sin(t*10+i*2);
-      pose(hauler,-2.47,0,Math.PI/2,{pitch:.12,reach:.88,bob:Math.abs(walk)*.038,steps:walk*.30});
+      pose(hauler,-2.47,0,Math.PI/2,{pitch:.12,reach:.88,bob:Math.abs(walk)*.038,walk:storyWalk(pass,i?-7.4:6.7,i?3:-3)});
     }
     for(const [i,drop] of flowingDrops.entries())drop.position.y=.06-fract(t*4+i/flowingDrops.length)*.48;
     pose(worker,-2.22,-2.94,-2.23,{pitch:.21,reach:.72+Math.sin(t*7)*.15});
@@ -970,10 +1374,10 @@ export function createRainStoryRestoration({baltiaId,reducedMotion=false,train=f
       const invite=ease(16,17.4,t),work=ease(25.9,27.55,t);
       const walk=4*travel*(1-travel),breath=Math.sin(t*2.8)*.021;
       pose(hero,mix(mix(-3.65,-1.25,arrival),16.08,travel),mix(.9,.05,travel),mix(1.06,2.68,travel),{
-        y:1.78*ease(.69,.86,travel),reach:grip*.76+frame.switched*.37,bob:breath+Math.sin(t*14)*walk*.047,steps:Math.sin(t*14)*walk*.4,pitch:.042,
+        y:1.78*ease(.69,.86,travel),reach:grip*.76+frame.switched*.37,bob:breath+Math.sin(t*14)*walk*.047,walk:storyWalk(travel,17.33,-.85)??storyWalk(arrival,2.4,0),pitch:.042,
       });
       pose(baltia,mix(1.28,18.4,travel),mix(-.17,-1.10,travel),mix(-.94,2.60,Math.max(invite*.32,travel)),{
-        y:1.78*ease(.61,.81,travel),reach:grip*.8+work*.82,bob:breath+Math.sin(t*13)*walk*.048,steps:Math.sin(t*13)*walk*.39,
+        y:1.78*ease(.61,.81,travel),reach:grip*.8+work*.82,bob:breath+Math.sin(t*13)*walk*.048,walk:storyWalk(travel,17.12,-.93),
         pitch:.19*ease(10,12,t)*(1-invite)+work*(1-frame.switched)*.16,
         eyes:1-.08*grip,
       });

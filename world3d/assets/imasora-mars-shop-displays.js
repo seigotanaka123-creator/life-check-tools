@@ -75,11 +75,14 @@ export function buildMarsShopDisplays(structure = { size: [104, 60, 88] }) {
   };
   const crate = (parent, width, depth, height, position) => {
     const group = new THREE.Group(); group.position.fromArray(position); parent.add(group);
-    box(group, [width, .8, depth], [0, .4, 0], m.wood, true);
-    for (const s of [-1, 1]) {
-      box(group, [.65, height, depth], [s * (width / 2 - .325), height / 2, 0], m.woodLight, true);
-      for (let i = 0; i < 2; i++)
-        box(group, [width, height / 2 - .24, .65], [0, (i + .5) * height / 2, s * (depth / 2 - .325)], m.woodLight, true);
+    const baseHeight=.8,plank=.65,sideHeight=height-baseHeight;
+    box(group, [width, baseHeight, depth], [0, baseHeight/2, 0], m.wood, true);
+    for (const side of [-1, 1]) {
+      box(group, [plank, sideHeight, depth], [side*(width-plank)/2, baseHeight+sideHeight/2, 0], m.woodLight, true);
+      for (let row=0;row<2;row++) {
+        box(group, [width-2*plank, sideHeight/2-.18, plank],
+          [0, baseHeight+(row+.5)*sideHeight/2, side*(depth-plank)/2], m.woodLight, true);
+      }
     }
     return group;
   };

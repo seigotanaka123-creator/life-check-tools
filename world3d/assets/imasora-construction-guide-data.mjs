@@ -32,7 +32,7 @@ export const blend=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const worksOp=(id,key,label,seconds)=>({id,key,label,seconds});
 const repeatedWork=(names,recipe)=>names.flatMap((area,batch)=>recipe(area).map(op=>({...op,area,batch})));
 const numbered=['1回目','2回目','3回目','4回目'];
-const pads=['手前','中央','奥'];
+const castingForms=['上流用接続部','中央の試験台座','下流用接続部'];
 export const RAIN_WORKS_STAGES=[
  {vehicle:'excavator',name:'ショベルカー',jobs:repeatedWork(['手前左','手前右','奥左','奥右'],area=>[
   worksOp('aim','right',area+'の掘る印へ旋回しよう',6),worksOp('dig','lower',area+'の深さの線までバケットを下ろそう',7),
@@ -56,16 +56,16 @@ export const RAIN_WORKS_STAGES=[
  ])},
  {vehicle:'pump',name:'ポンプ車',jobs:[
   worksOp('deploy','work','車体の支えを広げよう',8),
-  ...repeatedWork(pads,area=>[
-   worksOp('aim','right',area+'の型枠にホースの先を合わせよう',8),
-   worksOp('pour','work',area+'の型枠を高さの線まで満たそう',17),
-   worksOp('finish','left',area+'を端から端まで均等に満たそう',14),
+  ...repeatedWork(castingForms,area=>[
+   worksOp('aim','right',area+'の投入口にホースの先を合わせよう',8),
+   worksOp('pour','work',area+'の型枠へ生コンを流そう',17),
+   worksOp('finish','left',area+'の仕上げ。ホースを左右に動かして均等に流そう',14),
   ]),
   worksOp('stow','lower','ポンプ車の支持脚をしまおう',8),
  ]},
  {vehicle:'crane',name:'クレーン車',jobs:[
   worksOp('deploy','work','車体の支えを広げよう',10),
-  ...repeatedWork(['上流部材','下流部材'],area=>[
+  ...repeatedWork(['上流用接続部','下流用接続部'],area=>[
    worksOp('aim','left',area+'の吊り金具へブームを合わせよう',8),worksOp('hook','lower','フックを吊り金具まで下ろそう',9),
    worksOp('lift','raise','支え台より高くつり上げよう',10),worksOp('swing','right','黄色い据え付け枠まで旋回しよう',13),
    worksOp('lower','lower','継ぎ目の線を見ながら部材を降ろそう',12),

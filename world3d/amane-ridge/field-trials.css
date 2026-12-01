@@ -1,0 +1,93 @@
+[hidden] { display:none !important; }
+#landing-sighting{position:fixed;transform:translate(-50%,-100%);pointer-events:none;padding:3px 9px;border:1px solid #b0ff48;border-radius:5px;background:#16291eea;color:#e5ffbb;font:bold 13px/1.4 system-ui;letter-spacing:.08em;box-shadow:0 2px 7px #18232165}
+#landing-sighting::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#b0ff48}
+#courses {display:inline-flex;align-items:center;gap:6px;border:1px solid #93a6ac;border-radius:10px;padding:8px 12px;color:#f5f3e9;background:#213946;text-decoration:none;font-weight:bold;pointer-events:auto}
+#route {position:fixed;top:86px;left:50%;transform:translateX(-50%);display:flex;gap:14px;border:1px solid #8b959e95;border-radius:9px;padding:7px 13px;background:#152933e8;color:#d8e2df;white-space:nowrap;font:13px system-ui;pointer-events:none}
+#route b {color:#ffdf9f;font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:660px){#courses {padding:6px;font-size:12px}#route{gap:7px;padding:4px 8px}.distance header{gap:3px}.distance .top-actions{gap:3px}.distance .top-actions kbd{display:none}}
+
+#landing-card{--edge:#ffae96;position:fixed;left:50%;bottom:max(105px,17vh);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:18px;padding:12px 16px;border:1px solid var(--edge);border-left:5px solid var(--edge);border-radius:10px;color:#fff6ea;background:linear-gradient(105deg,#462c2e,#241e29 77%);box-shadow:0 5px 18px #10132189;pointer-events:none}
+#landing-card[data-result="success"]{--edge:#a9ecc7;background:linear-gradient(105deg,#214d48,#182b33 77%)}
+#landing-title{color:var(--edge);font-size:clamp(20px,2.5vw,29px);line-height:1.15}
+#landing-detail{margin:5px 0 0;max-width:22em;font-size:15px;line-height:1.45}
+#landing-plot{flex:none;margin:0;width:136px;text-align:center}
+#landing-map{display:block;width:136px;height:72px;border:1px solid #758080;border-radius:5px;background:#14232a}
+#landing-plot figcaption{margin-top:3px;color:#f5e7cb;font:600 12px/1.4 system-ui}
+#landing-legend span{display:block}
+@media(max-width:620px),(max-height:490px){#landing-card{padding:8px 10px;gap:8px;bottom:100px}#landing-map{width:98px;height:52px}#landing-detail{font-size:13px}#landing-plot{width:98px}#landing-plot figcaption{font-size:11px}}
+header .heading { border-color:#91d4c8; background:linear-gradient(110deg,#1c3944f5,#1c293bec); }
+header .heading p { color:#b8e7da; }
+.top-actions button { border-color:#899fae; background:linear-gradient(150deg,#385462,#203444); }
+.status { bottom:114px; width:max-content; white-space:normal; text-align:center; font-size:clamp(14px,1.3vw,17px); }
+.status[data-tone="success"] { background:#203e41; border-color:#98ddc8; color:#dcfff0; }
+.status[data-tone="caution"] { background:#482e30; border-color:#e5a38d; color:#fff1e2; }
+#flight {
+  position:fixed; top:26px; left:50%; transform:translateX(-50%);
+  display:flex; gap:1px; overflow:hidden; border:1px solid #8eb4b89e; border-radius:11px;
+  background:#1d3542e6; box-shadow:0 4px 24px #12172961; pointer-events:none;
+}
+
+#flight #wind,#route #wind-dir {color:#8ee3ff}
+#flight #lift[data-active="true"] {background:#205568}
+#flight div { display:flex; align-items:baseline; gap:.4em; padding:9px 12px; white-space:nowrap; }
+#flight div+div { border-left:1px solid #83a0ae66; }
+#flight span,#flight small { font-size:11px; color:#cae2e3; }
+#flight b { font-size:19px; font-variant-numeric:tabular-nums; }
+#flight [data-active="true"] { background:#3a665d; color:#dcfff0; }
+#launch { color:#253430; background:linear-gradient(145deg,#d7efc9,#88b9a5); border-color:#d1efd8; }
+#keymap { gap:16px; }
+#keymap span { display:inline-flex; align-items:center; gap:4px; }
+#keymap strong { color:#ecf4f5; font-size:12px; margin-left:3px; }
+@media (max-width:760px) {
+  #flight { top:74px; }
+  #flight div { padding:5px 9px; }
+  #flight b { font-size:16px; }
+  .status { bottom:129px; }
+}
+@media (max-height:430px) {
+  .status { bottom:92px; }
+}
+
+#landed-return{pointer-events:auto;cursor:pointer;margin-top:9px;padding:7px 12px;color:#152e36;background:#d9f4ee;border:1px solid #9dd3ca;border-radius:7px;font:700 14px system-ui}
+#courses[role="button"]{cursor:pointer}
+
+/* The selected control display takes priority over the screen width. */
+html[data-control-display="touch"] .pad-area{display:block}
+html[data-control-display="touch"] :is(.keyboard-legend,kbd){display:none}
+html[data-control-display="keyboard"] .pad-area{display:none}
+html[data-control-display="keyboard"] .keyboard-legend{display:flex;flex-wrap:wrap;gap:6px 12px}
+html[data-control-display="keyboard"] :is(.tools,.distance .top-actions) kbd{display:inline-flex}
+#control-display{margin:0 0 12px}
+@media(max-width:680px){
+  html[data-control-display="keyboard"] .distance .control-dock{flex-wrap:wrap}
+  html[data-control-display="keyboard"] .distance #keymap{padding:5px 9px}
+  html[data-control-display="keyboard"] .distance .tools{margin-left:auto}
+}
+
+.flight-instruments,.flight-bottom{display:contents}
+.distance .flight-bottom{
+  position:fixed;inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none
+}
+.distance .flight-bottom :is(.status,#landing-card,.control-dock){position:static;transform:none;max-width:100%}
+.distance .control-dock{width:100%}
+@media(max-width:1050px){
+  .distance header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px 8px}
+  .distance .heading{justify-self:start}
+  .distance .flight-instruments{grid-column:1/-1;display:flex;align-items:center;flex-direction:column;gap:4px}
+  .distance :is(#flight,#route){position:static;transform:none;max-width:100%}
+  .distance #route{flex-wrap:wrap;justify-content:center}
+}
+@media(max-width:420px){
+  .distance .top-actions{align-self:center}
+  .distance .top-actions :is(button,a){padding:6px;font-size:12px}
+  .distance #flight div{padding:4px 6px}
+}
+
+.distance .flight-bottom:has(#landing-card:not([hidden])) :is(.pad-area,#keymap){display:none}
+.distance .flight-bottom:has(#landing-card:not([hidden])) .control-dock{justify-content:flex-end}
+@media(orientation:landscape) and (max-height:490px) and (max-width:1050px){
+  .distance .flight-instruments{flex-flow:row wrap;justify-content:center;align-items:center}
+  .distance:has(#landing-card:not([hidden])) :is(#route,#flight>div:not(#flight-time)){display:none}
+  .distance:has(#landing-card:not([hidden])) #flight-time{display:flex;gap:6px;align-items:baseline;padding:2px 8px}
+}

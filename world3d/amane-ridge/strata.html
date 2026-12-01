@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>水滴を読む地層｜アマネ星</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./ridge.css?v=121nr">
+  <link rel="stylesheet" href="./strata.css?v=121pu">
+</head>
+<body class="strata">
+  <canvas id="ridge" tabindex="0" aria-label="アマネ星の地層。実際に移動し、ドリルで土を掘る3D試遊"></canvas>
+  <header>
+    <div class="heading"><p id="strata-mode">アマネ星</p><h1>水滴を読む地層</h1></div>
+    <div class="top-actions">
+      <button id="camera" type="button">視点 <kbd>T</kbd></button>
+      <button id="help" type="button">遊び方</button>
+      <button id="sound" type="button" aria-pressed="true" aria-label="効果音">音あり</button>
+      <button id="leave-strata" type="button" hidden>山道へ戻る</button>
+    </div>
+  </header>
+  <aside class="survey" aria-label="発掘記録">
+    <div class="survey-title">危険な土 <b id="hazard-total"></b> か所</div>
+    <label for="progress">自分で掘った安全な土 <output id="tally"></output></label>
+    <progress id="progress"></progress>
+    <p id="exit-note" aria-live="polite"></p>
+    <div class="survey-actions">
+      <button id="clue-log" type="button" hidden>手掛かり帳</button>
+      <button id="restart" type="button">やり直す <kbd>R</kbd></button>
+    </div>
+  </aside>
+  <aside class="field-tip"><span class="drop-icon"></span>水滴は、斜めも含む周りの危険な土の数です。</aside>
+  <div id="read-clue" hidden>
+    <canvas id="read-symbol" width="128" height="128" role="img"></canvas>
+    <div id="read-scopes" class="read-scopes" hidden>
+      <div id="previous-scope" class="clue-scope" hidden><span></span><b></b><div></div></div>
+      <div id="current-scope" class="clue-scope"><span></span><b></b><div></div></div>
+    </div>
+    <div class="scope-key"><span>断面番号は入口側から</span><span class="scope-excavated"><i aria-hidden="true"></i>掘った跡</span></div>
+  </div>
+  <output id="status" class="status" aria-live="polite">土壁に近づこう</output>
+  <div class="control-dock" aria-label="操作">
+    <div class="pad-area">
+      <div class="pad" data-pad aria-label="移動"><span>↑</span><span>←</span><span>→</span><span>↓</span><i></i></div>
+    </div>
+    <div class="keyboard-legend"><b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></b><span>前後左右に移動</span></div>
+    <div class="tools">
+      <div class="pitch-controls" aria-label="手掛かりと目印">
+        <button type="button" data-action="read">範囲を見る <kbd>Q</kbd></button>
+        <button type="button" data-action="mark" id="mark">印をつける <kbd>F</kbd></button>
+      </div>
+      <div class="pitch-controls motion" aria-label="ジャンプとダッシュ">
+        <button type="button" data-action="dash">ダッシュ <kbd>K</kbd></button>
+        <button type="button" data-action="jump" title="Space・J・E・B">ジャンプ <kbd>Space</kbd></button>
+      </div>
+      <button type="button" data-action="dig" id="dig">掘る <kbd>L</kbd><span>長押し</span></button>
+    </div>
+  </div>
+  <dialog id="clue-notebook" aria-labelledby="clue-notebook-title">
+    <h2 id="clue-notebook-title">手掛かり帳</h2>
+    <p>投影された手掛かりから2つ選んで、範囲を見比べられます。</p>
+    <div id="clue-log-entries" class="clue-log-entries" role="group" aria-label="投影された手掛かり"></div>
+    <div class="read-scopes">
+      <div id="log-scope-a" class="clue-scope"><span></span><b></b><div></div></div>
+      <div id="log-scope-b" class="clue-scope"><span></span><b></b><div></div></div>
+    </div>
+    <div class="scope-key"><span>断面番号は入口側から</span><span class="scope-excavated"><i aria-hidden="true"></i>掘った跡</span></div>
+    <form method="dialog"><button type="submit">発掘に戻る</button></form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">水滴が示す周りの土</h2>
+    <p>水滴は、掘った区画に面・辺・角で接する危険な土の数です。上下にある斜めの土も数えます。白い輪の周りは安全です。</p>
+    <p>光の印の近くで「範囲を見る」を使うと、水滴が数える周囲の土を確認できます。奥に隠れた土にも枠が出ます。</p>
+    <p>水滴2つの範囲に土が2か所あれば、両方が危険です。印を付けて、隣の手掛かりと見比べましょう。範囲がすっぽり重なるときは、水滴の数の差を、重なっていない土の数と比べられます。</p>
+    <p>危険な土を掘ると、その上の土の天井が崩れます。危険だと思う区画には印をつけましょう。</p>
+    <p>掘りたい土の正面に立ちます。金色の枠はドリルが届く土を示します。別の土に移るときはLを離して押し直します。</p>
+    <p id="guide-exit"></p>
+    <form method="dialog"><button type="submit">遊びに戻る</button></form>
+  </dialog>
+  <dialog id="result" aria-labelledby="result-title">
+    <h2 id="result-title">脱出成功</h2>
+    <p id="result-detail"></p>
+    <div class="dialog-actions">
+      <button id="same" type="button">同じ地層で挑戦</button>
+      <button id="new" type="button">新しい地層で挑戦</button>
+      <button id="change-difficulty" type="button" hidden>難易度を選び直す</button>
+      <button id="result-leave" type="button" hidden>山道へ戻る</button>
+      <button id="resume" type="button">続ける</button>
+    </div>
+  </dialog>
+  <dialog id="difficulty" aria-labelledby="difficulty-title">
+    <h2 id="difficulty-title">難易度を選ぶ</h2>
+    <div class="difficulty-options">
+      <button type="button" data-level="easy"><strong>やさしい</strong><span>土を掘って道を作り、立体の手掛かりを読む</span><kbd>1</kbd></button>
+      <button type="button" data-level="normal"><strong>ふつう</strong><span>坂を登り、手掛かりを一つずつ読んで掘る地層</span><kbd>2</kbd></button>
+      <button type="button" data-level="hard"><strong>むずかしい</strong><span>坑道の奥まで使う広い地層</span><kbd>3</kbd></button>
+    </div>
+    <div class="difficulty-nav">
+      <button id="difficulty-back" type="button" hidden>遊びに戻る</button>
+      <button id="difficulty-leave" type="button" hidden>山道へ戻る</button>
+    </div>
+  </dialog>
+  <p id="strata-locked" role="alert" hidden>本編クリア後、アマネ星の下流の岩穴から入れます。</p>
+  <p id="load-error" role="alert" hidden>3Dの試遊を表示できませんでした。ページを再読み込みしてください。</p>
+  <script type="module">
+    import('./strata-view.mjs?v=121q1').catch(error => {
+      if (error?.message === 'strata-locked') {
+        document.documentElement.dataset.strataLocked = 'true';
+        document.querySelector('#strata-locked').hidden = false;
+        return;
+      }
+      document.querySelector('#load-error').hidden = false;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

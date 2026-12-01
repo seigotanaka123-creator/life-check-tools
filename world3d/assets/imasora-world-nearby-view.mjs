@@ -32,45 +32,53 @@ export function createNearbyNamesView({canvas,camera,mount=document.body}={}) {
  const refreshObstacles=now=>{
   if(now-lastObstacles<150)return;
   lastObstacles=now;
-  obstacles=[...document.querySelectorAll('button,dialog[open],.world-player-bar,.free-hud-top,.transport-header,.transport-trial-time,.construction-keyboard-hint,#touchPad,#ufoMovePad,.construction-move-pad')].filter(o=>o.getClientRects().length&&getComputedStyle(o).visibility!=='hidden').map(o=>o.getBoundingClientRect());
+  const controls=document.querySelectorAll('button:not([hidden], [hidden] *, dialog:not([open]) *),dialog[open],.world-player-bar,.free-hud-top,.transport-header,.transport-trial-time,.construction-keyboard-hint,#touchPad,#ufoMovePad,.construction-move-pad');
+  obstacles=[];
+  for(const el of controls){
+   const bounds=el.getBoundingClientRect();
+   if(bounds.width&&bounds.height&&getComputedStyle(el).visibility!=='hidden')obstacles.push(bounds);
+  }
  };
+ function setHidden(el,hidden){if(el.hidden!==hidden)el.hidden=hidden;}
+ function hideLabels(){setHidden(text,true);setHidden(guide,true);}
  function updateGuide(t,rect){
-  if(!t||rect.height<168||rect.width<220){guide.hidden=true;return;}
+  if(!t||rect.height<168||rect.width<220){setHidden(guide,true);return;}
   const width=Math.min(320,rect.width-24),key=t.id+'|'+width;
   if(guideKey!==key){
    guideKey=key;guideName.textContent=t.name;guideBody.textContent=t.guide;
-   guide.style.width=width+'px';guide.hidden=false;guideHeight=guide.offsetHeight;
+   guide.style.width=width+'px';setHidden(guide,false);guideHeight=guide.offsetHeight;
   }
   const blocked=[...obstacles,{left:t.screen.x-117,right:t.screen.x+117,top:t.screen.y-36,bottom:t.screen.y+34}];
   const left=rect.left+12,right=rect.right-width-12,top=rect.top+14,bottom=rect.bottom-guideHeight-14;
   const slots=[[left,top],[right,top],[left,top+72],[right,top+72],[left,bottom],[right,bottom]];
   const slot=slots.find(([x,y])=>y+guideHeight<=rect.bottom-8&&!blocked.some(b=>x<b.right&&x+width>b.left&&y<b.bottom&&y+guideHeight>b.top));
-  guide.hidden=!slot;
+  setHidden(guide,!slot);
   if(slot){guide.dataset.target=t.id;guide.style.left=slot[0]+'px';guide.style.top=slot[1]+'px';}
  }
  return {update(context) {
-  if(context.enabled===false){model.update(context);text.hidden=guide.hidden=true;return;}
+  if(context.enabled===false){model.update(context);hideLabels();return;}
   if(lastMap!==context.map){model.update({...context,enabled:false});lastMap=context.map;}
   // Do not force a layout or project roofs which cannot show a nearby name.
   // Still update all distances so walking away re-arms the same three-second name.
   const shown=new Set(model.shown),eligible=t=>!shown.has(t.id)||t.id===model.activeId&&context.now<model.activeUntil;
   const nearby=t=>eligible(t)&&nameTargetDistance(context.actor,t)<=Math.max(48,t.enterDistance??48)+48;
   const needsGuide=t=>t.guide&&nameTargetDistance(context.actor,t)<=88;
-  if(!context.targets.some(t=>nearby(t)||needsGuide(t))){model.update({...context,targets:context.targets.map(t=>({...t,displayable:false}))});text.hidden=guide.hidden=true;return;}
+  if(!context.targets.some(t=>nearby(t)||needsGuide(t))){model.update({...context,targets:context.targets.map(t=>({...t,displayable:false}))});hideLabels();return;}
   rect??=canvas.getBoundingClientRect();const targets=context.targets.map(t=>nearby(t)||needsGuide(t)?({...t,screen:projectNearbyName(t,camera,rect)}):({...t,displayable:false}));
-  refreshObstacles(context.now);
   const facility=targets.filter(t=>t.screen&&needsGuide(t)).sort((a,b)=>nameTargetDistance(context.actor,a)-nameTargetDistance(context.actor,b))[0];
+  const nameVisible=targets.some(t=>nearbyNameFits(t.screen,t.name,rect));
+  if(facility||nameVisible)refreshObstacles(context.now);
   updateGuide(facility,rect);
-  if(!targets.some(t=>nearbyNameFits(t.screen,t.name,rect))){model.update({...context,targets:targets.map(t=>({...t,displayable:false}))});text.hidden=true;return;}
+  if(!nameVisible){model.update({...context,targets:targets.map(t=>({...t,displayable:false}))});setHidden(text,true);return;}
   const target=model.update({...context,targets:targets.map(t=>({...t,displayable:t.displayable!==false&&nearbyNameFits(t.screen,t.name,rect,obstacles)}))});
-  if(!target?.screen){text.hidden=true;return;}
+  if(!target?.screen){setHidden(text,true);return;}
   if(target.until!==deadline){deadline=target.until;clearTimeout(expiryTimer);expiryTimer=setTimeout(()=>{text.hidden=true;},Math.max(0,target.until-context.now));}
   if(text.textContent!==target.name)text.textContent=target.name;
-  text.dataset.target=target.id;text.style.left=target.screen.x+'px';text.style.top=target.screen.y+'px';text.hidden=false;
-  if(measuredName!==target.name||measuredCanvasWidth!==rect.width){const r=text.getBoundingClientRect();measuredName=target.name;measuredWidth=r.width;measuredHeight=r.height;measuredCanvasWidth=rect.width;}
+  text.dataset.target=target.id;text.style.left=target.screen.x+'px';text.style.top=target.screen.y+'px';
+  if(measuredName!==target.name||measuredCanvasWidth!==rect.width){setHidden(text,false);const r=text.getBoundingClientRect();measuredName=target.name;measuredWidth=r.width;measuredHeight=r.height;measuredCanvasWidth=rect.width;}
   const r={left:target.screen.x-measuredWidth/2,right:target.screen.x+measuredWidth/2,top:target.screen.y-measuredHeight,bottom:target.screen.y};
   const clipped=r.left<rect.left+4||r.right>rect.right-4||r.top<rect.top+4||r.bottom>rect.bottom-4;
   const covered=obstacles.some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top);
-  text.hidden=clipped||covered;
- },hide(){text.hidden=guide.hidden=true;},dispose(){clearTimeout(expiryTimer);observer?.disconnect();viewport?.removeEventListener('resize',invalidate);viewport?.removeEventListener('scroll',invalidate,true);viewport?.visualViewport?.removeEventListener('resize',invalidate);viewport?.visualViewport?.removeEventListener('scroll',invalidate);text.remove();guide.remove();}};
+  setHidden(text,clipped||covered);
+ },hide(){hideLabels();},dispose(){clearTimeout(expiryTimer);observer?.disconnect();viewport?.removeEventListener('resize',invalidate);viewport?.removeEventListener('scroll',invalidate,true);viewport?.visualViewport?.removeEventListener('resize',invalidate);viewport?.visualViewport?.removeEventListener('scroll',invalidate);text.remove();guide.remove();}};
 }

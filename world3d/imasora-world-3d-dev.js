@@ -4,7 +4,7 @@ import {coastTerrainBodySamples,coastTerrainBodyFloor,coastTerrainBodyBlocked,co
 import {createCoastGroundCamera} from './assets/imasora-coast-camera-ground.mjs?v=120mx';
 import {createCoastPebbleUI} from './assets/imasora-coast-pebble-ui.mjs?v=121gy';
 import {createCoastFruitUI} from './assets/imasora-coast-fruit-ui.mjs?v=121gz';
-import {createSnorkelController} from './assets/imasora-coast-snorkel-ui.mjs?v=121gy';
+import {createSnorkelController} from './assets/imasora-coast-snorkel-ui.mjs?v=121my-tide';
 import {createCoastWhaleScene} from './assets/imasora-coast-whale-scene.mjs?v=120oe';
 let coastWhaleScene=null;
 let coastPebbles=null,crabCameraRestore=null,coastFruits=null,coastSnorkel=null;
@@ -25,10 +25,10 @@ import {createConstructionBridgeUI} from './assets/imasora-construction-bridge-u
 let constructionTownBridge=null,constructionBridgeUI=null,constructionSurroundings=null;
 import{createCoastForageUI}from'./assets/imasora-coast-forage-ui.mjs?v=120ps';
 import {createSkyCloudGround, skyRaceEntryZ, skyRaceShoreContains} from './assets/imasora-sky-cloud-ground.mjs?v=121it-race-island';
-import {createSkyMapAtmosphere,createSkyWindObservation} from './assets/imasora-sky-map-atmosphere.mjs?v=121id-station';
+import {createSkyMapAtmosphere,createSkyWindObservation} from './assets/imasora-sky-map-atmosphere.mjs?v=121n2';
 let skyWindObservation=null;
-import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121il-story-guide';
-import {createTideCaveObservation,createCaveDiagramCanvas,tideCaveObservationPoint} from './assets/imasora-coast-tide-cave-view.mjs?v=121c2';
+import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121n2';
+import {createTideCaveObservation,createCaveDiagramCanvas,tideCaveObservationStand} from './assets/imasora-coast-tide-cave-view.mjs?v=121ne2-water-label';
 let coastRumors = null;
 let coastObservation = null;
 let coastSkyDiagramRead = false;
@@ -45,9 +45,9 @@ import {createWorldShadowCache,suspendHiddenDebugMatrices} from './assets/imasor
 import {createHighLive} from './assets/imasora-construction-high-live.mjs?v=120pv';
 import './assets/imasora-autosave.js?v=121e3';
 import {createConstructionAutoSaveGate} from './assets/imasora-construction-autosave-key.mjs?v=121ed';
-import {bindJumpButton,SKY_JUMP_VELOCITY,SKY_JUMP_GRAVITY,releasedJumpVelocity,createTravelAcceleration} from './assets/imasora-construction-locomotion.mjs?v=121d1';
+import {bindJumpButton,SKY_JUMP_VELOCITY,SKY_JUMP_GRAVITY,releasedJumpVelocity,createTravelAcceleration} from './assets/imasora-construction-locomotion.mjs?v=121qx';
 import {trackConstructionOverlay} from './assets/imasora-construction-overlays.mjs?v=120gm';
-import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121gy';
+import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121n3';
 import {installConstructionMissionAccess} from './assets/imasora-construction-shared-field.mjs?v=120ey';
 
 import {createCharacterJumpAction} from './assets/imasora-character-jump-action.mjs?v=120lt';
@@ -59,7 +59,7 @@ import {constructionContactCacheRevision} from './assets/imasora-construction-co
 import {createNativeDoorNavigator,closestNativeDoor} from './assets/imasora-construction-native-door.mjs?v=121cr';
 import {createDoorGroundProbe,createDoorSurfaceReader} from './assets/imasora-construction-door-ground.mjs?v=120ez';
 import {createConcreteVehicleProbe,concreteWorldColliderBlocks} from './assets/imasora-construction-concrete/workshop-fence.mjs?v=120ov';
-import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121ir-cloud-start';
+import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121qz';
 import {townReturnUrl,saveThenReturnToTown} from './assets/imasora-world-town-return.mjs?v=120go';
 import {createHeldDashButton,bindContextSpaceAction} from './assets/imasora-hold-dash.mjs?v=120od';
 import {concreteWorldPreview,concreteWorldProfileCheck} from './assets/imasora-construction-concrete/world-contract.mjs?v=116';
@@ -73,7 +73,7 @@ import {createWorldMapMenu,createBuildingCatalog} from './assets/imasora-world-m
 import {createBuildingGroundProbe,constructionBuildingCandidate} from './assets/imasora-construction-building-ground.mjs?v=120et';
 import {buildingCameraFrame} from './assets/imasora-construction-building-camera.mjs?v=120et';
 import {nearbySceneObjects,readNearbySceneTargets} from './assets/imasora-world-nearby-scene.mjs?v=121e3';
-import {createNearbyNamesView} from './assets/imasora-world-nearby-view.mjs?v=121cz';
+import {createNearbyNamesView} from './assets/imasora-world-nearby-view.mjs?v=121rd';
 import {createWorldMovePad} from './assets/imasora-world-move-pad.mjs?v=121fy';
 let nearbyNamesView=null,nearbyNameObjects=[];
 function nameWorldObject(object,id,name,footprint,height=60,kind='building',guide){
@@ -114,15 +114,18 @@ function updateNearbyNames(){
   const now=performance.now();
   nearbyNamesView??=createNearbyNamesView({canvas:els.canvas,camera});
   nearbyNamesView.update({map:state.map,actor:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z},targets:readNearbySceneTargets(nearbyNameObjects,scene),now,
-    enabled:worldBooted&&state.labels&&!document.hidden&&!state.ufoBoarded&&!state.selectedBuildId&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog()});
+    enabled:worldBooted&&state.labels&&!amaneVisitActions?.fittingToolDoor&&!document.hidden&&!state.ufoBoarded&&!state.selectedBuildId&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog()});
 }
 let constructionBuildingGroundProbe=null,constructionBuildingGroundSource=null;
 import {isResettableBuilding} from './assets/imasora-world-map-reset-store.js?v=120pv';
 import {createLookControls} from './assets/imasora-world-look-controls.js?v=492';
-import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,hasTownStationStoryAccess,rainArcadeProgress,canStartRainWindChapter,markRainArcadeScene,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121c5';
+import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,alreadyReachedRainStation,townArrivalRoute,townTravelNotice,rainArcadeProgress,canStartRainWindChapter,markRainArcadeScene,rainFirstDepartureSeen,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121nh-first-departure';
+import {createMaterialSourceClient} from './assets/imasora-construction-material-source.mjs?v=121nc-town-arrival';
 import * as THREE from "./assets/three.module.min.js";
+import {createStoryFootPlacement,keepStoryPalmClose,storyWalk} from './assets/imasora-character-360.js?v=121mv-story-palms';
+const placeDepartureGuideFeet=createStoryFootPlacement(THREE);
 import {observeWorldCanvasSize} from './assets/imasora-world-canvas-size.js?v=121ea';
-import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121ie';
+import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121j0-cab-guide';
 import {openSavedTransportWork} from './assets/imasora-construction-transport-runtime.mjs?v=121fa';
 import {createTransportMigrationView} from './assets/imasora-construction-transport-migration-view.mjs?v=120pv';
 import {createWorldTransportSceneBridge} from './assets/imasora-construction-transport-site-view.mjs?v=120pv';
@@ -132,7 +135,7 @@ import {createWorldExcavationController} from './assets/imasora-construction-wor
 import {ExcavationAuthoritySession,excavationAuthorityPreview} from './assets/imasora-construction-earth-session.js?v=120pv';
 import {ExcavationLedgerSession,excavationLedgerPreview} from './assets/imasora-construction-excavation-session.js?v=120pv';
 import {createUfoFlightSurveyView} from './assets/imasora-ufo-flight-survey.js?v=464';
-import {WorldSaveService,WorldAuthorityStore,worldSaveMode,WORKSHOP_MATERIAL_KEY,ExcavationAuthorityStore,ConstructionProfileProjectPreviewStore} from './assets/imasora-world-save-service.js?v=121if';
+import {WorldSaveService,WorldAuthorityStore,worldSaveMode,WORKSHOP_MATERIAL_KEY,ExcavationAuthorityStore,ConstructionProfileProjectPreviewStore} from './assets/imasora-world-save-service.js?v=121ni8-amane-haul';
 import {createWorldTimberController} from './assets/imasora-construction-world-timber-view.js?v=121gg';
 import {createWorldSoilController} from './assets/imasora-construction-world-soil-view.js?v=121ig';
 import {soilStartupResume} from './assets/imasora-construction-soil-startup.mjs?v=120pv';
@@ -144,18 +147,19 @@ import { createSpaceMaterialGuide } from './assets/imasora-space-material-guide.
 import { createMaterialBookContact } from './assets/imasora-space-material-catalog.js?v=441';
 import { createSpaceMaterialBook, disposeSpaceMaterialBook, MATERIAL_BOOK_SIZE } from './assets/imasora-space-material-book.js?v=120ds';
 import { createConstructionGround, disposeConstructionGround } from './assets/imasora-construction-ground.js?v=121gj';
-import { createMarsSky, updateMarsSky } from './assets/imasora-mars-sky.js?v=20260905-mars-landscape-v424';
-import { createMarsLandscape, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES } from './assets/imasora-mars-landscape.js?v=121iw-farewell';
-import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING } from './assets/imasora-sky-station-interior.js?v=121iw-farewell';
+import { createMarsSky, updateMarsSky } from './assets/imasora-mars-sky.js?v=121mx-amane-stars';
+import { amaneSurface, createMarsLandscape, createAmaneGround, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES, AMANE_ESCAPE_PORTS, createAmaneIntakePlan, canTalkToAmaneRoadResident, amaneStorageProgress } from './assets/imasora-mars-landscape.js?v=121rd';
+import {GLIDE_APPROACH,GLIDE_GATE,GLIDE_STAND,glideTrailContains,glideTrailHeightAt,inGlideBoardingArea} from './assets/imasora-amane-glide-stand.mjs?v=121qw';
+import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyWorksBriefing,createSkyStationMeeting,createSkyFirstReturn,createSkySecondReturn,createSkyDriverHandoff,addStationFreightCrates,createSkyWaterLoading,createSkyWaterCart,createRainWaterCanister,rainWaterCabinCount,STATION_LATCH_SECONDS,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING,createRainWorksCratedPart,rainWorksPartMaterials } from './assets/imasora-sky-station-interior.js?v=121ni-amane-haul';
 import { interplanetaryRoute, interplanetaryForward, planetDeparturePath, planetSurfaceArrival } from './assets/imasora-ufo-interplanetary-route.js?v=20260905-return-v416';
 import {
   WHITE_MICHI_ROAD_SABER_REN_ID,
   buildMatureStarCharacter360,
   disposeMatureCharacterModel,
 } from "./assets/imasora-character-360.js?v=120ob";
-import { buildMarsShopkeeperAtEntrance360 } from './assets/imasora-mars-shopkeeper-360.js?v=121h1';
-import { buildMarsShopDisplays, disposeMarsShopDisplays } from './assets/imasora-mars-shop-displays.js?v=120ds';
-import { createMarsShopDialogState, MARS_SHOP_DIALOG_GREETING, MARS_SHOP_DIALOG_CHOICES } from './assets/imasora-mars-shop-dialog.js?v=20260905-greeting-v417';
+import { buildMarsShopkeeperAtEntrance360 } from './assets/imasora-mars-shopkeeper-360.js?v=121rd';
+import { buildMarsShopDisplays, disposeMarsShopDisplays } from './assets/imasora-mars-shop-displays.js?v=121qy';
+import { createMarsShopDialogState, MARS_SHOP_DIALOG_GREETING, MARS_SHOP_DIALOG_CHOICES } from './assets/imasora-mars-shop-dialog.js?v=121rc';
 import {
   IMASORA_WORLD_MAPS,
   IMASORA_WORLD_SCHEMA_VERSION,
@@ -177,6 +181,13 @@ const SAVE_KEY = MATERIAL_GUIDE_PREVIEW ? 'imasora-material-guide-preview-v440' 
 const WORLD_SHOP_PREVIEW = ['127.0.0.1','localhost'].includes(location.hostname) && new URLSearchParams(location.search).get('worldShopPreview') === '1';
 let worldSaveService=null,worldShopOverlay=null,worldSaveErrorUI=null,worldBooted=false,worldSaveReloadRequested=false;
 const archiveSceneId=new URLSearchParams(location.search).get('sceneArchivePreview');
+const localAmanePreview = ['127.0.0.1','localhost'].includes(location.hostname) ? new URLSearchParams(location.search) : null;
+const amanePreviewPositions={
+  amaneIntakePreview:{x:-678.8,z:-224,heading:Math.PI},
+  amaneResidentsPreview:{x:-453,z:-282,heading:Math.PI},
+  glideStandPreview:GLIDE_APPROACH,
+};
+const amanePreviewStart=Object.entries(amanePreviewPositions).find(([key])=>localAmanePreview?.get(key)==='1')?.[1];
 const coastControlsPreview=['127.0.0.1','localhost'].includes(location.hostname)
   ? ['raft','snorkel'].find(activity=>activity===new URLSearchParams(location.search).get('coastControls')) : undefined;
 let archiveWorldRecord=null;
@@ -287,9 +298,8 @@ const IDLE_HAND_BODY_INSET = 3;
 const SKY_STATION_GUIDE_WING_FLAP_SPEED = 5.1;
 const SKY_STATION_GUIDE_WING_FLAP_ANGLE = .28;
 const SKY_STATION_GUIDE_WING_FOLD_ANGLE = .09;
-// 接触した瞬間にだけ案内会話を始める。物理接触の手前にごく小さな
-// 余白を持たせ、衝突で止まったフレームでも会話が取りこぼされないようにする。
-const SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN = 1.2;
+const MAX_WALK_SUBSTEP = 2.5;
+const STATIONARY_NPC_DIALOG_CONTACT_MARGIN = 1.2;
 // イマソラーズウォークのホーム会話と同じ、短いRPGメッセージ音。
 // 説明文を一度に置かず、文字送りに合わせて鳴らす。
 const SKY_STATION_GUIDE_DIALOG_TYPE_SFX_URL = "./assets/audio/otologic_nes_rpg01_10_message_candidate.mp3";
@@ -297,15 +307,13 @@ const SKY_STATION_GUIDE_DIALOG_TYPE_SFX_VOLUME = .22;
 const SKY_STATION_GUIDE_DIALOG_TYPE_INTERVAL = 7;
 const SKY_STATION_GUIDE_DIALOG_TYPE_INTERVAL_MS = 34;
 const SKY_STATION_GUIDE_DIALOG_GREETING = "やあ、長旅ごくろうさま！今日は何しに来たの？";
+const SKY_STATION_REVISIT = Object.freeze({
+  greeting: "やあ。来てくれたんだね。",
+  topic: "雨が戻った街のこと",
+  pages: ["今朝、街から戻った運転士さんが教えてくれたよ。給水の時間を書いた札、片づけたんだって。"],
+});
 // 詳しい本文は後から差し替える前提で、現段階では選択した話題を
 // バルティアが受け取る最小限の会話だけを表示する。
-const SKY_STATION_WATER_DELIVERY_DIALOG = Object.freeze([
-  ['バルティア','この水、アマネ星まで運んでくれる？　両親に届けたいんだ'],
-  ['セハルネ','全部、家まで運べるかな'],
-  ['バルティア','着陸場の荷車が使えるよ。一つずつ下ろせるように分けてある'],
-  ['セハルネ','これ、どこで集めたの？'],
-  ['バルティア','海沿いの集水所にたまった雨水だよ。……僕が用意した'],
-]);
 const SKY_STATION_GUIDE_DIALOG_TOPICS = Object.freeze({
   "sky-map": {
     label: "空マップについて",
@@ -1405,6 +1413,15 @@ let rainAmaneLandingPending = false;
 let rainDeliveryLandingPending = false;
 let rainRepairLandingPending = false;
 let amaneVisitSite=null;
+let amaneEscapeSession=null;
+const glideStandAction=document.getElementById('glideStandAction');
+const glideDialog=document.getElementById('amaneGlideDialog');
+const glideInvitation=document.getElementById('glideInvitation');
+let glideFrame=null,glideLoadTimer,glideStandVisited=null;
+const amaneEscapeAction=document.getElementById('amaneEscapeAction');
+const amaneEscapeDialog=document.getElementById('amaneEscapeDialog');
+const amaneEscapeLoading=document.getElementById('amaneEscapeLoading');
+const amaneEscapeBack=document.getElementById('amaneEscapeBack');
 let amaneVisitActions=null;
 let amaneRepairActions=null,amaneRepairAge=0;
 let updateWorldColour=()=>{};
@@ -1412,6 +1429,8 @@ let scene;
 let camera;
 let clock;
 let spaceExplorableStarSpriteTexture = null;
+let spaceBackdropTexture = null;
+let spaceBackdropLoading = false;
 const spaceExplorableStarSurfaceTextures = new Map();
 const ufoForwardScrollHintTextures = new Map();
 let worldGroup;
@@ -1461,6 +1480,7 @@ let skyStationClock = null;
 let skyStationBuilding = null;
 let marsSky = null;
 let marsDistantLandscape = null;
+let marsGroundHeightAt = null;
 let stationWalkPreview = null;
 let ufoDoorControls = [];
 let ufoRampPhysicsIds = [];
@@ -1606,81 +1626,26 @@ function makeMarsSurfaceTexture() {
   const cacheKey = "mars-surface-terrain-v1";
   if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 1024;
+  canvas.width = 512;
+  canvas.height = 384;
   const ctx = canvas.getContext("2d");
-  const { width, height } = canvas;
-  const base = ctx.createLinearGradient(0, 0, width, height);
-  base.addColorStop(0, "#6e281c");
-  base.addColorStop(.2, "#9f482d");
-  base.addColorStop(.52, "#b95f38");
-  base.addColorStop(.78, "#83351f");
-  base.addColorStop(1, "#542016");
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, width, height);
-
-  // 固定シードにより、再描画しても同じアマネ星地形を保つ。
-  let seed = 0x5a17c9d3;
-  const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 0x100000000;
-  };
-  for (let index = 0; index < 2400; index += 1) {
-    const alpha = .018 + random() * .065;
-    const size = .5 + random() * 2.4;
-    ctx.fillStyle = random() > .52
-      ? `rgba(255,196,139,${alpha})`
-      : `rgba(49,15,10,${alpha})`;
-    ctx.fillRect(random() * width, random() * height, size, size);
+  const {width,height} = canvas;
+  const image = ctx.createImageData(width,height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const a=x/width*Math.PI*2,b=y/height*Math.PI*2;
+    const grain=((Math.imul(x+153,0x7feb352d)^Math.imul(y+69,0x846ca68b))>>>24)/255-.5;
+    const drift=Math.sin(a*2+b*3+Math.sin(b*4)*.74);
+    const gravel=Math.sin(13*a-b*8+Math.sin(a*8)*.36);
+    const tone=drift*13+gravel*2.8+grain*7+Math.cos(b*3-a)*6;
+    const i=(x+y*width)*4;
+    image.data[i]=151+tone;
+    image.data[i+1]=102+tone*.87;
+    image.data[i+2]=82+tone*.78;
+    image.data[i+3]=255;
   }
-
-  // 大小のクレーターと風で削られた筋を描く。見た目だけの凹凸なので、
-  // 地表は物理判定と一致する平坦な歩行面のままにする。
-  const craters = [
-    [188, 168, 94, .58], [468, 252, 138, .67], [870, 176, 74, .52],
-    [1210, 212, 122, .61], [1370, 512, 166, .72], [1024, 657, 98, .55],
-    [640, 708, 152, .63], [274, 782, 119, .58], [132, 454, 68, .5],
-  ];
-  craters.forEach(([x, y, radius, flatten]) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(1, flatten);
-    const shadow = ctx.createRadialGradient(-radius * .12, radius * .18, radius * .08, 0, 0, radius);
-    shadow.addColorStop(0, "rgba(49,15,10,.63)");
-    shadow.addColorStop(.57, "rgba(89,30,18,.42)");
-    shadow.addColorStop(.78, "rgba(222,122,72,.3)");
-    shadow.addColorStop(1, "rgba(255,174,112,0)");
-    ctx.fillStyle = shadow;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,176,113,.36)";
-    ctx.lineWidth = Math.max(2, radius * .055);
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * .78, Math.PI * .86, Math.PI * 1.86);
-    ctx.stroke();
-    ctx.restore();
-  });
-  for (let index = 0; index < 28; index += 1) {
-    const startX = random() * width;
-    const startY = random() * height;
-    const length = 80 + random() * 260;
-    ctx.strokeStyle = `rgba(255,186,126,${.035 + random() * .06})`;
-    ctx.lineWidth = 1 + random() * 4;
-    ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.bezierCurveTo(
-      startX + length * .26,
-      startY + (random() - .5) * 28,
-      startX + length * .72,
-      startY + (random() - .5) * 34,
-      startX + length,
-      startY + (random() - .5) * 22,
-    );
-    ctx.stroke();
-  }
+  ctx.putImageData(image,0,0);
   const texture = configureMapTexture(new THREE.CanvasTexture(canvas));
-  textureCache.set(cacheKey, texture);
+  textureCache.set(cacheKey,texture);
   return texture;
 }
 
@@ -2130,6 +2095,8 @@ function worldStateSnapshot({safeAmaneLanding=false}={}) {
     ufoEquipment: { ...state.ufoEquipment },
     updatedAt: Date.now(),
   };
+  const freight=amaneVisitSite?.freightSnapshot();
+  if(freight)draft.rainRepairTransitV1=freight;
   if(coastSkyDiagramRead)draft.coastSkyDiagramRead=true;
   if(skyMarsObservatoryClue)draft.skyMarsObservatoryClue=true;
   const sea=coastPlay?.snapshot();if(sea!==undefined)draft.coastPhysics=sea;
@@ -2245,7 +2212,7 @@ function updateEmergencyReturnControl() {
 let worldAutoSave=null,lastAutoScene='',worldRenderBudget=null,pendingRenderQuality=null,worldShadowCache=null,worldDrawBackpressure=null;
 function setWorldText(element,value){if(element&&element.textContent!==value)element.textContent=value;}
 
-function autoSceneKey(){const cs=[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController];return JSON.stringify([state.map,state.position.x,state.position.z,state.heading,state.viewHeading,state.viewPitch,state.cameraMode,state.cameraDistanceIndex,state.labels,state.ufoResources,state.ufoEquipment,coastLandmarks?.autoSaveKey,coastPlay?.autoSaveKey,coastPebbles?.autoSaveKey,coastSnorkel?.autoSaveKey,coastUI?.destination,caveCrossing?.autoSaveKey,coastSkyDiagramRead,skyMarsObservatoryClue,(()=>{const c=cs.find(c=>c?.active);return c?.autoSaveKey??c?.resumePoint;})()]);}
+function autoSceneKey(){const cs=[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController];return JSON.stringify([state.map,state.position.x,state.position.z,state.heading,state.viewHeading,state.viewPitch,state.cameraMode,state.cameraDistanceIndex,state.labels,state.ufoResources,state.ufoEquipment,coastLandmarks?.autoSaveKey,coastPlay?.autoSaveKey,coastPebbles?.autoSaveKey,coastSnorkel?.autoSaveKey,coastUI?.destination,caveCrossing?.autoSaveKey,amaneVisitSite?.freightAutoSaveKey(),coastSkyDiagramRead,skyMarsObservatoryClue,(()=>{const c=cs.find(c=>c?.active);return c?.autoSaveKey??c?.resumePoint;})()]);}
 let quietConstructionSave=false;
 function setupWorldAutoSave(){
  if(worldAutoSave||worldSaveService.mode!=='live'||CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||CONSTRUCTION_TRANSPORT_SCENE_PREVIEW||CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_EXCAVATION_PREVIEW||CONSTRUCTION_SOIL_PREVIEW||CONSTRUCTION_WATER_PREVIEW||CONSTRUCTION_TIMBER_PREVIEW||CONSTRUCTION_DELIVERY_PREVIEW||CONSTRUCTION_EXPANSION_PREVIEW||SKY_STATION_INTERIOR_PREVIEW||MARS_RETURN_PREVIEW||MARS_SHOPKEEPER_PREVIEW||WORLD_SHOP_PREVIEW)return;
@@ -2266,7 +2233,7 @@ function setupWorldAutoSave(){
    constructionSaveGate.noteActivity(moving);
    return constructionSaveGate.ready(reason)&&(ctrl?.autoSaveReady?.(reason)??!moving);
   },
-  ready:()=>worldBooted&&!rainStoryPlayback&&!rainRescue&&!worldSaveService.blocked&&!worldSaveService.busy&&!mapResetPending&&!worldSaveService.crafting&&!currentController()?.busy,
+  ready:()=>worldBooted&&!glideFrame&&!amaneEscapeSession&&!rainStoryPlayback&&!rainRescue&&!worldSaveService.blocked&&!worldSaveService.busy&&!mapResetPending&&!worldSaveService.crafting&&!currentController()?.busy,
   dirty:()=>controllers().some(c=>!c?.active&&c?.dirty)||autoSceneKey()!==lastAutoScene,
   save:async reason=>{
    const ctrl=currentController(),capture=autoSceneKey(),construction=state.map==='construction';
@@ -2374,12 +2341,15 @@ async function returnToTownFromConstruction() {
 }
 
 let returningFromSkyStation=false;
-function canBoardTownTrainFromSky(){
-  if(state.map!=='sky'||returningFromSkyStation||state.ufoBoarded||state.falling||
-    state.jumpY||state.jumpVelocity||worldSaveService?.mode!=='live'||!worldInputAvailable())return false;
+function standingOnSkyTrainPlatform(){
   const platform=walkableSurfaces.find(surface=>surface.id==='sky-train-platform-surface');
   return !!platform&&Math.abs(state.groundY-platform.height)<.5&&
     surfaceContainsPoint(state.position.x,state.position.z,platform);
+}
+function canBoardTownTrainFromSky(){
+  if(state.map!=='sky'||returningFromSkyStation||state.ufoBoarded||state.falling||
+    state.jumpY||state.jumpVelocity||worldSaveService?.mode!=='live'||!worldInputAvailable())return false;
+  return standingOnSkyTrainPlatform();
 }
 async function boardTownTrainFromSky(){
   if(!canBoardTownTrainFromSky())return false;
@@ -2430,9 +2400,12 @@ function loadState(saved) {
     // Older saves can be on the former outlook, outside the narrower path.
     const beyondNewShore = map === "sky" && z > lastCloudRow
       && !skyRaceShoreContains(sky, x, z, PLAYER_RADIUS);
-    state.position.set(x, 0, beyondNewShore ? lastCloudRow - 1 : z);
+    // Saves on the former launch terrace resume on its original side of the fence.
+    const beyondGlideTrail = map === 'mars' && x < GLIDE_GATE.x - PLAYER_RADIUS
+      && !glideTrailContains(x,z,PLAYER_RADIUS);
+    state.position.set(beyondGlideTrail ? GLIDE_GATE.x + 34 : x, 0, beyondNewShore ? lastCloudRow - 1 : z);
     state.pendingSafeEntry = false;
-    state.groundY = !beyondNewShore && Number.isFinite(y) ? y : 0;
+    state.groundY = !beyondNewShore && !beyondGlideTrail && Number.isFinite(y) ? y : 0;
     state.heading=state.viewHeading=Number.isFinite(saved.heading)?saved.heading:0;
   }
   state.cameraDistanceIndex=Number.isInteger(saved.cameraDistanceIndex)?clamp(saved.cameraDistanceIndex,0,THIRD_PERSON_DISTANCE_PRESETS.length-1):DEFAULT_THIRD_PERSON_DISTANCE_INDEX;
@@ -2577,7 +2550,7 @@ function mapMenuUnavailableReason({checkDirty=false}={}) {
   // They are not unfinished user work. Avoid hashing excavation every frame.
   if(checkDirty&&state.map==='construction'&&[[worldReelController,'constructionHighBuild'],[worldHighController,'constructionHighBuild'],[worldWaterController,'constructionWater'],[worldSoilController,'constructionSoil'],[worldTimberController,'constructionTimber'],[worldExcavationController,'constructionExcavation']].some(([c,key])=>worldSaveService.ledger?.world[key]&&c?.dirty))return '車両の作業を保存してから開いてください。';
   if(state.falling||Math.abs(state.jumpY)>.01||Math.abs(state.jumpVelocity)>.01)return '着地してから開いてください。';
-  if(worldShopOverlay?.open||constructionDeliveryMenu?.open||spaceMaterialGuide?.open||marsShopDialogState.open||isSkyStationGuideDialogOpen()||isUfoEquipmentWorkshopMenuOpen())return 'ほかのメニューを閉じてから開いてください。';
+  if(skyStationMeeting||worldShopOverlay?.open||constructionDeliveryMenu?.open||spaceMaterialGuide?.open||marsShopDialogState.open||isSkyStationGuideDialogOpen()||isUfoEquipmentWorkshopMenuOpen())return 'ほかのメニューを閉じてから開いてください。';
   return '';
 }
 
@@ -2751,6 +2724,10 @@ function makeGround(config,holes=[]) {
   if(state.map==='sky'){
     skyCloudGround=createSkyCloudGround(config.world,{raceShore:true});
     group.add(skyCloudGround.group);
+  }else if(config.decoration.marsTerrain){
+    const {mesh,heightAt}=createAmaneGround(config.world,sourceTexture);
+    group.add(mesh);
+    marsGroundHeightAt=(x,z)=>glideTrailHeightAt(x,z)??heightAt(x,z);
   }else{
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(width, depth, 1, 1),
@@ -2824,9 +2801,9 @@ function addMarsBoundaryFence(parent, config) {
   group.name = "mars-perimeter-fence";
   const halfWidth = config.world.width / 2 - 16;
   const halfDepth = config.world.depth / 2 - 16;
-  const railMaterial = physicalMaterial(0x40231f, .56, .33, 0x1c0804, .12);
-  const postMaterial = physicalMaterial(0x281411, .72, .18);
-  const beaconMaterial = physicalMaterial(0xff8b43, .22, .16, 0x9c260d, 1.15);
+  const railMaterial = physicalMaterial(0x4b7172, .64, .21);
+  const postMaterial = physicalMaterial(0xbfa382, .76, .08);
+  const beaconMaterial = physicalMaterial(0xffdf9c, .29, .1, 0xd29657, .78);
   const markPhysical = mesh => {
     mesh.userData.marsFenceCollision = true;
     return mesh;
@@ -2835,24 +2812,29 @@ function addMarsBoundaryFence(parent, config) {
     markPhysical(addBox(group, [halfWidth * 2 + 2, 2.8, 2.8], [0, 2.3, z], railMaterial));
     markPhysical(addBox(group, [halfWidth * 2 + 2, 1.4, 1.7], [0, 10.4, z], railMaterial));
   };
-  const addVerticalRails = x => {
-    markPhysical(addBox(group, [2.8, 2.8, halfDepth * 2 + 2], [x, 2.3, 0], railMaterial));
-    markPhysical(addBox(group, [1.7, 1.4, halfDepth * 2 + 2], [x, 10.4, 0], railMaterial));
+  const addVerticalRails = (x,from=-halfDepth-1,to=halfDepth+1) => {
+    const middle=(from+to)/2;
+    markPhysical(addBox(group, [2.8, 2.8, to-from], [x, 2.3, middle], railMaterial));
+    markPhysical(addBox(group, [1.7, 1.4, to-from], [x, 10.4, middle], railMaterial));
   };
   addHorizontalRails(-halfDepth);
   addHorizontalRails(halfDepth);
-  addVerticalRails(-halfWidth);
+  const gateNear=GLIDE_GATE.z-GLIDE_GATE.halfWidth,gateFar=GLIDE_GATE.z+GLIDE_GATE.halfWidth;
+  addVerticalRails(-halfWidth,-halfDepth-1,gateNear);
+  addVerticalRails(-halfWidth,gateFar,halfDepth+1);
   addVerticalRails(halfWidth);
 
+  const postGeometry = new THREE.CylinderGeometry(.86, 1.08, 14, 10);
+  const beaconGeometry = new THREE.SphereGeometry(1.45, 12, 9);
   const addPost = (x, z, beacon = false) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.86, 1.08, 14, 10), postMaterial);
+    const post = new THREE.Mesh(postGeometry, postMaterial);
     post.position.set(x, 7, z);
     post.castShadow = true;
     post.receiveShadow = true;
     markPhysical(post);
     group.add(post);
     if (beacon) {
-      const light = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 9), beaconMaterial);
+      const light = new THREE.Mesh(beaconGeometry, beaconMaterial);
       light.position.set(x, 14.35, z);
       light.userData.nonCollidable = true;
       group.add(light);
@@ -2869,10 +2851,12 @@ function addMarsBoundaryFence(parent, config) {
   for (let index = 1; index < shortPostCount; index += 1) {
     const z = THREE.MathUtils.lerp(-halfDepth, halfDepth, index / shortPostCount);
     const beacon = index % 4 === 0;
-    addPost(-halfWidth, z, beacon);
+    if(z<gateNear-8||z>gateFar+8)addPost(-halfWidth,z,beacon);
     addPost(halfWidth, z, beacon);
   }
 
+  addPost(-halfWidth,gateNear,true);
+  addPost(-halfWidth,gateFar,true);
   parent.add(group);
   // 物理判定は、実際に表示したレール・支柱の形状と同じ world matrix
   // から抽出する。外周に別の見えない壁を足さない。
@@ -3245,6 +3229,7 @@ function addRotatedCollider(x, z, footprint, rotationY, id, clearance = 0, metad
     ...(metadata || {}),
     physicsSource: "authored-physics-mesh",
     polygon: rectanglePolygon(x, z, footprint, rotationY),
+    rectangularFootprint: state.map === 'mars',
   };
   registerPhysicsCollider(collider);
   if (physicsMeshGroup) {
@@ -3761,6 +3746,29 @@ function getStepTransition(fromX, fromZ, toX, toZ) {
     airborne: state.jumpVelocity !== 0 || state.jumpY > 0,
     availableJumpRise: getAvailableJumpRise(),
   };
+}
+
+function isAmaneSlopeTransition(transition) {
+  const sample=state.map==='mars'
+    ? (x,z,y)=>glideTrailHeightAt(x,z)??amaneVisitSite?.excavationGroundHeightAt?.(x,z,y)??marsGroundHeightAt?.(x,z)
+    : null;
+  if(isAmaneEscapeBridgeTransition(transition))return true;
+  if(!sample||!transition||transition.airborne)return false;
+  const {fromX,fromZ,toX,toZ,fromHeight,toHeight,probeX=toX,probeZ=toZ,probeHeight=toHeight}=transition;
+  const referenceY=state.groundY+state.jumpY;
+  const a=sample(fromX,fromZ,referenceY),b=sample(toX,toZ,referenceY),ahead=sample(probeX,probeZ,referenceY);
+  return Math.max(a,b,ahead)>0&&Math.abs(a-fromHeight)<.24
+    &&Math.abs(b-toHeight)<.05&&Math.abs(ahead-probeHeight)<.05;
+}
+
+function isAmaneEscapeBridgeTransition(transition){
+  const heightAt=state.map==='mars'?amaneVisitSite?.mountainRoad.escapeBridgeHeightAt:null;
+  if(!heightAt||!transition||transition.airborne)return false;
+  const {fromX,fromZ,toX,toZ,fromHeight,toHeight,probeX=toX,probeZ=toZ,probeHeight=toHeight}=transition;
+  const a=heightAt(fromX,fromZ),b=heightAt(toX,toZ),ahead=heightAt(probeX,probeZ);
+  return (a!==null||b!==null||ahead!==null)&&Math.abs((a??0)-fromHeight)<.25&&Math.abs((b??0)-toHeight)<.25
+    &&Math.abs((ahead??0)-probeHeight)<.25
+    &&Math.abs((a??0)-(b??0))<=Math.hypot(toX-fromX,toZ-fromZ)*.30+.03;
 }
 
 function getAvailableJumpRise() {
@@ -4402,9 +4410,34 @@ function constructionGroundUpperBound(b, excludeBuilding = '') {
   }
   return top;
 }
+function amaneRepairSupportHeights(x,z){
+  const bounds=amaneVisitSite?.repairBounds;
+  if(!bounds)return [];
+  const {halfX=CHARACTER_COLLISION_RADIUS,halfZ=CHARACTER_COLLISION_RADIUS,offsetX=0,offsetZ=0}
+    =character?.userData?.collisionFootprint??{};
+  const extent=Math.abs(offsetX)+Math.abs(offsetZ)+halfX+halfZ+CHARACTER_STRUCTURE_CONTACT_SKIN;
+  if(x+extent<bounds.minX||x-extent>bounds.maxX||z+extent<bounds.minZ||z-extent>bounds.maxZ)return [];
+  // If the body spans a low channel rim, land above it. A centre-only sample
+  // puts a wide monster down in the bed while its sides still cut through stone.
+  const obb=characterCollisionObb(x,z);
+  const spanX=Math.abs(obb.axes[0].x)*obb.halfX+Math.abs(obb.axes[1].x)*obb.halfZ;
+  const spanZ=Math.abs(obb.axes[0].z)*obb.halfX+Math.abs(obb.axes[1].z)*obb.halfZ;
+  return amaneVisitSite.repairSurfaceHeightsAt(x,z,{
+    minX:obb.x-spanX,maxX:obb.x+spanX,
+    minZ:obb.z-spanZ-CHARACTER_STRUCTURE_CONTACT_SKIN,maxZ:obb.z+spanZ+CHARACTER_STRUCTURE_CONTACT_SKIN,
+    touches:body=>polygonContact(obb,body.polygon,CHARACTER_STRUCTURE_CONTACT_SKIN).intersects,
+  });
+}
+
 function groundHeightCandidates(x, z, placementGround = false, excludeBuilding = '') {
   const earth = state.map === 'construction' ? worldExcavationController?.groundHeightAt(x,z,state.groundY+state.jumpY) : state.map==='coast'?coastWalkingHeight(x,z):undefined;
-  const heights = earth === null ? [] : [earth ?? 0];
+  const amaneGround=state.map==='mars'?glideTrailHeightAt(x,z)??amaneVisitSite?.excavationGroundHeightAt?.(x,z,placementGround?Infinity:state.groundY+state.jumpY):undefined;
+  const heights = earth === null ? [] : [earth ?? amaneGround ?? marsGroundHeightAt?.(x,z) ?? 0];
+  if(state.map==='mars'){
+    const wallTop=amaneVisitSite?.excavationWallTopAt?.(x,z);
+    if(Number.isFinite(wallTop))heights.push(wallTop);
+    heights.push(...(placementGround?(amaneVisitSite?.repairSurfaceHeightsAt?.(x,z)??[]):amaneRepairSupportHeights(x,z)));
+  }
   if(state.map==='coast'&&!placementGround){const sea=coastPlay?.surfaceAt(x,z);if(Number.isFinite(sea))heights.push(sea);}
   // Keep only surfaces registered by the authoritative physics layer. A low
   // plinth and the platform on top of it are separate real supports; visual
@@ -4460,6 +4493,10 @@ function getGroundHeight(x, z, excludeBuilding = '') {
   if(Number.isFinite(coastSlope))return coastSlope;
   const stationSlope = state.map === 'sky' ? skyStationRampHeightAt(skyStationBuilding, x, z) : null;
   if (Number.isFinite(stationSlope)) return stationSlope;
+  if(state.map==='mars'&&!state.jumpY&&!state.jumpVelocity){
+    const bridgeHeight=amaneVisitSite?.mountainRoad.escapeBridgeHeightAt(x,z);
+    if(Number.isFinite(bridgeHeight))return bridgeHeight;
+  }
   const candidates = groundHeightCandidates(x, z, false, excludeBuilding);
   const referenceHeight = Number.isFinite(state.groundY) ? state.groundY : 0;
   const atCurrentRoot = Math.hypot(x - state.position.x, z - state.position.z) < .01;
@@ -4533,6 +4570,12 @@ function hasAuthoritativeSupportAt(x, z, height) {
   // Natural island terrain is a real landing surface too. Treating only
   // registered slabs as authoritative briefly dropped a landed player to y=0.
   if (state.map === 'coast' && Math.abs(coastWalkingHeight(x,z)-height) <= .24) return true;
+  if(state.map==='mars'){
+    const amaneGround=amaneVisitSite?.excavationGroundHeightAt?.(x,z,height);
+    const wallTop=amaneVisitSite?.excavationWallTopAt?.(x,z);
+    if(Math.abs(amaneGround-height)<=.24||Math.abs(wallTop-height)<=.24||
+      amaneRepairSupportHeights(x,z).some(top=>Math.abs(top-height)<=.24))return true;
+  }
   if (height <= .2) return true;
   const authoredRampHeight = authoredUfoRampHeightAt(x, z);
   if (Number.isFinite(authoredRampHeight)
@@ -4725,7 +4768,7 @@ function canTraverseStepRiser(fromX, fromZ, toX, toZ, collider) {
 }
 
 function commonCanPassStepCollider(collider, transition) {
-  if (!transition) return false;
+  if (!transition || collider.verticalRangeAt) return false;
   const currentFeetHeight = transition.fromHeight + Math.max(0, state.jumpY);
   const obstacleHeight = Number.isFinite(collider.obstacleHeight)
     ? collider.obstacleHeight
@@ -4835,7 +4878,8 @@ function movePlayerOutsideBuildingColliders(fromX = state.position.x, fromZ = st
     state.position.x += deepest.contact.axis.x * (deepest.contact.penetration + .08);
     state.position.z += deepest.contact.axis.z * (deepest.contact.penetration + .08);
     adjusted = true;
-    state.position.x = clamp(state.position.x, -worldLimitX, worldLimitX);
+    if(state.map!=='mars'||!glideTrailContains(state.position.x,state.position.z,PLAYER_RADIUS))
+      state.position.x = clamp(state.position.x, -worldLimitX, worldLimitX);
     state.position.z = clamp(state.position.z, -worldLimitZ, worldLimitZ);
   }
   return adjusted;
@@ -5034,21 +5078,25 @@ function polygonContact(first, polygon, margin = 0) {
   return { intersects: true, penetration: minimumOverlap, axis: minimumAxis };
 }
 
-function characterVerticallyOverlapsCollider(collider, groundY = state.groundY, jumpY = state.jumpY) {
+function characterVerticallyOverlapsCollider(collider, groundY = state.groundY, jumpY = state.jumpY, horizontalRange) {
   if(collider.isOpen?.())return false;
+  const section=horizontalRange&&collider.verticalRangeAt?.(...horizontalRange);
+  if(section&&section.minY>section.maxY)return false;
+  const verticalRange=section||collider;
+  const shift=section?0:collider.verticalOffset?.()??0;
   const footprint = character?.userData?.collisionFootprint;
   const characterMinY = groundY + jumpY + (footprint?.minY ?? 0);
   const characterMaxY = groundY + jumpY + (footprint?.maxY ?? 30);
-  const colliderMinY = Number.isFinite(collider.minY) ? collider.minY : -Infinity;
-  const colliderMaxY = Number.isFinite(collider.maxY) ? collider.maxY : Infinity;
+  const colliderMinY=Number.isFinite(verticalRange.minY)?verticalRange.minY+shift:-Infinity;
+  const colliderMaxY=Number.isFinite(verticalRange.maxY)?verticalRange.maxY+shift:Infinity;
   return characterMaxY > colliderMinY + .02 && characterMinY < colliderMaxY - .02;
 }
 
 function characterSweepIsFarFromCollider(fromX, fromZ, toX, toZ, collider) {
   // A conservative envelope for every possible body/box rotation. It reads
   // current authored dimensions on each call, so moving/resized objects never
-  // leave a stale cache. Polygons retain their original exact path.
-  if (collider.polygon?.length >= 3) return false;
+  // leave a stale cache. Only generated rectangles have matching dimensions.
+  if (collider.polygon?.length >= 3 && !collider.rectangularFootprint) return false;
   const body = character?.userData?.collisionFootprint;
   const bodyRadius = body
     ? Math.abs(body.offsetX) + Math.abs(body.offsetZ) + body.halfX + body.halfZ
@@ -5073,7 +5121,12 @@ function characterColliderContact(x, z, collider, groundY = state.groundY, jumpY
   }
   const characterObb = characterCollisionObb(x, z, headingOverride);
   if (collider.polygon?.length >= 3) {
-    return polygonContact(characterObb, collider.polygon, collider.stepRiser ? .04 : CHARACTER_STRUCTURE_CONTACT_SKIN);
+    const contact=polygonContact(characterObb,collider.polygon,collider.stepRiser?.04:CHARACTER_STRUCTURE_CONTACT_SKIN);
+    if(!contact.intersects||!collider.verticalRangeAt)return contact;
+    const span=Math.abs(characterObb.axes[0].x)*characterObb.halfX+
+      Math.abs(characterObb.axes[1].x)*characterObb.halfZ;
+    return characterVerticallyOverlapsCollider(collider,groundY,jumpY,[characterObb.x-span,characterObb.x+span])
+      ?contact:{...contact,intersects:false,penetration:0};
   }
   return obbContact(characterObb, structureCollisionObb(collider));
 }
@@ -5400,9 +5453,16 @@ function buildSkyStation(entry) {
   const flowerYellow = physicalMaterial(0xffd447, .48, .02, 0x674c00, .1);
   const warm = physicalMaterial(0xffd36a, .22, .08, 0xff9d22, 1.8);
 
-  // 周囲の石床と建物基礎。公式レイヤーの占有範囲をそのまま使う。
-  addWalkableBox(group, [width, 3.6, depth], [0, 1.8, 0], stone);
-  addWalkableBox(group, [92, 2.2, 63], [0, 4.6, -1], darkStone);
+  // 石床の東奥だけ、旧連絡通路の出入口に合わせて切り欠く。
+  const foundation=(width,depth,y,height,z,material)=>{
+    const innerEdge=43.8,frontEdge=-16.2,outerEdge=width/2;
+    if(outerEdge<=innerEdge){addWalkableBox(group,[width,height,depth],[0,y,z],material);return;}
+    addWalkableBox(group,[innerEdge+outerEdge,height,depth],[(innerEdge-outerEdge)/2,y,z],material);
+    const front=z+depth/2;
+    addWalkableBox(group,[outerEdge-innerEdge,height,front-frontEdge],[(innerEdge+outerEdge)/2,y,(front+frontEdge)/2],material);
+  };
+  foundation(width,depth,1.8,3.6,0,stone);
+  foundation(92,63,4.6,2.2,-1,darkStone);
   addSkyStationInterior(group, { stone, stoneLight, darkStone, gold, blue, wood, door }, { addBox, addWalkableBox });
   addBox(group, [88, 2.2, 56], [0, 32.8, -2], gold);
   addWalkableBox(group, [88, 2.4, 56], [0, 6.1, -2], stoneLight);
@@ -5566,7 +5626,8 @@ function buildSkyStation(entry) {
   SKY_STATION_FRONT_RAILS.forEach(rail => {
     addStationRailing(group, rail.startX, rail.endX, rail.z, 2, stone, gold);
   });
-  addStationRailing(group, -48, 48, -37, 2, stone, gold);
+  // Leave the eastern end clear where the old passage joins the station.
+  addStationRailing(group, -48, 44, -37, 2, stone, gold);
   addStationBench(group, -35, 0, 47, wood, gold);
 
   // 屋根・柵の尖塔。
@@ -5945,19 +6006,21 @@ function buildMarsMaterialShop(structure) {
   const roofWidth = width - 8;
   const roofDepth = depth - 10;
   const roofRise = height * .2;
-  const entranceWidth = 48;
+  const entranceWidth = 56;
   const entranceHeight = wallHeight - 7;
   const frontWallZ = roofDepth / 2 - 4;
   const sideWallX = width / 2 - 4;
   const shopkeeperReserve = [roofWidth - 8, roofDepth - 8];
 
-  const floor = physicalMaterial(0x6e3029, .78, .08);
-  const floorInset = physicalMaterial(0x9c4934, .74, .08);
-  const wall = physicalMaterial(0x7a3328, .58, .2);
-  const wallLight = physicalMaterial(0xb6593a, .48, .19);
-  const roofMaterial = physicalMaterial(0x4a2529, .42, .47, 0x1a0908, .1);
-  const frame = physicalMaterial(0x23191b, .4, .68);
-  const trim = physicalMaterial(0xf0b86a, .26, .66, 0x7a3512, .18);
+  const floor = amaneSurface(physicalMaterial(0x7c6658,.91,.05),{scale:.11,contrast:.46});
+  const floorInset = amaneSurface(physicalMaterial(0x91786b,.88,.06),{scale:.12,contrast:.49});
+  const wall = amaneSurface(physicalMaterial(0xac8467,.84,.09),{scale:.14,contrast:.49,strata:.046});
+  const wallLight = amaneSurface(physicalMaterial(0x827063,.74,.18),{scale:.10,contrast:.34});
+  const roofMaterial = amaneSurface(physicalMaterial(0x556369,.68,.37),{scale:.065,contrast:.36});
+  // The shop roof is a curved sheet. Its underside remains visible from the door and inside.
+  roofMaterial.side = THREE.DoubleSide;
+  const frame = physicalMaterial(0x323a39,.63,.36);
+  const trim = physicalMaterial(0x88735d,.57,.31);
   const lamp = physicalMaterial(0xffd991, .17, .08, 0xff9b31, 1.5);
   const glass = new THREE.MeshStandardMaterial({
     color: 0x73cfdf,
@@ -5996,7 +6059,8 @@ function buildMarsMaterialShop(structure) {
     // 中央の来客動線には什器を置かない。店主は既存の入口脇のまま。
     openForFutureShopkeeper: true,
   };
-  addDecorationBox([entranceWidth, .12, 16], [0, .06, roofDepth / 2 + 8], floorInset);
+  addDecorationBox([width+20,.12,27],[0,.06,roofDepth/2+12],floor);
+  addDecorationBox([entranceWidth,.12,22],[0,.23,roofDepth/2+9],floorInset);
 
   // 壁は入口だけを開けた別部材。建物全体を一つの箱で当てないため、
   // 店内へ真っ直ぐ歩いて入れる。
@@ -6012,7 +6076,16 @@ function buildMarsMaterialShop(structure) {
     );
   });
   // 引き戸はまだ置かず、将来の店主や来客が出入りできる開放入口のままにする。
-  addSolidBox([entranceWidth, 7, 8], [0, entranceHeight + 3.5, frontWallZ], frame);
+  addSolidBox([entranceWidth,7,8],[0,entranceHeight+3.5,frontWallZ],frame);
+  for(const side of [-1,1]){
+    addDecorationBox([frontPanelWidth,7.2,1.15],
+      [side*(entranceWidth/2+frontPanelWidth/2),3.8,frontWallZ+3.82],wallLight);
+    for(const y of [11.2,18.4,27,34.2]){
+      addDecorationBox([frontPanelWidth,.34,.42],
+        [side*(entranceWidth/2+frontPanelWidth/2),y,frontWallZ+4.01],frame);
+      addDecorationBox([.48,.34,roofDepth-3],[side*(sideWallX+4.01),y,0],frame);
+    }
+  }
 
   // 表示上の入口フレーム、窓、アマネ星用の暖色灯。これらは壁の表面装飾で、
   // 入口の空間に余計なコライダーを作らない。
@@ -6075,7 +6148,7 @@ function addMarsMaterialShopCeilings(x, z, rotationY, structureScale, structureI
   const roofWidth = width - 8;
   const roofDepth = depth - 10;
   const roofRise = height * .2;
-  const entranceWidth = 48;
+  const entranceWidth = 56;
   const entranceHeight = wallHeight - 7;
   const frontWallZ = roofDepth / 2 - 4;
 
@@ -6409,6 +6482,7 @@ function buildCatalogModel(source) {
     upperHull.position.set(0, 20, 0); addUfoPart(upperHull);
     // 全周リングは外観の基準パーツなので、切断せず元の連続した形を保つ。
     const lowerGlow = new THREE.Mesh(new THREE.TorusGeometry(37, 1.8, 12, 64), padLight);
+    lowerGlow.name = 'ufo-lower-glow-ring';
     lowerGlow.rotation.x = Math.PI / 2; lowerGlow.position.y = 9; addUfoPart(lowerGlow);
     const upperTrim = new THREE.Mesh(new THREE.TorusGeometry(30, 1.5, 12, 64), ufoTrim);
     upperTrim.rotation.x = Math.PI / 2; upperTrim.position.y = 23; addUfoPart(upperTrim);
@@ -8022,6 +8096,7 @@ function ufoFlightCollisionAt(control, flightX, flightY, flightZ) {
 
   for (const collider of colliders) {
     if (isOwnFlyingUfoPhysicsElement(control, collider)) continue;
+    if (collider.rainWorksLoadingCrate && collider.isOpen()) continue;
     const obstacle = staticColliderVerticalRange(collider);
     if (vertical.maxY <= obstacle.minY + .02 || vertical.minY >= obstacle.maxY - .02) continue;
     const horizontalContact = collider.polygon?.length >= 3
@@ -8109,12 +8184,25 @@ function ufoSpaceEdgePointAlongDirection(origin, direction, inset = 0) {
   return origin.clone().addScaledVector(direction, Math.max(0, edgeDistance - inset));
 }
 
+function requestSpaceBackdrop() {
+  if (spaceBackdropTexture || spaceBackdropLoading) return;
+  spaceBackdropLoading = true;
+  // Diffuse nebula only. Navigable star points are rendered from world objects.
+  const url = new URL('./assets/ufo-deep-space.webp', import.meta.url);
+  new THREE.TextureLoader().load(url.href, texture => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    spaceBackdropTexture = texture;
+    spaceBackdropLoading = false;
+    if (scene && state.map === 'space') scene.background = texture;
+  }, undefined, () => { spaceBackdropLoading = false; });
+}
+
 function applySpacePlanetariumBackground() {
-  // 星のテクスチャを空の一枚絵として置くと、どれだけ航行しても到達不能な
-  // 背景になる。宇宙では黒い深宇宙だけを背景にし、見える光はすべて下の
-  // makeSpaceEnvironment が生成する実座標つきの3D恒星に限定する。
-  if(skyAtmosphere){skyAtmosphere.group.visible=false;}
-  if (scene) scene.background = color(MAPS.space.palette.fog);
+  if (skyAtmosphere) skyAtmosphere.group.visible = false;
+  if (!scene) return;
+  scene.background = spaceBackdropTexture ?? color(MAPS.space.palette.fog);
+  requestSpaceBackdrop();
 }
 
 function makeSpaceExplorableStarSpriteTexture() {
@@ -8175,7 +8263,7 @@ function makeSpaceExplorableStarPointMaterial() {
         float cameraDistance = max(1.0, -mvPosition.z);
         // この直径は3D恒星メッシュと同じ半径・同じ投影式で求める。
         float physicalDiameter = (aRadius * uProjectionScale) / cameraDistance;
-        float twinkle = 1.0 + sin(uTime * .48 + aPhase * 19.0) * (.012 + aBrightness * .018);
+        float twinkle = 1.0 + sin(uTime * .36 + aPhase * 19.0) * (.006 + aBrightness * .012);
         float minimumDot = uMinDotPixels * (.82 + aBrightness * 1.85);
         gl_PointSize = min(uMaxDotPixels, max(minimumDot, physicalDiameter) * twinkle);
         vColor = color;
@@ -8195,7 +8283,7 @@ function makeSpaceExplorableStarPointMaterial() {
         if (radius > 1.0) discard;
         vec4 stamp = texture2D(uStarTexture, gl_PointCoord);
         float centerLight = pow(max(0.0, 1.0 - radius), 3.4);
-        vec3 luminousColor = mix(vColor * .66, vec3(1.0), .42 + centerLight * .5);
+        vec3 luminousColor = mix(vColor * .81, vec3(1.0), .28 + centerLight * .62);
         float alpha = stamp.a * (.54 + vBrightness * .7) * (1.0 - vSurfaceBlend);
         if (alpha < .002) discard;
         gl_FragColor = vec4(luminousColor, alpha);
@@ -22419,6 +22507,16 @@ function updateUfoEngineSequence(delta) {
   }
 }
 
+function usesFreeUfoControls(){
+  return state.ufoBoarded&&state.ufoEngineMode==='ready'&&!isUfoForwardScrollActive()&&
+    !(state.map==='space'&&state.ufoInSpace&&isUfoSpaceLateralLegacyMissionActive());
+}
+
+function ufoFlightMovementKey(code){
+  if(code==='Comma')return ',';
+  return /^Key[IJL]$/.test(code)?code.slice(3).toLowerCase():null;
+}
+
 function readUfoFlightInput() {
   const forwardScroll = isUfoForwardScrollActive();
   const forwardScrollMission = ufoDoorControls[0]?.spaceForwardScroll;
@@ -22454,13 +22552,10 @@ function readUfoFlightInput() {
       strafe: clamp(keyboardStrafe + ufoFlightPointerInput.strafe, -1, 1),
     };
   }
-  // UFO keyboard profile: A/D strafes, W/S controls vertical flight.
-  // Forward/backward and turning remain available from the on-screen levers
-  // (and the arrow-key alternatives) so they cannot conflict with this layout.
-  const keyboardForward = (keys.has("arrowup") ? 1 : 0)
-    - (keys.has("arrowdown") ? 1 : 0);
-  const keyboardTurn = (keys.has("arrowleft") ? 1 : 0)
-    - (keys.has("arrowright") ? 1 : 0);
+  const keyboardForward = (keys.has("i") || keys.has("arrowup") ? 1 : 0)
+    - (keys.has(",") || keys.has("arrowdown") ? 1 : 0);
+  const keyboardTurn = (keys.has("j") || keys.has("arrowleft") ? 1 : 0)
+    - (keys.has("l") || keys.has("arrowright") ? 1 : 0);
   const keyboardStrafe = (keys.has("d") ? 1 : 0)
     - (keys.has("a") ? 1 : 0);
   const keyboardLift = (keys.has("w") ? 1 : 0) - (keys.has("s") ? 1 : 0);
@@ -22755,7 +22850,7 @@ function updateUfoFlight(delta) {
     input,
     delta,
     {
-      dashHeld: walkDashControl?.active === true,
+      dashHeld: keys.has("k") || walkDashControl?.active === true,
       ...(forwardScroll ? {
         strafeHoldSeconds: UFO_FORWARD_SCROLL_STRAFE_HOLD_SECONDS,
         strafeMultiplier: UFO_FORWARD_SCROLL_STRAFE_ACCEL_MULTIPLIER,
@@ -23560,7 +23655,7 @@ function updateUfoFlightControlPresentation(forwardScroll, mission = null) {
 
 function canOpenUfoDeparture() {
   if (!worldSaveService?.rainStoryCleared || !isUfoSpaceLaunchMap()
-    || state.ufoBoarded || state.ufoEngineMode !== "idle" || state.selectedBuildId) return false;
+    || state.ufoBoarded || state.ufoEngineMode !== "idle" || state.selectedBuildId || amaneVisitActions?.open) return false;
   const pad = currentUfoPadItem();
   if (!pad) return false;
   const [x, , z] = pad.position;
@@ -23614,7 +23709,9 @@ function updateUfoSkyReturnLanding() {
       saved = worldSaveService.recordRainAmaneStage('sky-landed', snapshot);
       break;
     case 'water-delivery-return':
-      saved = worldSaveService.recordRainDeliveryStage('sky-returned', snapshot);
+      // Keep the approach saved separately. A reload during the short return
+      // film resumes it from the landing site and keeps the arcade chapter locked.
+      saved = worldSaveService.saveWorld(snapshot);
       break;
     case 'repair-trip-return':
       saved = worldSaveService.recordRainStoryMilestone(milestone, snapshot);
@@ -23622,12 +23719,7 @@ function updateUfoSkyReturnLanding() {
     default:
       saved = worldSaveService.saveWorld(snapshot);
   }
-  void saved
-    .then(()=>{
-      if(milestone==='first-visit-return')showToast('空駅へ戻った。アマネ星で見たことを、バルティアに話そう。');
-      if(milestone==='water-delivery-return')showToast('街へ戻り、荷札の集水所を見渡せる場所を探そう。');
-    })
-    .catch(error=>{
+  void saved.catch(error=>{
       // A transient inability to enqueue leaves the landed ship ready to be saved again.
       if (!worldSaveService.blocked && state.map === "sky" && state.ufoEngineMode === "idle") {
         ufoSkyReturnLandingPending = true;
@@ -23649,13 +23741,23 @@ function canStartRainStoryEnding() {
   return true;
 }
 
-async function rainStoryFilmUrl() {
-  const movie=new URL("./assets/imasora-rain-story-finale.mp4",import.meta.url).href;
+async function rainStoryFilmUrl(offset) {
+  let movie=new URL("./assets/imasora-rain-story-finale.mp4?v=121mv-story-palms",import.meta.url).href;
   // The protected PC preview keeps its original route table for its lifetime.
   // The existing loopback media service serves this identical movie in that preview.
   const pcPreview=location.hostname==="127.0.0.1"&&location.port==="57763";
   if (pcPreview && !await fetch(movie,{method:"HEAD"}).then(response=>response.ok).catch(()=>false)) {
-    return "http://127.0.0.1:65030/chapter17-18.mp4";
+    movie="http://127.0.0.1:65030/chapter17-18.mp4";
+  }
+  if (offset > 0) {
+    // A server may return the full movie to a range request. Such a streaming
+    // source silently starts at zero in Edge. Its downloaded bytes are seekable.
+    const response=await fetch(movie,{headers:{Range:"bytes=0-0"}});
+    if (response.status === 200) {
+      const bytes=await response.blob();
+      return URL.createObjectURL(bytes.slice(0,bytes.size,"video/mp4"));
+    }
+    if (response.status !== 206) throw Error("映像の再開位置を読み込めませんでした。");
   }
   return movie;
 }
@@ -23698,8 +23800,14 @@ async function loadRainStoryFilm(playback) {
   els.rainStoryEndingRetry.hidden=true;
   els.rainStoryEndingSound.hidden=true;
   film.muted=film.volume===0;
-  const source=await rainStoryFilmUrl();
-  if (playback!==rainStoryPlayback) return;
+  let source;
+  try { source=await rainStoryFilmUrl(playback.offset); }
+  catch { rainStoryFailure(playback,false); return; }
+  if (playback!==rainStoryPlayback) {
+    if (source.startsWith("blob:")) URL.revokeObjectURL(source);
+    return;
+  }
+  if (film.src.startsWith("blob:")) URL.revokeObjectURL(film.src);
   film.src=source;
   film.currentTime=playback.offset;
   void playRainStoryFilm(playback);
@@ -23751,12 +23859,14 @@ function openUfoDeparture() {
   els.ufoDepartureDialog.showModal();
 }
 
-function chooseWorldMap(key) {
+async function chooseWorldMap(key) {
   if (key === state.map) return;
   if(key==='sky'&&['coast','construction'].includes(state.map)&&worldSaveService?.mode==='live'
-    && document.body.classList.contains('world-player-game')&&!canReachSkyFromTown()){
-    showToast('海岸で空の図を見つけ、街の駅から空駅へ向かおう。');
-    return;
+    && document.body.classList.contains('world-player-game')){
+    const from=state.map;
+    const notice=await worldTownTravelNotice('town-station');
+    if(state.map!==from)return;
+    if(notice){showToast(notice);return;}
   }
   if (worldSaveService?.mode !== 'live' || (key !== 'mars' && !['mars', 'space'].includes(state.map))) {
     setMap(key);
@@ -24059,12 +24169,18 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   if (!mapGroup) return;
   if(constructionSurroundings&&state.map!=='construction'){camera.near=.1;camera.far=6000;camera.updateProjectionMatrix();}
   if(coastWorld&&state.map!=='coast'){camera.near=.1;camera.far=6000;camera.updateProjectionMatrix();}
+  if(amaneVisitSite&&state.map!=='mars'&&camera.near!==.1){camera.near=.1;camera.updateProjectionMatrix();}
   coastWorld?.dispose();coastWorld=null;
   skyAtmosphere?.dispose();skyAtmosphere=null;
   constructionAtmosphere?.dispose();constructionAtmosphere=null;
   constructionSurroundings?.dispose();constructionSurroundings=null;
   constructionTownBridge?.dispose();constructionTownBridge=null;
   skyCloudGround?.dispose();skyCloudGround=null;
+  if(worldSun){
+    worldSun.shadow.bias=state.map==='mars'?-.00024:0;
+    worldSun.shadow.normalBias=state.map==='mars'?.38:0;
+  }
+  amaneStorageLighting=null;
   if(worldSun&&worldHemi){worldSun.color.set(0xffffff);worldSun.intensity=3.4;worldSun.position.set(-160,320,220);worldHemi.intensity=2.2;worldHemi.color.set(0xd9f4ff);worldHemi.groundColor.set(0x37506b);}
   constructionBuildingGroundSource=null;
   constructionBuildingGroundProbe?.reset();
@@ -24076,6 +24192,11 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   delete mapGroup.userData.syncEarthGround;
   disposeConstructionGround(mapGroup.getObjectByName('construction-expanded-ground'));
   if(marsDistantLandscape) { disposeMarsLandscape(marsDistantLandscape); marsDistantLandscape=null; }
+  marsGroundHeightAt=null;
+  disposeSkyWaterSet();
+  disposeSkyWaterCabin();
+  disposeSkyRainWorksCargo();
+  disposeRainStationDriver();
   amaneVisitSite?.dispose();amaneVisitSite=null;
   closeMarsShopDialog({ resetTouchLatch: true });
   if (marsShopDisplays) { disposeMarsShopDisplays(marsShopDisplays); marsShopDisplays=null; }
@@ -24085,6 +24206,8 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
   skyStationClock = null;
   skyStationBuilding = null;
+  glideStandVisited=null;glideStandAction.hidden=true;
+  if(glideInvitation.open)glideInvitation.close();
   skyRaceShoreVisited = null;
   if (skyRaceInvitation.open) skyRaceInvitation.close();
   skyStationGuide = null;
@@ -24114,9 +24237,21 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   addMapEntry(mapGroup, MAPS[state.map]);
   if(state.map==='mars'){
     amaneVisitSite=createAmaneVisitSite({
+      playerAtLoad:state.position,
+      repairHeroId:CHARACTER_ID,
       collider:addRotatedCollider,
-      clearSoil:()=>{
-        const id='amane-archive-soil';
+      surface:registerPhysicsFloor,
+      colliderMoved:body=>{
+        const debug=physicsMeshGroup?.getObjectByName('physics-solid-'+body.id);
+        if(body.id.startsWith('repair-freight-')){
+          const cos=Math.abs(Math.cos(body.rotation)),sin=Math.abs(Math.sin(body.rotation));
+          body.halfX=body.localHalfX*cos+body.localHalfZ*sin;
+          body.halfZ=body.localHalfX*sin+body.localHalfZ*cos;
+          body.polygon=rectanglePolygon(body.x,body.z,[2*body.localHalfX,2*body.localHalfZ],body.rotation);
+        }
+        if(debug){debug.position.x=body.x;debug.position.z=body.z;debug.rotation.y=body.rotation;}
+      },
+      clearSoil:(id='amane-archive-soil')=>{
         for(const list of [colliders,physicsElements.walls]){
           const index=list.findIndex(item=>item.id===id);
           if(index>=0)list.splice(index,1);
@@ -24127,8 +24262,10 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
       },
     });
     mapGroup.add(amaneVisitSite.group);
+    amaneVisitSite.mountainRoad.setEscapeOpen(worldSaveService?.rainStoryCleared===true);
     const world=worldSaveService?.ledger?.world;
-    amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),-1,world?.rainDeliveryV1,world?.rainRepairV1);
+    amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),world?.rainDeliveryV1,world?.rainRepairV1,
+      null,null,-1,null,{saved:world?.rainRepairTransitV1,ground:getGroundHeight});
   }
   if (state.map === "sky") {
     skyStationGuide = makeSkyStationGuide();
@@ -24507,6 +24644,7 @@ function makeSkyStationGuideMotionRig(guide) {
   return {
     handPhase: 0,
     wingPhase: 0,
+    feet:(guide.userData.feet??[]).map(part=>({part,position:part.position.clone(),x:part.rotation.x})),
     hands: hands.map(part => ({
       part,
       basePosition: part.position.clone(),
@@ -24533,6 +24671,7 @@ function addStationaryCharacterColliders(model, id) {
 function addSkyStationGuidePhysics(guide) {
   // The conversation still uses the guide's physical body as its trigger.
   guide.userData.guideColliders = addStationaryCharacterColliders(guide, `${SKY_STATION_GUIDE.id}-body`);
+  for(const collider of guide.userData.guideColliders)collider.isOpen=()=>!guide.visible;
 }
 
 function updateSkyStationGuideAnimation(delta) {
@@ -24580,6 +24719,167 @@ function updateSkyStationGuideAnimation(delta) {
     applyWingPose(wing, wingBaseRotation);
     applyWingPose(vein, veinBaseRotation);
   });
+}
+
+const SKY_FIRST_DEPARTURE_PATH=[[-37,-94],[-2,-27],[25,147],[-30,198]];
+const SKY_FIRST_DEPARTURE_SHOT_SECONDS=2.4;
+
+function firstDeparturePending(){
+  const world=worldSaveService?.ledger?.world;
+  return state.map==='sky'&&archiveSceneId===null&&worldSaveService?.mode==='live'
+    &&world?.rainSkyV1==='baseline'&&!world.rainStoryV1?.length
+    &&world.skyMarsObservatoryClue===true;
+}
+
+function buildGuideFarewell(guide){
+  const {x,z}=guide.position;
+  const modelId=SKY_STATION_GUIDE.id+'-body';
+  const replicas=physicsMeshGroup?.children.filter(part=>part.name==='physics-'+modelId)??[];
+  const parts=guide.userData.guideColliders.map(body=>({
+    body,x:body.x-x,z:body.z-z,rotation:body.rotation,
+    outline:body.polygon?.map(point=>({x:point.x-x,z:point.z-z})),
+  }));
+  return {x,z,yaw:guide.rotation.y,parts,modelId,replicas,matrices:replicas.map(mesh=>mesh.matrix.clone()),
+    transform:new THREE.Matrix4(),craft:new THREE.Vector3(),waypoint:0,shot:null};
+}
+
+function syncDepartureGuideBody(walk,x,z,yaw){
+  const angle=yaw-walk.yaw,cos=Math.cos(angle),sin=Math.sin(angle);
+  for(const entry of walk.parts){
+    const {body}=entry;
+    body.x=x+entry.x*cos+entry.z*sin;
+    body.z=z-entry.x*sin+entry.z*cos;
+    body.rotation=entry.rotation+angle;
+    entry.outline?.forEach((point,index)=>{
+      body.polygon[index].x=x+point.x*cos+point.z*sin;
+      body.polygon[index].z=z-point.x*sin+point.z*cos;
+    });
+  }
+  return walk.transform.makeRotationY(angle).setPosition(x-walk.x*cos-walk.z*sin,0,z+walk.x*sin-walk.z*cos);
+}
+
+function moveDepartureGuide(guide,walk,x,z,yaw){
+  const blocked=colliders.some(body=>body.buildingId!==walk.modelId&&!body.isOpen?.()
+    &&(body.minY??0)<27&&(body.maxY??36)>.6&&pointInsideCollider(x,z,body,15));
+  if(blocked)return false;
+  syncDepartureGuideBody(walk,x,z,yaw);
+  if(!state.ufoBoarded&&walk.parts.some(({body})=>characterColliderContact(state.position.x,state.position.z,body).intersects)){
+    syncDepartureGuideBody(walk,guide.position.x,guide.position.z,guide.rotation.y);
+    return false;
+  }
+  guide.position.x=x;guide.position.z=z;guide.rotation.y=yaw;
+  walk.replicas.forEach((mesh,index)=>{
+    mesh.matrix.multiplyMatrices(walk.transform,walk.matrices[index]);
+    mesh.matrixWorldNeedsUpdate=true;
+  });
+  return true;
+}
+
+function updateFirstDepartureGuide(delta){
+  const guide=skyStationGuide,control=ufoDoorControls[0];
+  if(!firstDeparturePending()||!guide||!control||isSkyStationGuideDialogOpen())return;
+  const rig=guide.userData.guideMotionRig,walk=guide.userData.firstDeparture??=buildGuideFarewell(guide);
+  const aim=SKY_FIRST_DEPARTURE_PATH[walk.waypoint],craft=control.craftAssembly.getWorldPosition(walk.craft);
+  let stepTrack=null;
+  if(aim){
+    const dx=aim[0]-guide.position.x,dz=aim[1]-guide.position.z;
+    const remaining=Math.hypot(dx,dz),step=Math.min(remaining,75*delta);
+    const progress=remaining>0?step/remaining:0;
+    const yaw=lerpAngle(guide.rotation.y,Math.atan2(dx,dz),Math.min(1,delta*9));
+    if(moveDepartureGuide(guide,walk,guide.position.x+dx*progress,guide.position.z+dz*progress,yaw)){
+      const from=SKY_FIRST_DEPARTURE_PATH[walk.waypoint-1]??[walk.x,walk.z];
+      const directionX=aim[0]-from[0],directionZ=aim[1]-from[1];
+      const length=Math.hypot(directionX,directionZ);
+      if(length>0)stepTrack=storyWalk(1-(remaining-step)/length,directionX,directionZ);
+      if(remaining<=step+.001)walk.waypoint++;
+    }
+  }else{
+    const yaw=lerpAngle(guide.rotation.y,Math.atan2(craft.x-guide.position.x,craft.z-guide.position.z),Math.min(1,delta*6));
+    if(Math.abs(yaw-guide.rotation.y)>.0001)moveDepartureGuide(guide,walk,guide.position.x,guide.position.z,yaw);
+  }
+  for(const foot of rig.feet){
+    foot.part.position.copy(foot.position);
+    foot.part.rotation.x=foot.x;
+  }
+  placeDepartureGuideFeet(guide,rig.feet,stepTrack,36);
+  const nearPad=Math.hypot(craft.x-UFO_PLACEMENT_POSITION.x,craft.z-UFO_PLACEMENT_POSITION.z)<80;
+  if(!aim&&nearPad&&state.ufoBoarded&&state.ufoEngineMode==='ready'
+    &&state.ufoFlightY>UFO_GROUND_TAKEOFF_ALTITUDE_EPSILON&&walk.shot===null)walk.shot=0;
+  if(walk.shot===null||walk.shot>=SKY_FIRST_DEPARTURE_SHOT_SECONDS)return;
+  const previous=walk.shot;
+  walk.shot=Math.min(SKY_FIRST_DEPARTURE_SHOT_SECONDS,walk.shot+delta);
+  poseFirstDepartureWave(guide,walk.shot);
+  if(previous<1.1&&walk.shot>=1.1){
+    try{markRainArcadeScene(localStorage,'first-departure');}catch{}
+  }
+}
+
+function poseFirstDepartureWave(guide,time){
+  const raise=THREE.MathUtils.smoothstep(time,.18,.60)*(1-THREE.MathUtils.smoothstep(time,1.10,1.94));
+  const hand=guide.userData.guideMotionRig?.hands[1];
+  if(!hand||!raise)return;
+  hand.part.position.y+=raise*17;
+  hand.part.position.x+=raise*(2+2*Math.sin(time*12));
+  hand.part.rotation.z+=raise*.34;
+  keepStoryPalmClose(guide,hand.part);
+}
+
+function applyFirstDepartureCamera(control,position,target,preset){
+  const time=skyStationGuide?.userData.firstDeparture?.shot??skyStationGuide?.userData.waterDeparture?.shot;
+  if(!control||time==null||state.map!=='sky'||time>=SKY_FIRST_DEPARTURE_SHOT_SECONDS
+    ||preset.id!=='fixed'||state.ufoFixedFramingIndex!==0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const weight=THREE.MathUtils.smoothstep(time,0,.38)*
+    (1-THREE.MathUtils.smoothstep(time,1.45,SKY_FIRST_DEPARTURE_SHOT_SECONDS));
+  const frame=firstDepartureFraming(control,camera.aspect);
+  position.lerp(frame.eye,weight);
+  target.lerp(frame.aim,weight);
+}
+
+function firstDepartureFraming(control,aspect){
+  const {x,y,z}=control.craftAssembly.getWorldPosition(new THREE.Vector3());
+  const portrait=aspect<1;
+  return {
+    eye:new THREE.Vector3(x-(portrait?328:216),115+y*.46,z+(portrait?360:276)),
+    aim:new THREE.Vector3(THREE.MathUtils.lerp(x,skyStationGuide.position.x,.40),42+y*.53,
+      THREE.MathUtils.lerp(z,skyStationGuide.position.z,.36)),
+  };
+}
+
+function replaySkyFirstDeparture(){
+  const guide=skyStationGuide,control=ufoDoorControls[0];
+  if(!guide?.userData.guideMotionRig||!control||!currentUfoPadItem()||!character||skyStationMeeting)return false;
+  const walk=buildGuideFarewell(guide);
+  const [x,z]=SKY_FIRST_DEPARTURE_PATH.at(-1);
+  const craft=control.craftAssembly.getWorldPosition(walk.craft);
+  if(!moveDepartureGuide(guide,walk,x,z,Math.atan2(craft.x-x,craft.z-z)))return false;
+
+  const startingHeight=state.ufoFlightY;
+  const departureStart={position:state.position.clone(),groundY:state.groundY,heading:state.heading};
+  const duration=3.8;
+  const sample=(time,screen)=>{
+    const liftTime=Math.max(0,time-.55);
+    state.ufoFlightY=startingHeight+liftTime*UFO_FLIGHT_LIFT_SPEED;
+    applyUfoCraftWorldTransform(control);
+    updateBoardedCharacter(0);
+    guide.visible=true;
+    updateSkyStationGuideAnimation(0);
+    poseFirstDepartureWave(guide,liftTime);
+    const {eye,aim}=firstDepartureFraming(control,screen.aspect);
+    screen.position.copy(eye);screen.lookAt(aim);
+    return {line:'',fade:Math.max(1-THREE.MathUtils.smoothstep(time,0,.35),
+      THREE.MathUtils.smoothstep(time,duration-.48,duration)),done:time>=duration};
+  };
+  const dispose=()=>{
+    state.ufoFlightY=startingHeight;
+    applyUfoCraftWorldTransform(control);
+    state.position.copy(departureStart.position);
+    state.groundY=departureStart.groundY;
+    state.heading=departureStart.heading;
+    updateSkyStationGuideAnimation(0);
+    moveDepartureGuide(guide,walk,walk.x,walk.z,walk.yaw);
+  };
+  showSkyStationFilm({animation:{sample,dispose},departure:true,replay:true,time:0,screen:camera.clone()});
+  return true;
 }
 
 function isSkyStationGuideDialogOpen() {
@@ -24631,6 +24931,9 @@ function rainInspectionStage(){
 
 // Allow a conversation from just outside the train driver’s solid body.
 const RAIN_STATION_DRIVER_TALK_DISTANCE = 32;
+const RAIN_STATION_DRIVER_ID='star-hero-young-seed-leaf-walk-cool-b-forest';
+const RAIN_STATION_DRIVER_BODY='rain-story-train-driver';
+const RAIN_STATION_DRIVER_POSITION=Object.freeze([18,0,59]);
 const rainStationDriverAction=document.getElementById('rainStationDriverAction');
 const rainStationDriverDialog=document.getElementById('rainStationDriverDialog');
 const inspectionAction=document.getElementById('rainInspectionAction');
@@ -24639,6 +24942,9 @@ const rescueCaption=document.getElementById('rainRescueCaption');
 let rainStationDriver=null;
 let rainRescue=null;
 let rainDeliveryFarewell=null;
+let amaneFirstVisitFilm=null;
+let archiveAmaneDeliveryStage=null;
+let skyStationMeeting=null;
 const rainStoryControls=document.getElementById('rainStoryControls');
 const courseButton=document.getElementById('constructionMissionAction');
 const courseNote=document.getElementById('constructionMissionNote');
@@ -24740,9 +25046,14 @@ function updateConstructionMission(){
       else{const seconds=Math.max(0,Math.ceil((mission.seconds*1000+foundationClock.from-performance.now())/1000));
         note='残り '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'　'+mission.title;}
     }else if(mission.kind==='works')label=mission.title;
-  }else if(world.rainWorksV1?.step===RAIN_WORKS_JOBS.length&&!world.rainWorksV1.cargo)label='完成した接続部を引き渡す';
+  }else if(world.rainWorksV1?.step===RAIN_WORKS_JOBS.length&&!world.rainWorksV1.cargo){
+    label='完成した接続部を引き渡す';
+    note='通水確認済み。上流用（黄・1本線）と下流用（青・2本線）をアマネ星へ届けよう。';
+  }
  }
  const operator=!!world&&[worldExcavationController,worldSoilController,worldTimberController,worldWaterController,worldConcreteController].some(c=>c?.active);
+ const cabDock=(worldExcavationController?.active&&worldExcavationController.missionDock)||document.body;
+ if(courseCabStrip.parentElement!==cabDock)cabDock.append(courseCabStrip);
  const host=operator?courseCabStrip:document.getElementById('rainStoryControls');
  if(courseButton.parentElement!==host){host.prepend(courseButton);courseButton.classList.toggle('sky-wind-action',!operator);}
  const cue=visible&&!document.querySelector('dialog[open]')?intro:'';
@@ -24804,7 +25115,7 @@ async function activateConstructionMission(){
  try{
    if(!mission){
      await worldSaveService.recordRainWorks({type:'handover'},worldStateSnapshot());
-     showToast('接続部を2つ引き渡したよ。空駅のUFO乗り場で積み込もう。');
+     showToast('黄の上流用と青の下流用を引き渡したよ。空駅のUFO乗り場で積み込もう。');
      return;
    }
    if(mission.kind==='boarding'){
@@ -24825,6 +25136,9 @@ async function activateConstructionMission(){
 courseButton.onclick=()=>void activateConstructionMission();
 window.addEventListener('keydown',event=>{
  if(event.code!=='Digit1'||event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.isComposing||courseButton.hidden||courseButton.disabled||worldExcavationController?.handEarthActive||document.querySelector('dialog[open]')||event.target?.closest?.('input,select,textarea,[contenteditable=true]'))return;
+ const world=liveCourseWorld(),mission=world&&constructionMission(world);
+ // Boarding can finish before the world prompt is hidden. The cab owns 1 at that point.
+ if(mission?.kind==='transport'&&currentDriver()===mission.vehicle)return;
  event.preventDefault();event.stopImmediatePropagation();void activateConstructionMission();
 },true);
 
@@ -24846,20 +25160,24 @@ function activeRainWorksEarthwork(){
 }
 function rainWorksActionId(){
   if(!worldInputAvailable()||state.falling||state.ufoBoarded||
-     state.jumpY||state.jumpVelocity||worldSaveService.busy)return null;
+     state.jumpY||state.jumpVelocity)return null;
   const job=rainWorksRecord();
-  const door=nearbyConstructionBoarding();
-  if(door&&!missionLock(door))return door;
+  // The save service queues loading after normal world snapshots. Hiding the
+  // action while a snapshot is busy can drop an Enter press between down and up.
   if(rainWorksStepAllowed()&&state.map==='sky'&&job?.cargo?.status==='ready'){
     const pad=currentUfoPadItem();
     if(pad&&Math.hypot(state.position.x-pad.position[0],state.position.z-pad.position[2])<154)return 'load';
   }
+  if(worldSaveService.busy)return null;
+  const door=nearbyConstructionBoarding();
+  if(door&&!missionLock(door))return door;
   return null;
 }
 function updateRainWorksAction(){
   updateConstructionMission();
   const action=rainWorksActionId();
   if(rainWorksAction.hidden===!!action)rainWorksAction.hidden=!action;
+  rainWorksAction.disabled=action==='load'&&rainWorksSaving;
 
   if(!action)return;
   const key=globalThis.IMASORA_KEYS?.describe('tool')??'F';
@@ -24917,6 +25235,7 @@ rainWorksAction.addEventListener('click',async()=>{
   if(action&&action!=='load'){boardNearbyConstructionVehicle(action);return;}
   if(action!=='load'||rainWorksSaving)return;
   rainWorksSaving=true;
+  rainWorksAction.disabled=true;
   try{
     await worldSaveService.recordRainWorks({type:'load'},worldStateSnapshot());
     showToast('水路の接続部を二つ積んだよ。三便目の準備ができた。');
@@ -24933,7 +25252,7 @@ rainWorksAccept.onclick=async()=>{
   try{
     await worldSaveService.recordRainWorks({type:'accept'},worldStateSnapshot());
     rainWorksBrief.close();
-    showToast('依頼を引き受けた。列車で街へ戻り、橋を渡って工事現場へ。');
+    showToast('依頼を引き受けた。列車で街へ戻ろう。');
   }catch(error){rainWorksBrief.close();reportWorldSaveError(error);}
   finally{
     rainWorksSaving=false;
@@ -25003,6 +25322,78 @@ function makeDeliveryCloudSet(){
   };
 }
 
+function playAmaneFirstVisit(site,index=0){
+  if(amaneFirstVisitFilm||rainDeliveryFarewell||rainRescue||state.map!=='mars'||!amaneVisitSite)
+    return Promise.reject(new Error('アマネ星の場面を始められません。'));
+  const water=site==='unload-water'||site==='deliver-water';
+  const options={site,heroId:CHARACTER_ID,index,replay:archiveSceneId==='amane-farewell',
+    start:new THREE.Vector3(state.position.x,state.groundY,state.position.z),heading:state.heading,
+    ground:(x,z)=>Math.max(getGroundHeight(x,z),authoredUfoRampHeightAt(x,z)??0)};
+  const animation=water?amaneVisitSite.createWaterDeliveryFilm(options):
+    site==='water-source'?amaneVisitSite.createWaterSourceFilm(options):amaneVisitSite.createFirstVisitFilm(options);
+  const restoreDoor=site==='unload-water'&&!state.ufoDoorOpen;
+  if(restoreDoor)setUfoDoorState(true);
+  clearMarsShopDialogInput();
+  nearbyNamesView?.hide();
+  const actor=character,visible=actor?.visible,shadow=characterShadow,shadowVisible=shadow?.visible;
+  if(actor)actor.visible=false;
+  if(shadow)shadow.visible=false;
+  rescueCaption.hidden=true;
+  rescueCaption.textContent='';
+  rescuePresentation.style.setProperty('--rescue-fade','1');
+  rescuePresentation.hidden=false;
+  document.body.dataset.amaneFirstVisit=site;
+  const lens=camera.clone();
+  lens.clearViewOffset();
+  return new Promise((resolve,reject)=>{
+    amaneFirstVisitFilm={animation,lens,actor,visible,shadow,shadowVisible,time:0,site,restoreDoor,resolve,reject};
+  });
+}
+
+function renderAmaneFirstVisit(delta){
+  const play=amaneFirstVisitFilm;
+  let error;
+  try{
+    play.time+=Math.min(delta,.25);
+    if(play.restoreDoor)updateUfoDoorAnimation(Math.min(delta,.1));
+    const {lens}=play;
+    lens.aspect=camera.aspect;lens.fov=lens.aspect<1?53:42;lens.updateProjectionMatrix();
+    const shot=play.animation.sample(play.time,lens);
+    amaneVisitSite.updateShelterCutaway(null,{
+      house:play.site==='house'||play.site==='deliver-water',archive:play.site==='water-source',
+    });
+    if(rescueCaption.textContent!==shot.line)rescueCaption.textContent=shot.line;
+    rescueCaption.hidden=!shot.line;
+    rescuePresentation.style.setProperty('--rescue-fade',String(shot.fade));
+    updateWorldColour('mars');
+    renderer.render(scene,lens);
+    if(!shot.done)return;
+  }catch(cause){
+    error=cause;
+    console.warn('アマネ星の場面を表示できませんでした。',cause);
+  }
+  amaneFirstVisitFilm=null;
+  if(play.actor)play.actor.visible=play.visible;
+  if(play.shadow)play.shadow.visible=play.shadowVisible;
+  try{
+    play.animation.dispose(!error);
+    if(play.restoreDoor)setUfoDoorState(false);
+    amaneVisitSite?.updateShelterCutaway(character?.position);
+    clearMarsShopDialogInput();
+    updateCharacter(0);
+    updateCamera();
+    renderer.render(scene,camera);
+  }catch(cause){
+    error??=cause;
+  }finally{
+    delete document.body.dataset.amaneFirstVisit;
+    rescuePresentation.hidden=true;
+    rescueCaption.hidden=true;
+    rescuePresentation.style.removeProperty('--rescue-fade');
+    if(error)play.reject(error);else play.resolve();
+  }
+}
+
 function playAmaneDeliveryFarewell(){
   if(rainDeliveryFarewell||rainRescue||state.map!=='mars'||!amaneVisitSite)
     return Promise.reject(new Error('見送りの場面を始められません。'));
@@ -25047,8 +25438,9 @@ function renderDeliveryFarewell(delta){
       lens.position.set(-456,35,lens.aspect<1?-213+11*step:-243+11*step);
       lens.lookAt(-452,16,-340);
       const world=archiveWorldRecord??worldSaveService.ledger?.world;
-      amaneVisitSite.update(world?.rainAmaneV1,performance.now(),-1,world?.rainDeliveryV1,null,null,null,3);
+      amaneVisitSite.update(world?.rainAmaneV1,performance.now(),world?.rainDeliveryV1,null,null,null,3);
       amaneVisitSite.farewellPose(t);
+      amaneVisitSite.updateShelterCutaway(null,{house:true});
       const body=character?.visible,shadow=characterShadow?.visible;
       if(character)character.visible=false;
       if(characterShadow)characterShadow.visible=false;
@@ -25069,7 +25461,8 @@ function closeRainRescue(play){
   play.animation?.dispose();play.town?.dispose();
   if(character)character.visible=play.characterVisible;
   if(characterShadow)characterShadow.visible=play.shadowVisible;
-  if(skyStationGuide)skyStationGuide.visible=play.guideVisible;
+  if(skyStationGuide)skyStationGuide.visible=play.guideVisible||
+    (!play.replay&&worldSaveService?.rainStoryStep==='cloud-rescue-complete');
   rescuePresentation.hidden=true;rescueCaption.hidden=true;
   delete document.body.dataset.rainRescue;
   rainRescue=null;clearMarsShopDialogInput();
@@ -25084,7 +25477,7 @@ async function startRainRescue(replay=false){
   };
   rainRescue=play;inspectionAction.hidden=true;clearMarsShopDialogInput();
   try{
-    const town=await import('./assets/imasora-town-detail.mjs?v=121c6');
+    const town=await import('./assets/imasora-town-detail.mjs?v=121nf2-town-wait');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start=replay?new THREE.Vector3(...SKY_RESCUE_ENTRY):
       station.worldToLocal(new THREE.Vector3(state.position.x,state.groundY,state.position.z));
@@ -25142,7 +25535,11 @@ function renderRainRescue(delta){
   if(shot.line!==rescueCaption.textContent)rescueCaption.textContent=shot.line;
   rescueCaption.hidden=!shot.line;document.body.dataset.rainRescue=shot.part;
   rescuePresentation.style.setProperty('--rescue-fade',String(THREE.MathUtils.smoothstep(shot.t,78.45,79)));
-  if(shot.part==='town-wait')play.town.render(renderer,shot.t-14.7);
+  if(shot.part==='town-wait'){
+    // The train driver has reached town in this shot. Later sky shots use this same station.
+    if(!play.replay&&disposeRainStationDriver())refreshPhysicsDebugVisuals();
+    play.town.render(renderer,shot.t-14.7);
+  }
   else if(shot.part==='town-return')play.town.render(renderer,shot.t-71,true);
   else{
     if(!play.replay&&shot.t<1.45){
@@ -25169,33 +25566,68 @@ function renderRainRescue(delta){
       screen.updateProjectionMatrix();
     }
     skyAtmosphere?.update({scene,camera:screen,sun:worldSun,hemi:worldHemi,actor:state.position,changedWind:true});
+    if(skyAtmosphere?.lookout?.clouds)skyAtmosphere.lookout.clouds.visible=false;
     updateWorldColour('sky');renderer.render(scene,screen);
   }
   if(shot.done&&!play.saving)void finishRainRescue(play);
+}
+
+function disposeRainStationDriver(){
+  rainStationDriverAction.hidden=true;
+  if(!rainStationDriver)return false;
+  const {actor,freight,freightIds}=rainStationDriver;
+  rainStationDriver=null;
+  if(rainStationDriverDialog.open)rainStationDriverDialog.close();
+  actor.removeFromParent();
+  disposeMatureCharacterModel(actor);
+  freight.dispose();
+  for(const list of [colliders,physicsElements.walls,physicsElements.risers]){
+    for(let i=list.length-1;i>=0;i--){
+      if(list[i].buildingId===RAIN_STATION_DRIVER_BODY||freightIds.has(list[i].id))list.splice(i,1);
+    }
+  }
+  for(const mesh of [...physicsMeshGroup.children]){
+    if(mesh.name!==`physics-${RAIN_STATION_DRIVER_BODY}`&&!freightIds.has(mesh.name.slice('physics-solid-'.length)))continue;
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+  constructionContactRevision++;
+  return true;
 }
 
 function updateRainStationDriver(){
   const stage=rainInspectionStage();
   const station=skyStationBuilding;
   if(!station||(stage!=='driver'&&stage!=='inspection')){
-    rainStationDriverAction.hidden=true;
+    if(disposeRainStationDriver())refreshPhysicsDebugVisuals();
     return;
   }
   if(rainStationDriver?.station!==station){
-    const position=station.localToWorld(new THREE.Vector3(18,0,59));
-    const actor=buildMatureStarCharacter360('star-hero-young-seed-leaf-walk-cool-b-forest',{scale:.36});
+    const position=station.localToWorld(new THREE.Vector3(...RAIN_STATION_DRIVER_POSITION));
+    const actor=buildMatureStarCharacter360(RAIN_STATION_DRIVER_ID,{scale:.36});
     const grounding=measureCharacterGrounding(actor,actor.userData.feet??[]);
     actor.position.copy(position);
     actor.position.y+=grounding.verticalOffset;
     actor.rotation.y=station.rotation.y+.19;
-    actor.name='rain-story-train-driver';
+    actor.name=RAIN_STATION_DRIVER_BODY;
     actor.traverse(part=>{if(part.isMesh)part.castShadow=true;});
     station.parent.add(actor);
     const stableParts=new Set([actor.userData.body,...(actor.userData.feet??[])]);
-    addVisualBuildingColliders(actor,'rain-story-train-driver',{
+    addVisualBuildingColliders(actor,RAIN_STATION_DRIVER_BODY,{
       registerSurfaces:false,registerSurfaceEdges:false,includeObject:part=>stableParts.has(part),
     });
-    rainStationDriver={station,position,actor};
+    const scale=station.scale.x;
+    const freight=addStationFreightCrates(station);
+    const freightIds=new Set();
+    for(const [i,crate] of freight.footprints.entries()){
+      const {x,y,z}=station.localToWorld(new THREE.Vector3(crate.x,0,crate.z));
+      const id='sky-station-freight-'+i;
+      freightIds.add(id);
+      addRotatedCollider(x,z,[scale*crate.w,scale*crate.d],station.rotation.y,id,
+        0,{minY:y,maxY:y+scale*crate.h});
+    }
+    rainStationDriver={station,position,actor,freight,freightIds};
   }
   const {position}=rainStationDriver;
   rainStationDriverAction.hidden=rainStationDriverDialog.open||state.ufoBoarded||state.falling||
@@ -25209,19 +25641,15 @@ rainStationDriverAction.addEventListener('click',()=>{
   updateRainStationDriver();
   if(rainStationDriverAction.hidden)return;
   clearMarsShopDialogInput();
-  rainStationDriverDialog.showModal();
+  if(rainInspectionStage()==='driver'){
+    if(!startSkyDriverHandoff())showToast('行き先を伝える場面を開けませんでした。もう一度話しかけてね。');
+  }else rainStationDriverDialog.showModal();
 });
 rainStationDriverDialog.addEventListener('cancel',event=>{
   event.preventDefault();
   rainStationDriverDialog.close();
 });
 rainStationDriverDialog.querySelector('button').addEventListener('click',()=>{
-  if(rainInspectionStage()==='driver'){
-    try{
-      markRainArcadeScene(localStorage,'station-driver');
-      worldRainArcadeSnapshot=undefined;
-    }catch{showToast('行き先の記録を保存できませんでした。もう一度話してね。');}
-  }
   rainStationDriverDialog.close();
   updateRainStationDriver();
   updateRainStoryHint();
@@ -25258,14 +25686,15 @@ function rainStoryHintText(){
     }
     if(state.map==='sky'){
       if(!work)return 'バルティアと、水路の古い図を見よう。';
-      if(!work.cargo)return '列車で街へ。橋1を渡って工事現場へ行こう。';
+      if(!work.cargo)return '列車で街へ。工事現場へは橋1から。橋1がなければ街づくり工房で建てよう。';
       if(work.cargo.status==='ready')return 'UFO乗り場で、水路の接続部を二つ積み込もう。';
       return world.rainRepairV1?'UFOを操縦してアマネ星に戻り、水路の作業を続けよう。':'接続部を二つ積んだ。UFOを操縦してアマネ星へ向かおう。';
     }
   }
   if(!['coast','sky'].includes(state.map))return '';
   if(world.rainStoryV1?.length>1){
-    const stage=rainInspectionStage();
+    const stage=skyInspectionAccess(world,readWorldRainArcade());
+    if(state.map==='coast'&&stage)return stage==='arcade'?'海岸から街に戻り、ゲームセンターで荷札の行き先を聞こう。':'海岸から街に戻り、街の駅から空駅へ向かおう。';
     if(stage==='arcade')return '空駅から街行きの列車に乗り、ゲームセンターで荷札の行き先を聞こう。';
     if(stage==='driver')return '空駅の正面、坂の脇にいる運転士に行き先を伝えよう。';
     if(stage==='inspection')return '空駅の正面から坂の右手に回り、駅裏の点検路へ向かおう。';
@@ -25281,12 +25710,24 @@ function rainStoryHintText(){
   if(world.rainDeliveryV1==='source-matched')
     return ufoSkyReturnLandingPending?'UFOの足場を下りて、空駅に戻ろう。':'';
   if(world.rainDeliveryV1==='water-loaded')return '水を積んだUFOで、アマネ星へ向かおう。';
+  if(['water-landed','one-crate'].includes(world.rainDeliveryV1))return 'アマネ星に戻り、残りの水の箱を着陸場の荷車に下ろそう。';
+  if(world.rainDeliveryV1==='crates-unloaded')return 'アマネ星に戻り、荷車の水をバルティアの両親の家へ届けよう。';
+  if(world.rainDeliveryV1==='water-delivered')return 'アマネ星の観測所へ戻り、旧資料室で水の荷札と洞窟の図を見比べよう。';
   const progress=skyObservationProgress();
   if(progress.matched)return 'バルティアから両親に届ける水を預かろう。';
   if(world.rainAmaneV1==='sky-landed')return '空駅にいるバルティアに、アマネ星で見たことを話そう。';
   if(progress.returned)return '';
   if(world.rainAmaneV1==='baltia-reported')return '街へ戻って、トライリンクで自分で1ゴールを決め、試合を終えよう。';
-  if(world.rainSkyV1==='amane-visited')return 'アマネ星の観測所とバルティアの両親の家を訪ねよう。';
+  if(world.rainSkyV1==='amane-visited'){
+    switch(world.rainAmaneV1){
+      case 'outer-soil-cleared':return 'アマネ星の観測所に戻り、資料室の戸口に残った土を掘ろう。';
+      case 'archive-entry-open':return 'アマネ星の観測所に戻り、開いた資料室で二つの記録を見比べよう。';
+      case 'records-compared':return 'アマネ星に戻り、観測所の先にあるバルティアの両親の家を訪ねよう。';
+      case 'parents-visited':return 'アマネ星に戻り、両親の家の外でタンクの窓を確かめよう。';
+      case 'shortage-seen':return ufoSkyReturnLandingPending?'UFOの足場を下りて、空駅に戻ろう。':'';
+      default:return 'アマネ星に戻り、観測所で古い資料室の入口を探そう。';
+    }
+  }
   if(!progress.baseline)return '';
   if(!skyMarsObservatoryClue)return '空駅にいるバルティアに、洞窟の図を見せよう。';
   return 'UFO乗り場からアマネ星へ。着いたら、観測所を探そう。';
@@ -25300,14 +25741,486 @@ function updateRainStoryHint(){
   if(text&&els.rainStoryHint.textContent!==text)els.rainStoryHint.textContent=text;
 }
 
-function beginSkyStationDiagramStory(report=false) {
+let skyRainWorksCargo=null;
+function disposeSkyRainWorksCargo(){
+  if(!skyRainWorksCargo)return;
+  for(const {crate} of skyRainWorksCargo.pieces){
+    crate.removeFromParent();
+    crate.traverse(part=>part.geometry?.dispose());
+  }
+  for(const material of Object.values(skyRainWorksCargo.materials))material.dispose();
+  skyRainWorksCargo=null;
+}
+
+function syncSkyRainWorksCargo(){
+  const control=ufoDoorControls[0],world=worldSaveService?.ledger?.world;
+  const status=world?.rainWorksV1?.cargo?.status;
+  if(state.map!=='sky'||!control||archiveSceneId!==null||!status||world.rainRepairV1)return;
+  if(skyRainWorksCargo?.control!==control){
+    disposeSkyRainWorksCargo();
+    const materials=rainWorksPartMaterials();
+    const pieces=RAIN_WORKS_KIT.parts.map((part,i)=>{
+      const crate=createRainWorksCratedPart(part,materials);
+      const x=control.originX+82+i*39,z=control.originZ-88;
+      const y=getGroundHeight(x,z);
+      // The loading pallet sits to the side of the scanner and boarding ramp.
+      addRotatedCollider(x,z,[part.length+2.4,part.width+4],0,crate.name,0,
+        {minY:y,maxY:y+7.7,rainWorksLoadingCrate:true,isOpen:()=>skyRainWorksCargo?.status!=='ready'});
+      const localZ=i===0?-18:18;
+      const cabin=ufoLocalToWorld(control,23,localZ);
+      const floor=(control.originY??0)+control.cabinFloorTopY*control.scale;
+      addRotatedCollider(cabin.x,cabin.z,[part.width+4,part.length+2.4],control.rotation,crate.name+'-cabin',0,
+        {minY:floor,maxY:floor+7.7,buildingId:control.buildingId,
+          isOpen:()=>skyRainWorksCargo?.status!=='loaded'||state.ufoBoarded||!control.craftAssembly.visible});
+      return {crate,x,y,z,localZ};
+    });
+    skyRainWorksCargo={control,materials,pieces,status:null};
+  }
+  if(skyRainWorksCargo.status===status)return;
+  skyRainWorksCargo.status=status;
+  for(const {crate,x,y,z,localZ} of skyRainWorksCargo.pieces){
+    if(status==='loaded'){
+      control.craftAssembly.add(crate);
+      crate.scale.setScalar(1/control.scale);
+      crate.rotation.y=Math.PI/2;
+      crate.position.set(23,control.cabinFloorTopY,localZ);
+    }else{
+      mapGroup.add(crate);
+      crate.scale.setScalar(1);
+      crate.rotation.y=0;
+      crate.position.set(x,y,z);
+    }
+  }
+}
+
+let skyWaterCabin=null;
+function disposeSkyWaterCabin(){
+  skyWaterCabin?.canisters.forEach(can=>can.dispose());
+  skyWaterCabin=null;
+}
+function syncSkyWaterCabin(){
+  // The space transition carries over the departure craft and its attached boxes.
+  if(state.map!=='sky'||archiveSceneId!==null)return;
+  const control=ufoDoorControls[0];
+  const count=rainWaterCabinCount(worldSaveService?.ledger?.world.rainDeliveryV1);
+  if(!control)return;
+  if(skyWaterCabin?.control!==control){
+    disposeSkyWaterCabin();
+    if(!count)return;
+    const canisters=[0,1].map(createRainWaterCanister);
+    canisters.forEach(({group},i)=>{
+      control.craftAssembly.add(group);
+      group.position.set(29.2,control.cabinFloorTopY,i===0?-9.5:9.5);
+    });
+    skyWaterCabin={control,canisters};
+  }
+  const {canisters}=skyWaterCabin;
+  // Unloading always starts with slot 0. The box in slot 1 stays in its place.
+  canisters.forEach(({group},i)=>{group.visible=!skyStationMeeting?.water&&i>=canisters.length-count;});
+}
+
+let skyWaterSet=null;
+function disposeSkyWaterSet(){
+  skyWaterSet?.cartRig.dispose();
+  skyWaterSet=null;
+}
+function syncSkyWaterSet(delta=0){
+  const station=skyStationBuilding,control=ufoDoorControls[0],guide=skyStationGuide;
+  if(state.map!=='sky'||!station||!control||!guide||skyStationMeeting?.water)return;
+  const world=worldSaveService?.ledger?.world;
+  const loaded=world?.rainDeliveryV1==='water-loaded';
+  const archive=archiveSceneId==='water-loading';
+  const awaiting=archive||canLoadWaterDelivery();
+  if(!awaiting&&!loaded)return;
+  if(skyWaterSet?.control!==control){
+    disposeSkyWaterSet();
+    const cartRig=createSkyWaterCart();
+    station.add(cartRig.cart);
+    const park=new THREE.Vector3(-37,0,-128);
+    cartRig.cart.position.copy(station.worldToLocal(park.clone()));
+    skyWaterSet={control,cartRig,loaded};
+    addRotatedCollider(park.x,park.z,[21.4,27.5],0,'sky-rain-water-cart',0,
+      {minY:0,maxY:16,isOpen:()=>!cartRig.cart.visible||!!skyWaterSet?.loaded||!!skyStationMeeting?.water});
+  }
+  const {cartRig}=skyWaterSet;
+  skyWaterSet.loaded=loaded;
+  cartRig.cart.visible=awaiting;
+  if(!loaded||archive)return;
+  const pad=control.craftAssembly.localToWorld(new THREE.Vector3(143,0,22));
+  const walk=guide.userData.waterDeparture??=buildGuideFarewell(guide);
+  if(!walk.atPad){
+    const facing=Math.atan2(control.craftAssembly.getWorldPosition(walk.craft).x-pad.x,
+      control.craftAssembly.getWorldPosition(walk.craft).z-pad.z);
+    walk.atPad=moveDepartureGuide(guide,walk,pad.x,pad.z,facing);
+    if(walk.atPad){
+      const parked=control.craftAssembly.localToWorld(new THREE.Vector3(116,0,19));
+      cartRig.cart.position.copy(station.worldToLocal(parked));
+      cartRig.cart.rotation.y=-(Math.PI/2);
+      cartRig.cans.forEach(can=>{can.group.visible=false;});
+      cartRig.cart.visible=true;
+      // Register the empty cart at the pad once. Its old outline is only
+      // active while the loaded cart waits beside the station.
+      addRotatedCollider(parked.x,parked.z,[27.5,21.4],0,'sky-rain-water-empty-cart',0,
+        {minY:0,maxY:8,isOpen:()=>!cartRig.cart.visible});
+    }
+  }
+  if(walk.atPad)cartRig.cart.visible=true;
+  if(walk.atPad&&state.ufoBoarded&&state.ufoEngineMode==='ready'&&state.ufoFlightY>UFO_GROUND_TAKEOFF_ALTITUDE_EPSILON
+    &&walk.shot===null)walk.shot=0;
+  if(walk.shot!==null)walk.shot=Math.min(SKY_FIRST_DEPARTURE_SHOT_SECONDS,walk.shot+delta);
+}
+
+function startSkyWaterLoading(replay=false){
+  const station=skyStationBuilding,guide=skyStationGuide,control=ufoDoorControls[0];
+  if(skyStationMeeting||!station||!guide||!control||state.map!=='sky'||(!replay&&!canLoadWaterDelivery()))return false;
+  syncSkyWaterSet();
+  const diagram=createCaveDiagramCanvas();
+  if(!diagram||!skyWaterSet)return false;
+  try{
+    const start=replay?new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z+30):
+      new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+    const animation=createSkyWaterLoading(station,{
+      makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,diagram,craft:control,cartRig:skyWaterSet.cartRig,
+      start:station.worldToLocal(start),
+      guide:station.worldToLocal(new THREE.Vector3(guide.position.x,0,guide.position.z)),
+      heading:(replay?Math.PI:state.heading)-station.rotation.y,
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    showSkyStationFilm({animation,replay,water:{originalDoor:state.ufoDoorOpen},
+      time:0,saving:false,screen:camera.clone()});
+    return true;
+  }catch(error){
+    console.warn('水を積む場面を表示できませんでした。',error);
+    return false;
+  }
+}
+
+let firstReturnRetryAt=0;
+let secondReturnRetryAt=0;
+function startSkyDriverHandoff(replay=false){
+  const station=skyStationBuilding,liveDriver=rainStationDriver?.actor;
+  if(skyStationMeeting||!station||!skyStationGuide||state.map!=='sky'||!replay&&!liveDriver)return false;
+  const start=new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+  const driver=station.localToWorld(new THREE.Vector3(...RAIN_STATION_DRIVER_POSITION));
+  if(replay)addStationFreightCrates(station);
+  const direction=new THREE.Vector3();
+  const clearPath=(end)=>{
+    if(end.distanceTo(start)>78||end.distanceTo(driver)<30)return false;
+    return [0,.2,.4,.6,.8,1].every(t=>{
+      direction.copy(start).lerp(end,t);
+      if(Math.abs(getGroundHeight(direction.x,direction.z)-start.y)>.35)return false;
+      if(direction.distanceTo(driver)<25&&direction.distanceTo(driver)+.1<start.distanceTo(driver))return false;
+      return !colliders.some(c=>!c.isOpen?.()&&(c.minY??0)<start.y+28&&(c.maxY??36)>start.y+.5
+        &&pointInsideCollider(direction.x,direction.z,c,11));
+    });
+  };
+  const steps=[[44,0,66],[41,0,75],[35,0,82],[25,0,84],[12,0,85]];
+  const end=steps.map(p=>station.localToWorld(new THREE.Vector3(...p))).find(clearPath)??start;
+  try{
+    const animation=createSkyDriverHandoff(station,{makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,driverId:RAIN_STATION_DRIVER_ID,start,driver,end,heading:state.heading,
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});
+    showSkyStationFilm({animation,replay,driver:{actor:liveDriver,visible:liveDriver?.visible,end},
+      time:0,saving:false,screen:camera.clone()});
+    return true;
+  }catch(error){
+    console.warn('行き先を伝える場面を表示できませんでした。',error);
+    return false;
+  }
+}
+
+function startSkySecondReturn(replay=false){
+  const station=skyStationBuilding,control=ufoDoorControls[0];
+  const platform=walkableSurfaces.find(surface=>surface.id==='sky-train-platform-surface');
+  if(skyStationMeeting||!station||!skyStationGuide||!platform||!control||state.map!=='sky')return false;
+  if(!replay){
+    const world=worldSaveService?.ledger?.world;
+    if(worldSaveService?.mode!=='live'||world?.map!=='sky'||world.rainDeliveryV1!=='source-matched'
+      ||performance.now()<secondReturnRetryAt||!worldInputAvailable()||worldSaveService.busy
+      ||ufoSkyReturnLandingPending||state.ufoBoarded||state.ufoDoorOpen||control.amount>.09
+      ||state.ufoEngineMode!=='idle'||state.falling||state.jumpY||state.jumpVelocity)return false;
+  }
+  const start=new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+  try{
+    const animation=createSkySecondReturn(station,{
+      makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,start,heading:state.heading,platform,
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    showSkyStationFilm({animation,replay,secondReturn:true,time:0,saving:false,screen:camera.clone()});
+    return true;
+  }catch(error){
+    secondReturnRetryAt=performance.now()+2200;
+    console.warn('二便目の帰着を表示できませんでした。',error);
+    return false;
+  }
+}
+
+function startSkyFirstReturn(replay=false){
+  const station=skyStationBuilding,guide=skyStationGuide,control=ufoDoorControls[0];
+  if(skyStationMeeting||!station||!guide||state.map!=='sky')return false;
+  if(!replay&&(performance.now()<firstReturnRetryAt||!worldInputAvailable()
+    ||worldSaveService?.mode!=='live'||worldSaveService.busy||worldSaveService.ledger?.world.rainAmaneV1!=='sky-landed'
+    ||state.ufoBoarded||state.ufoDoorOpen||control?.amount>.09||state.falling||state.jumpY||state.jumpVelocity))return false;
+  const start=new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+  const heading=state.heading,nominalFloor=start.y;
+  const openAt=(p,clearance)=>Math.abs(getGroundHeight(p.x,p.z)-nominalFloor)<.31&&
+    !colliders.some(c=>!c.isOpen?.()&&(c.minY??0)<nominalFloor+27&&(c.maxY??36)>nominalFloor+.48
+      &&pointInsideCollider(p.x,p.z,c,clearance));
+  const clearPath=(from,to,clearance)=>[0,.25,.5,.75,1].every(t=>openAt(from.clone().lerp(to,t),clearance));
+  // The actual drop-off point can vary across the width of the ramp.
+  // Test the guide's short path on the same ground before casting the scene.
+  const directions=[[.62,-.78],[.95,-.31],[1,0],[.68,.73],[0,-1],[0,1],[-.58,.82],[-.75,-.66],[-1,0]];
+  const positions=directions.map(([dx,dz])=>{
+    const dir=new THREE.Vector3(dx,0,dz).normalize();
+    return {greeter:start.clone().addScaledVector(dir,43),approach:start.clone().addScaledVector(dir,69)};
+  });
+  const spot=positions.find(({greeter,approach})=>clearPath(approach,greeter,17));
+  if(!spot){firstReturnRetryAt=performance.now()+1800;return false;}
+  const away=start.clone().sub(spot.greeter).normalize();
+  const toStation=new THREE.Vector3(station.position.x-start.x,0,station.position.z-start.z).normalize();
+  const exits=[toStation,away].map(direction=>start.clone().addScaledVector(direction,14));
+  const end=exits.find(point=>point.distanceToSquared(spot.greeter)>40*40&&clearPath(start,point,11))??start;
+  const exitHeading=end===start?heading:Math.atan2(end.x-start.x,end.z-start.z);
+  const asLocal=p=>station.worldToLocal(p.clone());
+  let animation;
+  try{
+    animation=createSkyFirstReturn(station,{makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,heading:heading-station.rotation.y,
+      start:asLocal(start),greeter:asLocal(spot.greeter),approach:asLocal(spot.approach),end:asLocal(end),
+      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});
+  }catch(error){
+    firstReturnRetryAt=performance.now()+2200;
+    console.warn('空駅に帰った場面を表示できませんでした。',error);
+    return false;
+  }
+  showSkyStationFilm({animation,replay,report:{end,exitHeading},time:0,saving:false,screen:camera.clone()});
+  return true;
+}
+
+function startSkyStationMeeting(replay=false){
+  const station=skyStationBuilding,guide=skyStationGuide;
+  if(skyStationMeeting||!station||!guide)return false;
+  const point=replay?new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z+35):
+    new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+  const heading=replay?Math.PI:state.heading;
+  const guideBase=station.worldToLocal(new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z));
+  let animation;
+  try{
+    animation=createSkyStationMeeting(station,{
+      makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,start:station.worldToLocal(point),
+      heading:heading-station.rotation.y,guide:guideBase,guideHeading:guide.rotation.y-station.rotation.y,
+      diagram:createCaveDiagramCanvas(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+  }catch(error){
+    console.warn('空駅の場面を表示できませんでした。',error);
+    return false;
+  }
+  let audio=null,volume=0;
+  try{
+    volume=Number(JSON.parse(localStorage.getItem('lifeQuestWalkV1')||'{}').soundVolumes?.sfx??1);
+    if(volume>0&&globalThis.AudioContext){
+      audio=new AudioContext();
+      void audio.resume().catch(()=>{});
+    }
+  }catch{}
+  showSkyStationFilm({animation,replay,audio,volume,time:0,saving:false,screen:camera.clone()});
+  return true;
+}
+
+function startSkyWorksBriefing(replay=false){
+  const station=skyStationBuilding,guide=skyStationGuide;
+  if(skyStationMeeting||state.map!=='sky'||!station||!guide)return false;
+  if(!replay&&(!rainWorksStepAllowed()||rainWorksRecord()))return false;
+  const from=replay?new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z+45):
+    new THREE.Vector3(state.position.x,state.groundY,state.position.z);
+  const baltia=new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z);
+  const away=from.clone().sub(baltia).setY(0).normalize();
+  if(away.lengthSq()<.1)away.set(0,0,1);
+  const guideColliders=guide.userData.guideColliders??[];
+  const openAt=(point,margin)=>Math.abs(getGroundHeight(point.x,point.z)-from.y)<.32&&
+    !colliders.some(c=>!guideColliders.includes(c)&&!c.isOpen?.()&&(c.minY??0)<from.y+24&&
+      (c.maxY??36)>from.y+.48&&pointInsideCollider(point.x,point.z,c,margin));
+  const clearSide=new THREE.Vector3(-away.z,0,away.x);
+  if(clearSide.x+clearSide.z<0)clearSide.negate();
+  const minDist=Math.max(0,45-Math.hypot(baltia.x-from.x,baltia.z-from.z));
+  const positions=[minDist,minDist+4,Math.max(0,minDist-4)].map(distance=>from.clone().addScaledVector(away,distance));
+  const scale=station.scale.x;
+  const layout=positions.flatMap(visitor=>[clearSide,clearSide.clone().negate()].map(side=>({visitor,side})))
+    .find(({visitor,side})=>[0,.5,1].every(part=>openAt(from.clone().lerp(visitor,part),9))&&
+      openAt(visitor.clone().lerp(baltia,.5).addScaledVector(side,5.65*scale),7.1*scale));
+  if(!layout)return false;
+  let animation;
+  try{
+    const local=point=>station.worldToLocal(point.clone());
+    const visitor=local(layout.visitor),side=local(layout.visitor.clone().add(layout.side)).sub(visitor).normalize();
+    animation=createSkyWorksBriefing(station,{makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
+      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,intake:createAmaneIntakePlan(),
+      start:local(from),visitor,guide:local(baltia),side,heading:(replay?Math.PI:state.heading)-station.rotation.y,
+      guideHeading:guide.rotation.y-station.rotation.y,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});
+  }catch(error){
+    console.warn('水路の図を広げる場面を表示できませんでした。',error);
+    return false;
+  }
+  showSkyStationFilm({animation,replay,works:true,time:0,saving:false,screen:camera.clone()});
+  return true;
+}
+
+function showSkyStationFilm(play){
+  closeSkyStationGuideDialog();
+  clearMarsShopDialogInput();
+  nearbyNamesView?.hide();
+  play.screen.clearViewOffset();
+  skyStationMeeting={...play,
+    visible:character?.visible,shadowVisible:characterShadow?.visible,guideVisible:skyStationGuide.visible};
+  if(character)character.visible=false;
+  if(characterShadow)characterShadow.visible=false;
+  if(play.driver?.actor)play.driver.actor.visible=false;
+  skyStationGuide.visible=false;
+  document.body.dataset.rainStationMeeting=play.works?'works-briefing':play.driver?'driver-handoff':play.secondReturn?'second-return':
+    play.report?'first-return':play.water?'water-loading':play.departure?'first-departure':'true';
+  rescueCaption.textContent='';
+  rescueCaption.hidden=true;
+  rescuePresentation.style.setProperty('--rescue-fade','1');
+  rescuePresentation.hidden=false;
+}
+
+function playStationLatch({audio,volume}){
+  if(audio?.state!=='running')return;
+  const duration=.22,frames=Math.ceil(audio.sampleRate*duration);
+  const buffer=audio.createBuffer(1,frames,audio.sampleRate),samples=buffer.getChannelData(0);
+  for(let i=0;i<frames;i++){
+    const t=i/audio.sampleRate;
+    const click=(Math.random()*2-1)*Math.exp(-t*155);
+    const ring=.39*Math.sin(t*2*Math.PI*1070)*Math.exp(-t*23);
+    const stop=t<.024?0:(Math.random()*2-1)*Math.exp(-(t-.024)*180)*.58;
+    samples[i]=.50*click+ring+stop;
+  }
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=buffer;gain.gain.value=Math.min(volume,2)*.127;
+  source.connect(gain);gain.connect(audio.destination);source.start();
+  source.onended=()=>{source.disconnect();gain.disconnect();};
+}
+
+function finishSkyStationMeeting(play){
+  skyStationMeeting=null;
+  play.animation.dispose();
+  if(play.audio)void play.audio.close().catch(()=>{});
+  if(character)character.visible=play.visible;
+  if(characterShadow)characterShadow.visible=play.shadowVisible;
+  if(skyStationGuide)skyStationGuide.visible=play.guideVisible;
+  if(play.driver?.actor)play.driver.actor.visible=play.driver.visible;
+  if(play.water){
+    setUfoDoorState(play.water.originalDoor);
+    updateUfoDoorAnimation(1);
+    syncSkyWaterSet();
+    syncSkyWaterCabin();
+  }
+  if(play.report||play.water||play.secondReturn||play.driver||play.works||play.departure){
+    clearMarsShopDialogInput();
+    state.moving=false;
+    updateCharacter(0);
+    updateCamera();
+    renderer.render(scene,camera);
+  }
+  delete document.body.dataset.rainStationMeeting;
+  rescuePresentation.hidden=true;
+  rescuePresentation.style.removeProperty('--rescue-fade');
+  rescueCaption.hidden=true;
+  clearMarsShopDialogInput();
+  updateRainStoryHint();
+}
+
+function renderSkyStationMeeting(delta){
+  const play=skyStationMeeting,screen=play.screen,previous=play.time;
+  try{
+    if(!play.saving)play.time+=Math.min(delta,.25);
+    screen.aspect=camera.aspect;screen.fov=screen.aspect<1?53:42;screen.updateProjectionMatrix();
+    const shot=play.animation.sample(play.time,screen);
+    if(!play.report&&!play.water&&!play.secondReturn&&!play.driver&&!play.works&&!play.departure&&previous<STATION_LATCH_SECONDS&&play.time>=STATION_LATCH_SECONDS)playStationLatch(play);
+    if(play.water){setUfoDoorState(shot.doorOpen);updateUfoDoorAnimation(Math.min(delta,.25));}
+    if(rescueCaption.textContent!==shot.line)rescueCaption.textContent=shot.line;
+    rescueCaption.hidden=!shot.line;
+    rescuePresentation.style.setProperty('--rescue-fade',String(shot.fade));
+    const watchWind=shot.cloudCut===true||play.secondReturn===true;
+    skyAtmosphere?.update({scene,camera:screen,sun:worldSun,hemi:worldHemi,actor:state.position,
+      changedWind:watchWind,observingWind:watchWind,returnGust:shot.returnGust??null});
+    updateWorldColour('sky');
+    renderer.render(scene,screen);
+    if(!shot.done||play.saving)return;
+    if(play.replay){
+      finishSkyStationMeeting(play);
+      if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-close'},location.origin);
+      return;
+    }
+    play.saving=true;
+    if(play.works){
+      // Viewing the scene can unlock replay without accepting the work order.
+      try{markRainArcadeScene(localStorage,'works-briefing');}catch{}
+      finishSkyStationMeeting(play);
+      if(rainWorksStepAllowed()&&!rainWorksRecord()){
+        rainWorksBrief.showModal();rainWorksAccept.focus({preventScroll:true});
+      }
+      return;
+    }
+    if(play.driver){
+      const {end}=play.driver;
+      state.position.set(end.x,0,end.z);state.groundY=end.y;state.heading=play.animation.exitHeading;
+      void persistWorldSnapshot().then(()=>{
+        markRainArcadeScene(localStorage,'station-driver');
+        worldRainArcadeSnapshot=undefined;
+      }).catch(()=>showToast('行き先の記録を保存できませんでした。もう一度話してね。'))
+        .finally(()=>finishSkyStationMeeting(play));
+      return;
+    }
+    if(play.secondReturn){
+      void worldSaveService.recordRainDeliveryStage('sky-returned',worldStateSnapshot())
+        .catch(error=>{secondReturnRetryAt=performance.now()+2200;reportWorldSaveError(error);})
+        .finally(()=>finishSkyStationMeeting(play));
+      return;
+    }
+    if(play.water){
+      const end=skyStationBuilding.localToWorld(play.animation.end.clone());
+      state.position.set(end.x,0,end.z);state.groundY=end.y;
+      void worldSaveService.recordRainDeliveryStage('water-loaded',worldStateSnapshot())
+        .catch(reportWorldSaveError).finally(()=>finishSkyStationMeeting(play));
+      return;
+    }
+    if(play.report){
+      const {end,exitHeading}=play.report;
+      state.position.copy(end);state.groundY=end.y;state.position.y=0;state.heading=exitHeading;
+      void worldSaveService.recordRainAmaneStage('baltia-reported',worldStateSnapshot())
+        .catch(error=>{firstReturnRetryAt=performance.now()+2200;reportWorldSaveError(error);})
+        .finally(()=>finishSkyStationMeeting(play));
+      return;
+    }
+    skyMarsObservatoryClue=true;
+    void persistWorldSnapshot().catch(()=>{skyMarsObservatoryClue=false;})
+      .finally(()=>finishSkyStationMeeting(play));
+  }catch(error){
+    if(play.report)firstReturnRetryAt=performance.now()+2200;
+    if(play.secondReturn)secondReturnRetryAt=performance.now()+2200;
+    if(skyStationMeeting===play)finishSkyStationMeeting(play);
+    console.warn('空駅の場面を表示できませんでした。',error);
+    if(play.replay&&window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
+    if(!play.replay)showToast(play.driver?'行き先を伝える場面を開けませんでした。もう一度話しかけてね。':
+      play.secondReturn?'帰着の場面を開けませんでした。もう一度読み込みます。':
+      play.water?'積み込みの場面を開けませんでした。もう一度バルティアに話そう。':'空駅の場面を開けませんでした。もう一度図を見せてね。');
+  }
+}
+
+function beginSkyStationDiagramStory() {
   const guide = skyStationGuide;
   if (!guide?.parent) return [];
   const canvas = createCaveDiagramCanvas();
   if (!canvas) return [];
+  const firstViewing=!skyMarsObservatoryClue;
   // Keep the guide that owns collision and the usual expression in place.
   // Only the rendered actor changes during this conversation.
   const actor = buildMatureStarCharacter360(SKY_STATION_GUIDE.characterId, {scale:.36,baseExpression:false});
+  if(actor.userData.soraDama)actor.userData.soraDama.visible=guide.userData.soraDama?.visible??false;
   actor.position.copy(guide.position);
   actor.rotation.copy(guide.rotation);
   actor.rotation.x = .15;
@@ -25338,8 +26251,8 @@ function beginSkyStationDiagramStory(report=false) {
   const observed = skyObservationProgress().baseline;
   const visitor = character?.userData.characterName ?? '相棒';
   skyStationGuideDialogState.story = {
-    actor,guide,tablet,guideVisible:guide.visible,reduced,visitor,disclosurePage:report?null:3,
-    report,visitorPages:report?[1,3]:[0,2],
+    actor,guide,tablet,guideVisible:guide.visible,reduced,visitor,disclosurePage:firstViewing?3:null,
+    visitorPages:firstViewing?[0,2]:[],
     dispose() {
       guide.visible = this.guideVisible;
       actor.removeFromParent();
@@ -25350,15 +26263,16 @@ function beginSkyStationDiagramStory(report=false) {
     },
   };
   guide.parent.add(actor);
-  if(!report)guide.parent.add(stand);
+  guide.parent.add(stand);
   guide.visible = false;
-  if(report)return [
-    '父さんと母さんに会えた？　元気そうだった？',
-    '二人とも、大丈夫だって。',
-    '……そっか。',
-    'でも、家のタンクに水がほんの少ししか残ってなかった。',
-    '見てくれたんだね。',
-  ];
+  if(!firstViewing){
+    const world=worldSaveService?.ledger?.world;
+    const reported=world?.rainAmaneV1==='baltia-reported'||worldSaveService?.rainStoryCleared;
+    return [
+      'この三本線を見て、アマネ星の観測所を思い出したんだ。',
+      reported?'父さんと母さんの伝言、届けてくれてありがとう。':'古い空の記録なら、あの観測所に残っているはずだよ。',
+    ];
+  }
   return [
     'この図、何か知ってる？ 街に雨が降らないことと、関係があるのかな。',
     '……その模様、どこで見つけたの？',
@@ -25372,7 +26286,7 @@ function beginSkyStationDiagramStory(report=false) {
 function updateSkyStationDiagramStory(delta) {
   const {story,pageIndex} = skyStationGuideDialogState;
   if (!story) return;
-  const examining = story.report?pageIndex>=3:pageIndex<2;
+  const examining = pageIndex<2;
   const pitch = examining ? .15 : 0;
   const yaw = story.guide.rotation.y - (examining ? .37 : 0);
   const {rotation} = story.actor;
@@ -25413,12 +26327,10 @@ function updateSkyStationGuideDialogFooter() {
 }
 
 function setSkyStationStorySpeaker() {
-  const {story,pageIndex,waterDelivery} = skyStationGuideDialogState;
+  const {story,pageIndex} = skyStationGuideDialogState;
   const label = els.skyStationGuideDialogSpeaker;
   if (!label) return;
-  if (waterDelivery) {
-    label.textContent = SKY_STATION_WATER_DELIVERY_DIALOG[pageIndex][0];
-  } else if (story) {
+  if (story) {
     label.textContent = story.visitorPages.includes(pageIndex) ? story.visitor : SKY_STATION_GUIDE.name;
   }
 }
@@ -25435,17 +26347,6 @@ function finishSkyStationGuideDialogPage() {
   if (story?.disclosurePage === pageIndex && !skyMarsObservatoryClue) {
     skyMarsObservatoryClue = true;
     void persistWorldSnapshot();
-  }
-  if(story?.report&&pageIndex===skyStationGuideDialogState.pages.length-1
-    &&worldSaveService.ledger?.world.rainAmaneV1==='sky-landed'){
-    void worldSaveService.recordRainAmaneStage('baltia-reported',worldStateSnapshot())
-      .then(()=>showToast(rainStoryHintText()||'街行きの列車は空駅から乗れるよ。'))
-      .catch(reportWorldSaveError);
-  }
-  if(skyStationGuideDialogState.waterDelivery&&pageIndex===skyStationGuideDialogState.pages.length-1&&canLoadWaterDelivery()){
-    void worldSaveService.recordRainDeliveryStage('water-loaded',worldStateSnapshot())
-      .then(()=>showToast('水を積んだ。UFOでアマネ星へ向かおう。'))
-      .catch(reportWorldSaveError);
   }
 }
 
@@ -25533,7 +26434,6 @@ function canLoadWaterDelivery(){
 function openSkyStationGuideDialog() {
   if (!els.skyStationGuideDialog || skyStationGuideDialogState.open) return;
   clearMarsShopDialogInput();
-  skyStationGuideDialogState.waterDelivery=false;
   skyStationGuideDialogState.open = true;
   skyStationGuideDialogState.phase = "greeting";
   skyStationGuideDialogState.pages = [];
@@ -25544,14 +26444,16 @@ function openSkyStationGuideDialog() {
   els.skyStationGuideDialog.dataset.typing = "false";
   if (els.skyStationGuideDialogSpeaker) els.skyStationGuideDialogSpeaker.textContent = SKY_STATION_GUIDE.name;
   if (els.skyStationGuideDialogText) {
-    const awaitingReport=worldSaveService.ledger?.world.rainAmaneV1==='sky-landed';
-    els.skyStationGuideDialogText.textContent=awaitingReport?'おかえり。父さんと母さんには、会えた？'
-      : SKY_STATION_GUIDE_DIALOG_GREETING;
+    els.skyStationGuideDialogText.textContent=worldSaveService?.rainStoryCleared
+      ?SKY_STATION_REVISIT.greeting:SKY_STATION_GUIDE_DIALOG_GREETING;
   }
   if (els.skyStationGuideDialogChoices) els.skyStationGuideDialogChoices.hidden = false;
-  if (els.skyStationGuideDiagramTopic) els.skyStationGuideDiagramTopic.hidden = !knowsCaveDiagram();
-  els.skyStationGuideDialogChoices.querySelector('[data-guide-dialog-topic="amane-report"]').hidden
-    = worldSaveService.ledger?.world.rainAmaneV1!=='sky-landed';
+  if (els.skyStationGuideDiagramTopic) {
+    els.skyStationGuideDiagramTopic.hidden = !knowsCaveDiagram();
+    els.skyStationGuideDiagramTopic.textContent = skyMarsObservatoryClue?'洞窟の図を見直す':'洞窟の図を見せる';
+  }
+  els.skyStationGuideDialogChoices.querySelector('[data-guide-dialog-topic="visit"]').textContent
+    = worldSaveService?.rainStoryCleared?SKY_STATION_REVISIT.topic:SKY_STATION_GUIDE_DIALOG_TOPICS.visit.label;
   els.skyStationGuideDialogChoices.querySelector('[data-guide-dialog-topic="water-delivery"]').hidden
     = !canLoadWaterDelivery();
   els.skyStationGuideDialogChoices.querySelector('[data-guide-dialog-topic="rain-works"]').hidden
@@ -25565,55 +26467,61 @@ function openSkyStationGuideDialog() {
 function selectSkyStationGuideDialogTopic(topicId) {
   if (!skyStationGuideDialogState.open || skyStationGuideDialogState.phase !== "greeting") return;
   if(topicId==='rain-works'&&rainWorksStepAllowed()&&!rainWorksRecord()){
-    closeSkyStationGuideDialog();rainWorksBrief.showModal();return;
+    if(!startSkyWorksBriefing())showToast('水路の図を広げる場所が見つからないよ。バルティアのそばで、向きを変えて話してね。');
+    return;
   }
   const isDelivery=topicId==='water-delivery';
-  if(isDelivery&&!canLoadWaterDelivery())return;
+  if(isDelivery){
+    if(!startSkyWaterLoading())showToast('積み込みの場面を開けませんでした。もう一度お試しください。');
+    return;
+  }
   const isDiagram = topicId === 'cave-diagram';
-  const isReport = topicId === 'amane-report';
   if (isDiagram && !knowsCaveDiagram()) return;
-  if(isReport&&worldSaveService.ledger?.world.rainAmaneV1!=='sky-landed')return;
-  const topic = SKY_STATION_GUIDE_DIALOG_TOPICS[topicId];
-  if (!topic && !isDiagram && !isReport && !isDelivery) return;
-  const pages = isDelivery
-    ? SKY_STATION_WATER_DELIVERY_DIALOG.map(([, line]) => line)
-    : isDiagram||isReport ? beginSkyStationDiagramStory(isReport) : topic.pages;
-  skyStationGuideDialogState.waterDelivery=isDelivery;
+  if(isDiagram&&!skyMarsObservatoryClue&&startSkyStationMeeting())return;
+  const topic = topicId==='visit'&&worldSaveService?.rainStoryCleared
+    ?SKY_STATION_REVISIT:SKY_STATION_GUIDE_DIALOG_TOPICS[topicId];
+  if (!topic && !isDiagram) return;
+  const pages = isDiagram ? beginSkyStationDiagramStory() : topic.pages;
   skyStationGuideDialogState.pages = pages.map(page => String(page || "")).filter(Boolean);
   if (!skyStationGuideDialogState.pages.length) return;
   skyStationGuideDialogState.phase = "reply";
   skyStationGuideDialogState.pageIndex = 0;
   if (els.skyStationGuideDialogChoices) els.skyStationGuideDialogChoices.hidden = true;
   if (els.skyStationGuideDialog) els.skyStationGuideDialog.dataset.phase = "reply";
-  if ((isDiagram||isReport) && els.skyStationGuideDialogSpeaker) els.skyStationGuideDialogSpeaker.textContent = SKY_STATION_GUIDE.name;
+  if (isDiagram && els.skyStationGuideDialogSpeaker) els.skyStationGuideDialogSpeaker.textContent = SKY_STATION_GUIDE.name;
   showSkyStationGuideDialogPage(0);
-  if (isDiagram||isReport||isDelivery) els.skyStationGuideDialogNext?.focus({preventScroll:true});
+  if (isDiagram || topic===SKY_STATION_REVISIT) els.skyStationGuideDialogNext?.focus({preventScroll:true});
 }
 
 function isTouchingSkyStationGuide() {
   const guideColliders = skyStationGuide?.userData?.guideColliders;
-  if (state.map !== "sky" || !character || !Array.isArray(guideColliders) || !guideColliders.length) return false;
-  const playerObb = characterCollisionObb(state.position.x, state.position.z);
+  if (state.map !== "sky" || !character || skyStationGuide?.visible===false || !Array.isArray(guideColliders) || !guideColliders.length) return false;
+  const {x,z}=state.position;
+  const playerObb = characterCollisionObb(x,z);
+  const walk = state.moving ? readMoveVector() : null;
   return guideColliders.some(collider => {
     if (!characterVerticallyOverlapsCollider(collider)) return false;
+    // A rejected walking substep leaves the player just short of the body.
+    if(walk && characterColliderContact(x+walk.x*MAX_WALK_SUBSTEP,z+walk.z*MAX_WALK_SUBSTEP,collider).intersects)return true;
     if (collider.polygon?.length >= 3) {
-      const margin = CHARACTER_STRUCTURE_CONTACT_SKIN + SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN;
+      const margin = CHARACTER_STRUCTURE_CONTACT_SKIN + STATIONARY_NPC_DIALOG_CONTACT_MARGIN;
       return polygonContact(playerObb, collider.polygon, margin)?.intersects;
     }
     const guideObb = structureCollisionObb(collider);
-    guideObb.halfX += SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN;
-    guideObb.halfZ += SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN;
+    guideObb.halfX += STATIONARY_NPC_DIALOG_CONTACT_MARGIN;
+    guideObb.halfZ += STATIONARY_NPC_DIALOG_CONTACT_MARGIN;
     return obbContact(playerObb, guideObb).intersects;
   });
 }
 
 function updateSkyStationGuideDialog() {
+  if (skyStationGuideDialogState.open) return;
   const touching = isTouchingSkyStationGuide();
   if (!touching) {
     skyStationGuideDialogState.touchLatched = false;
     return;
   }
-  if (!skyStationGuideDialogState.touchLatched && !skyStationGuideDialogState.open) {
+  if (!skyStationGuideDialogState.touchLatched) {
     skyStationGuideDialogState.touchLatched = true;
     openSkyStationGuideDialog();
   }
@@ -25666,23 +26574,42 @@ function selectMarsShopDialogTopic(topicId) {
   els.marsShopDialogClose?.focus({ preventScroll: true });
 }
 
-function isTouchingMarsShopkeeper() {
+function isTouchingMarsShopkeeper(extraRange=0) {
   const keeperColliders = marsShopkeeper?.userData?.dialogColliders;
   if (state.map !== 'mars' || state.ufoBoarded || !character || !keeperColliders?.length) return false;
   const playerObb = characterCollisionObb(state.position.x, state.position.z);
+  const margin=STATIONARY_NPC_DIALOG_CONTACT_MARGIN+extraRange;
   return keeperColliders.some(collider => {
     if (!characterVerticallyOverlapsCollider(collider)) return false;
     if (collider.polygon?.length >= 3) {
-      return polygonContact(playerObb, collider.polygon, SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN)?.intersects;
+      return polygonContact(playerObb, collider.polygon, margin)?.intersects;
     }
     const keeperObb = structureCollisionObb(collider);
-    keeperObb.halfX += SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN;
-    keeperObb.halfZ += SKY_STATION_GUIDE_DIALOG_CONTACT_MARGIN;
+    keeperObb.halfX += margin;
+    keeperObb.halfZ += margin;
     return obbContact(playerObb, keeperObb).intersects;
   });
 }
 
+function openMarsShopGreeting(){
+  renderMarsShopDialog();
+  clearMarsShopDialogInput();
+  playSkyStationGuideDialogTypeSfx();
+  requestAnimationFrame(()=>{
+    if(marsShopDialogState.open&&marsShopDialogState.phase==='greeting'){
+      els.marsShopDialogChoices?.querySelector('button')?.focus({preventScroll:true});
+    }
+  });
+}
+
+function talkToMarsShopkeeper(){
+  if(!worldInputAvailable()||!isTouchingMarsShopkeeper(8)||!marsShopDialogState.begin())return;
+  openMarsShopGreeting();
+}
+
 function updateMarsShopDialog() {
+  // The dedicated shop preview still demonstrates the greeting on arrival.
+  if(!WORLD_SHOP_PREVIEW&&!(MARS_SHOPKEEPER_PREVIEW&&new URLSearchParams(location.search).get('shopView')==='dialog'))return;
   const wasOpen = marsShopDialogState.open;
   const changed = marsShopDialogState.updateContact({
     eligible: state.map === 'mars' && !!marsShopkeeper && !state.ufoBoarded,
@@ -25690,15 +26617,8 @@ function updateMarsShopDialog() {
     blocked: isSkyStationGuideDialogOpen() || isUfoEquipmentWorkshopMenuOpen(),
   });
   if (!changed) return;
-  renderMarsShopDialog();
-  if (marsShopDialogState.open && !wasOpen) {
-    clearMarsShopDialogInput();
-    playSkyStationGuideDialogTypeSfx();
-    requestAnimationFrame(() => {
-      if (marsShopDialogState.open && marsShopDialogState.phase === 'greeting')
-        els.marsShopDialogChoices?.querySelector('button')?.focus({ preventScroll: true });
-    });
-  }
+  if(marsShopDialogState.open&&!wasOpen)openMarsShopGreeting();
+  else renderMarsShopDialog();
 }
 
 function setupMarsShopDialog() {
@@ -26251,7 +27171,8 @@ function isBlocked(x, z, fromX = state.position.x, fromZ = state.position.z) {
   const limitX = config.world.width / 2 - PLAYER_RADIUS;
   const limitZ = config.world.depth / 2 - PLAYER_RADIUS;
   if (Math.abs(x) > limitX || Math.abs(z) > limitZ) {
-    if (state.map !== "sky" || !skyRaceShoreContains(config.world, x, z, PLAYER_RADIUS)) return true;
+    const onExtension=state.map==='mars'?glideTrailContains(x,z,PLAYER_RADIUS):state.map==='sky'&&skyRaceShoreContains(config.world,x,z,PLAYER_RADIUS);
+    if(!onExtension)return true;
   }
   if (ufoRampSideBlocksWalk(fromX, fromZ, x, z)) return true;
   // If the loaded/previous position is already embedded, do not let the
@@ -26261,7 +27182,7 @@ function isBlocked(x, z, fromX = state.position.x, fromZ = state.position.z) {
   const originHasContact = !state.jumpY && hasGroundCollisionAt(fromX, fromZ, state.groundY);
   const stepTransition = getStepTransition(fromX, fromZ, x, z);
   const routeGradeWalk = coastGroundWalk(fromX,fromZ,x,z)||nativeDoorGroundWalk(fromX,fromZ,x,z)||!!coastPlay?.deckWalk(fromX,fromZ,x,z);
-  const isRampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || routeGradeWalk;
+  const isRampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || routeGradeWalk;
   if (stepTransition?.ascending && !isRampWalk) {
     const targetHeight = Math.max(stepTransition.toHeight, stepTransition.probeHeight);
     const requiredRise = targetHeight - stepTransition.fromHeight;
@@ -26313,7 +27234,7 @@ function isBlocked(x, z, fromX = state.position.x, fromZ = state.position.z) {
     // されているが、薄い部材では始点と終点の両方が外側になり得るため、
     // ここで同じ衝突矩形を線分としても評価する。
     if (!fromInside && !toInside
-      && characterVerticallyOverlapsCollider(c)
+      && characterVerticallyOverlapsCollider(c,state.groundY,state.jumpY,[Math.min(fromX,x),Math.max(fromX,x)])
       && segmentIntersectsCollider(fromX, fromZ, x, z, c, 0)) {
       if (canPassStepCollider(c, stepTransition)) return false;
       reportPhysicsBlock(c);
@@ -26508,6 +27429,20 @@ function resolveSkyBenchLanding(previousFeet) {
   return true;
 }
 
+function resolveAmaneWallLanding(previousFeet) {
+  if(state.map!=='mars'||state.jumpVelocity>0)return false;
+  const {x,z}=state.position;
+  const feet=state.groundY+state.jumpY;
+  const candidates=amaneRepairSupportHeights(x,z);
+  candidates.push(amaneVisitSite?.excavationWallTopAt?.(x,z));
+  const height=Math.max(...candidates.filter(top=>top>=feet-.02&&top<=previousFeet+.02));
+  if(!Number.isFinite(height))return false;
+  state.groundY=height;
+  state.jumpY=state.jumpVelocity=state.jumpCount=0;
+  state.falling=false;
+  return true;
+}
+
 function updateCharacter(delta) {
   if(state.skyStationActivities?.resting){
     if(state.skyStationActivities.seated&&readMoveVector().lengthSq()>.001)state.skyStationActivities.stand();
@@ -26530,7 +27465,7 @@ function updateCharacter(delta) {
   });
   if (characterShadow) characterShadow.visible = true;
   const coastFacingBefore=character.rotation.y;
-  const reelPreviousFeet=state.groundY+state.jumpY;
+  const previousFeetHeight=state.groundY+state.jumpY;
   const wasAirborne = state.jumpVelocity !== 0 || state.jumpY > 0;
   if (wasAirborne) {
     state.jumpY += state.jumpVelocity * delta - JUMP_GRAVITY * delta * delta / 2;
@@ -26542,7 +27477,7 @@ function updateCharacter(delta) {
       state.jumpCount = 0;
     }
   }
-  const reelLanded=wasAirborne&&resolveReelLanding(reelPreviousFeet);
+  const reelLanded=wasAirborne&&resolveReelLanding(previousFeetHeight);
   // Horizontal wall tests cannot detect a character moving only upward.
   // Resolve the rendered hemispherical canopy on the vertical axis as well,
   // so jumping in place or using a second/third jump never passes through it.
@@ -26566,7 +27501,7 @@ function updateCharacter(delta) {
     const movementScale=rampsSpeed?constructionFootAcceleration.step(move.x,move.z,delta,fast):fast?FAST_WALK_MULTIPLIER:1;
     const speed = PLAYER_SPEED * movementScale * (state.map==='coast'?(coastPlay?.walkScale??1):1);
     const distance = speed * delta;
-    const substeps = Math.max(1, Math.ceil(distance / 2.5));
+    const substeps = Math.max(1, Math.ceil(distance / MAX_WALK_SUBSTEP));
     const stepX = move.x * distance / substeps;
     const stepZ = move.z * distance / substeps;
     for (let step = 0; step < substeps; step += 1) {
@@ -26585,7 +27520,7 @@ function updateCharacter(delta) {
       const risesWithoutJump = !originHasContact
         && !jumpInProgress
         && nextGroundY > currentGroundY + .2;
-      const rampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || coastGroundWalk(fromX,fromZ,nextX,nextZ) || nativeDoorGroundWalk(fromX,fromZ,nextX,nextZ) || coastPlay?.deckWalk(fromX,fromZ,nextX,nextZ);
+      const rampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || coastGroundWalk(fromX,fromZ,nextX,nextZ) || nativeDoorGroundWalk(fromX,fromZ,nextX,nextZ) || coastPlay?.deckWalk(fromX,fromZ,nextX,nextZ);
       if ((!risesWithoutJump || rampWalk) && !isBlocked(nextX, nextZ, fromX, fromZ)) {
         state.position.set(nextX, 0, nextZ);
       } else {
@@ -26597,7 +27532,7 @@ function updateCharacter(delta) {
         const xOriginHasContact = !wasAirborne && hasGroundCollisionAt(fromX, fromZ, state.groundY);
         const xTransition = getStepTransition(fromX, fromZ, nextX, fromZ);
         if ((!(!xOriginHasContact && state.jumpY === 0 && nextXGroundY > currentGroundY + .2)
-          || isReelStepTransition(xTransition)||coastGroundWalk(fromX,fromZ,nextX,fromZ)||isContinuousUfoRampTransition(xTransition)||coastPlay?.deckWalk(fromX,fromZ,nextX,fromZ))
+          || isReelStepTransition(xTransition)||isAmaneSlopeTransition(xTransition)||coastGroundWalk(fromX,fromZ,nextX,fromZ)||isContinuousUfoRampTransition(xTransition)||coastPlay?.deckWalk(fromX,fromZ,nextX,fromZ))
           && !isBlocked(nextX, fromZ, fromX, fromZ)) {
           state.position.x = nextX;
         }
@@ -26606,7 +27541,7 @@ function updateCharacter(delta) {
         const zOriginHasContact = !wasAirborne && hasGroundCollisionAt(zOriginX, fromZ, state.groundY);
         const zTransition = getStepTransition(zOriginX, fromZ, zOriginX, nextZ);
         if ((!(!zOriginHasContact && state.jumpY === 0 && nextZGroundY > currentGroundY + .2)
-          || isReelStepTransition(zTransition)||coastGroundWalk(zOriginX,fromZ,zOriginX,nextZ)||isContinuousUfoRampTransition(zTransition)||coastPlay?.deckWalk(zOriginX,fromZ,zOriginX,nextZ))
+          || isReelStepTransition(zTransition)||isAmaneSlopeTransition(zTransition)||coastGroundWalk(zOriginX,fromZ,zOriginX,nextZ)||isContinuousUfoRampTransition(zTransition)||coastPlay?.deckWalk(zOriginX,fromZ,zOriginX,nextZ))
           && !isBlocked(zOriginX, nextZ, zOriginX, fromZ)) {
           state.position.z = nextZ;
         }
@@ -26664,7 +27599,7 @@ function updateCharacter(delta) {
     const before=coastTerrainBodyFloor(x,z,coastFacingBefore,body),after=coastTerrainBodyFloor(x,z,character.rotation.y,body);
     if(after>Math.max(before,state.groundY)+.24){character.rotation.y=coastFacingBefore;state.heading=coastFacingBefore;}
   }
-  if(wasAirborne&&resolveReelLanding(reelPreviousFeet))landedThisFrame=true;
+  if(wasAirborne&&resolveReelLanding(previousFeetHeight))landedThisFrame=true;
   // Horizontal movement can enter a lower part of the curved dome after the
   // pre-movement ceiling sample has already run. Re-sample at the accepted
   // end position in the same frame so no rendered frame can protrude through
@@ -26678,9 +27613,10 @@ function updateCharacter(delta) {
   // partly over the next surface is the authoritative support point for this
   // frame, even when the character root is already beyond the platform edge.
   updateCharacterWalkAnimation(delta, state.moving, isFastWalking() ? FAST_WALK_MULTIPLIER : 1);
-  const landedOnBench = state.map === 'sky' && wasAirborne && resolveSkyBenchLanding(reelPreviousFeet);
-  if (landedOnBench) landedThisFrame = true;
-  let exactGroundY = landedOnBench ? state.groundY : landedThisFrame
+  const landedOnRaisedSurface=wasAirborne
+    &&(resolveSkyBenchLanding(previousFeetHeight)||resolveAmaneWallLanding(previousFeetHeight));
+  if (landedOnRaisedSurface) landedThisFrame = true;
+  let exactGroundY = landedOnRaisedSurface ? state.groundY : landedThisFrame
     ? getLandingGroundHeight(state.position.x, state.position.z, state.groundY)
     : getGroundHeight(state.position.x, state.position.z);
   // 着地時は過去の位置へ戻さない。現在の足元に実在する床だけを採用し、
@@ -26724,13 +27660,18 @@ function updateCharacter(delta) {
     targetGroundY=reelStairY;
     state.supportSurfaceId=null;
   }
-  const stationSlopeY = state.map === 'sky'
-    ? skyStationRampHeightAt(skyStationBuilding, state.position.x, state.position.z) : null;
-  if (!wasAirborne && Number.isFinite(stationSlopeY)) {
+  const marsSlope = marsGroundHeightAt?.(state.position.x,state.position.z);
+  const followsMarsGround = marsSlope > 0 && Math.abs(marsSlope-state.groundY) < 1.2;
+  const slopeY = state.map === 'sky'
+    ? skyStationRampHeightAt(skyStationBuilding,state.position.x,state.position.z)
+    : state.map === 'mars'
+      ? amaneVisitSite?.mountainRoad.escapeBridgeHeightAt(state.position.x,state.position.z) ?? (followsMarsGround?marsSlope:null)
+      : null;
+  if (!wasAirborne && Number.isFinite(slopeY)) {
     // The sloping top supersedes the old flat foundation beneath it. Holding
     // a nearby flat floor under one foot makes a descending walker hover,
     // then fall when that foot finally leaves the edge.
-    targetGroundY = stationSlopeY;
+    targetGroundY = slopeY;
     state.supportSurfaceId = null;
   }
   // 歩いて高所の端を離れた場合は、groundYを即座に下げて瞬間移動
@@ -26746,6 +27687,8 @@ function updateCharacter(delta) {
     && state.jumpVelocity === 0
     && !isStationAccessRampTransition({ fromX: movementOrigin.x, fromZ: movementOrigin.z,
       toX: state.position.x, toZ: state.position.z, fromHeight: state.groundY, toHeight: targetGroundY })
+    && !isAmaneSlopeTransition({fromX:movementOrigin.x,fromZ:movementOrigin.z,
+      toX:state.position.x,toZ:state.position.z,fromHeight:state.groundY,toHeight:targetGroundY})
     && !nativeDoorGroundWalk(movementOrigin.x,movementOrigin.z,state.position.x,state.position.z)
     && !coastGroundWalk(movementOrigin.x,movementOrigin.z,state.position.x,state.position.z)
     && !coastPlay?.deckWalk(movementOrigin.x,movementOrigin.z,state.position.x,state.position.z)
@@ -27150,6 +28093,7 @@ function updateCamera() {
         document.body.dataset.ufoEarthReveal = earthReveal.toFixed(3);
       }
     }
+    applyFirstDepartureCamera(ufoDoorControls[0],cockpitCamera,cockpitTarget,activePreset);
     camera.position.copy(cockpitCamera);
     camera.lookAt(cockpitTarget);
     els.viewport.classList.remove("is-first-person");
@@ -27342,15 +28286,17 @@ function setMap(key) {
       ? new THREE.Fog(MAPS[key].palette.fog, 1400, 7000)
       : new THREE.Fog(MAPS[key].palette.fog, 360, 780);
   }
-  rebuildMap(); showToast(`${MAPS[key].source.title}へ移動しました`);
+  rebuildMap();
+  rememberCompletedTownArrival();
+  showToast(`${MAPS[key].source.title}へ移動しました`);
 }
 
 function updateWorldDashHint(){
   const keyboard=globalThis.IMASORA_KEYS;
-  els.dashButton.dataset.gameAction=state.ufoBoarded?'touch-only':'dash';
+  els.dashButton.dataset.gameAction=state.ufoBoarded?'ufo-dash':'dash';
   if(state.ufoBoarded){
-    els.dashButton.removeAttribute('aria-keyshortcuts');
-    els.dashButton.title='移動操作と一緒に押すとUFOが加速します';
+    els.dashButton.setAttribute('aria-keyshortcuts','K');
+    els.dashButton.title='Kを押しながら移動するとUFOが加速します';
   }else{
     els.dashButton.setAttribute('aria-keyshortcuts',keyboard?.bindings.dash.filter(Boolean).map(keyboard.label).join(' ')??'K');
     els.dashButton.title=(keyboard?.describe('dash')??'K')+'を押しながら移動でもダッシュできます';
@@ -27368,7 +28314,7 @@ const WORLD_DIRECTION_ROWS=Object.freeze({
   scroll:[['forward','上へ'],['left','左へ'],['back','下へ'],['right','右へ']],
   lateral:[['left','左へ'],['right','右へ']],
   flight:[['forward','上昇',0],['left','左へ移動',0],['back','下降',0],['right','右へ移動',0],
-    ['forward','前進',1],['left','左回転',1],['back','後進',1],['right','右回転',1]],
+    [null,'前進',undefined,'I'],[null,'左回転',undefined,'J'],[null,'後進',undefined,'<'],[null,'右回転',undefined,'L']],
 });
 let worldDirectionGuide=null;
 function updateWorldDirectionGuide(walking){
@@ -27389,7 +28335,7 @@ function setupTouchPad() {
   worldDirectionGuide=globalThis.IMASORA_BUTTON_FEEDBACK?.createDirections(els.viewport,'world-direction-guide');
   const button=document.getElementById('constructionJumpButton');let jumpOwner=null;
   const jumpReady=()=>ownsWorldWalkPad()&&!coastSnorkel?.active&&worldInputAvailable();
-  constructionJumpControl=bindJumpButton({element:button,enabled:()=>jumpReady()&&(worldHighController?.roaming?worldHighController.canJump:state.jumpCount<MAX_JUMPS),canHold:()=>jumpReady()||worldHighController?.jumpPreparing&&worldInputAvailable(),activate:()=>{if(worldHighController?.roaming){jumpOwner=worldHighController;return jumpOwner.jump(true);}jumpOwner=null;if(nativeDoorNavigator?.active)nativeDoorNavigator.cancel('自分でジャンプするよ。');nativeDoorMove=null;return triggerJump();},release:()=>{if(jumpOwner)jumpOwner.releaseJump();else state.jumpVelocity=releasedJumpVelocity(state.jumpVelocity);jumpOwner=null;}});
+  constructionJumpControl=bindJumpButton({element:button,fixedKey:()=>state.map==='mars'?'KeyJ':null,enabled:()=>jumpReady()&&(worldHighController?.roaming?worldHighController.canJump:state.jumpCount<MAX_JUMPS),canHold:()=>jumpReady()||worldHighController?.jumpPreparing&&worldInputAvailable(),activate:()=>{if(worldHighController?.roaming){jumpOwner=worldHighController;return jumpOwner.jump(true);}jumpOwner=null;if(nativeDoorNavigator?.active)nativeDoorNavigator.cancel('自分でジャンプするよ。');nativeDoorMove=null;return triggerJump();},release:()=>{if(jumpOwner)jumpOwner.releaseJump();else state.jumpVelocity=releasedJumpVelocity(state.jumpVelocity);jumpOwner=null;}});
   walkDashControl=createHeldDashButton({
     element:els.dashButton,jump:{element:button,control:constructionJumpControl},
     context:()=>state.map+(state.ufoBoarded?'/ufo':'/foot'),
@@ -27434,7 +28380,7 @@ function switchWorldCamera(){
   }
   if(state.cameraMode==='third'&&!els.cameraDistanceButton.disabled)els.cameraDistanceButton.click();
 }
-function worldInputAvailable(){return worldBooted&&!returningFromSkyStation&&!enteringSkyRace&&archiveSceneId===null&&!rainRescue&&!rainDeliveryFarewell&&!amaneVisitActions?.leaving&&!amaneRepairActions?.open&&!coastPlay?.watchingWhale&&!coastPlay?.rescuing&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog();}
+function worldInputAvailable(){return worldBooted&&!glideFrame&&!amaneEscapeSession&&!returningFromSkyStation&&!enteringSkyRace&&archiveSceneId===null&&!rainRescue&&!rainDeliveryFarewell&&!amaneFirstVisitFilm&&!skyStationMeeting&&!amaneVisitActions?.leaving&&!amaneRepairActions?.open&&!coastPlay?.watchingWhale&&!coastPlay?.rescuing&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog();}
 
 function setupLookControls() {
   lookControls = createLookControls({element:els.canvas,indicator:els.viewport,
@@ -27898,6 +28844,7 @@ async function setupScene({restoreVehicleSeat=false}={}) {
     : state.map === 'mars' ? null : state.map === 'construction'
       ? new THREE.Fog(MAPS[state.map].palette.fog, 1400, 7000)
       : new THREE.Fog(MAPS[state.map].palette.fog, 360, 780); clock = new THREE.Clock();
+  if (initialSpaceView) applySpacePlanetariumBackground();
   camera = new THREE.PerspectiveCamera(UFO_CAMERA_BASE_FOV, 1, .1, initialSpaceView?.cameraFar ?? 6000); camera.position.set(0, 110, 190);
   marsSky = createMarsSky(); scene.add(marsSky);
   worldGroup = new THREE.Group(); mapGroup = new THREE.Group(); worldGroup.add(mapGroup); scene.add(worldGroup);
@@ -28022,7 +28969,48 @@ async function setupScene({restoreVehicleSeat=false}={}) {
   requestAnimationFrame(frame);
 }
 
+function amaneFreightCanMove(point,rotation,carrier){
+  const {x,y,z}=point,localHalfX=17.7,localHalfZ=14.35;
+  const cos=Math.abs(Math.cos(rotation)),sin=Math.abs(Math.sin(rotation));
+  const halfX=localHalfX*cos+localHalfZ*sin,halfZ=localHalfX*sin+localHalfZ*cos;
+  const bounds={x,z,localHalfX,localHalfZ,halfX,halfZ,rotation,minY:y,maxY:y+17};
+  const playerY=state.groundY+state.jumpY;
+  if(playerY<bounds.maxY&&playerY+26>y&&characterColliderContact(state.position.x,state.position.z,bounds).intersects)return false;
+  const near=colliders.filter(body=>body!==carrier&&!body.isOpen?.()&&
+    body.minY<bounds.maxY&&body.maxY>y+.35&&pointInsideCollider(x,z,body,24));
+  if(near.length===0)return true;
+  const freight=structureCollisionObb(bounds);
+  return !near.some(body=>body.polygon?.length>=3
+    ?polygonContact(freight,body.polygon,.08)?.intersects
+    :obbContact(freight,structureCollisionObb(body)).intersects);
+}
+
+let amaneStorageLighting=null;
+function updateAmaneStorageLighting(world,activity,archived){
+  if(!worldSun||!worldHemi)return;
+  const progress=world?.rainStoryV1?.includes('earth-rain-restored')&&!archived
+    ?0:amaneStorageProgress(world?.rainRepairV1,activity);
+  if(progress===amaneStorageLighting||progress===0&&amaneStorageLighting===null)return;
+  amaneStorageLighting=progress;
+  const lerp=THREE.MathUtils.lerp;
+  // A change in the angle of the light marks the hours spent filling the tank.
+  worldSun.position.set(lerp(-160,154,progress),lerp(320,175,progress),lerp(220,188,progress));
+  worldSun.intensity=lerp(3.4,2.55,progress);
+  worldHemi.intensity=lerp(2.2,1.98,progress);
+  worldSun.shadow.bias=-.00024-.00145*progress;
+  renderer.shadowMap.needsUpdate=true;
+}
+
 function renderWorldFrame(delta=0){
+  const inspection=state.map==='sky'?skyStationBuilding?.userData.rainInspection:null;
+  if(inspection?.userData.updateWindClosure){
+    const chapters=(archiveWorldRecord??worldSaveService?.ledger?.world)?.rainStoryV1;
+    const closed=chapters?.includes('cloud-rescue-complete')===true&&!chapters.includes('earth-rain-restored');
+    inspection.userData.updateWindClosure(closed,performance.now()/1000);
+  }
+  syncSkyRainWorksCargo();
+  syncSkyWaterCabin();
+  syncSkyWaterSet(delta);
   state.skyStationActivities?.update(delta);
   const walking=ownsWorldWalkPad();
   const next=walking?'walk':state.ufoBoarded?'ufo':'activity';
@@ -28031,9 +29019,36 @@ function renderWorldFrame(delta=0){
   if(els.touchPad.hidden===movement)els.touchPad.hidden=!movement;
   updateWorldDirectionGuide(movement);
   if(amaneVisitSite){
-    const world=archiveSceneId==='amane-repair'?archiveWorldRecord:worldSaveService?.ledger?.world;
-    amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),amaneVisitActions?.familyLine,world?.rainDeliveryV1,
-      world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,amaneVisitActions?.deliveryLine);
+    const archiveAmane=['amane-repair','amane-unload','amane-farewell'].includes(archiveSceneId);
+    const world=archiveAmane?archiveWorldRecord:worldSaveService?.ledger?.world;
+    const delivery=archiveAmaneDeliveryStage??(amaneVisitActions?.leaving&&world?.rainDeliveryV1==='crates-unloaded'?
+      'water-delivered':world?.rainDeliveryV1);
+    if(ufoDoorControls[0]&&delivery)
+      amaneVisitSite.bindDeliveryPad(ufoDoorControls[0]);
+    const walker=delivery==='crates-unloaded'&&!state.ufoBoarded?{
+      x:state.position.x,z:state.position.z,heading:state.heading,delta,
+      ground:getGroundHeight,
+      clear:(x,z)=>groundCollisionPenetrationAt(x,z,getGroundHeight(x,z),0)<.05&&
+        groundCollisionPenetrationAt(x+4,z,getGroundHeight(x+4,z),0)<.05&&
+        groundCollisionPenetrationAt(x-4,z,getGroundHeight(x-4,z),0)<.05&&
+        groundCollisionPenetrationAt(x,z+4,getGroundHeight(x,z+4),0)<.05&&
+        groundCollisionPenetrationAt(x,z-4,getGroundHeight(x,z-4),0)<.05,
+    }:null;
+    const haul=state.map==='mars'&&world?.rainRepairV1?{
+      saved:world.rainRepairTransitV1,ground:getGroundHeight,
+      delta:worldBooted&&!archiveAmane&&!state.ufoBoarded&&!worldMapMenu?.paused?delta:0,clear:amaneFreightCanMove,
+    }:null;
+    amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),delivery,
+      archiveAmaneDeliveryStage?null:world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,-1,walker,haul);
+    if(state.map==='mars')updateAmaneStorageLighting(world,amaneRepairActions?.activity,archiveSceneId==='amane-repair');
+    if(!archiveAmane)amaneVisitSite.toolShedSideExit?.update(world?.amaneToolShedRepairV1,delta);
+    amaneVisitSite.updateExcavation?.(world?.amaneExcavationV1,amaneVisitActions?.excavationProgress,
+      !archiveAmane&&worldSaveService?.rainStoryCleared===true,amaneVisitActions?.excavationArea,
+      amaneVisitActions?.workshopFrame,amaneVisitActions?.displayFrame,amaneVisitActions?.toolFrame,amaneVisitActions?.surveyFrame,delta,amaneVisitActions?.evidenceMotion);
+    amaneVisitSite.updateShelterCutaway(state.ufoBoarded?null:character?.position,
+      {house:amaneRepairActions?.film!=null});
+    amaneVisitSite.updateGranaryCutaway?.(character?.position??state.position,camera.position,
+      state.cameraMode==='third'&&!state.ufoBoarded&&!amaneVisitActions?.viewingExcavation);
   }
   constructionAtmosphere?.update({scene,camera,sun:worldSun,hemi:worldHemi});
   constructionSurroundings?.update();
@@ -28078,8 +29093,15 @@ function renderWorldFrame(delta=0){
         camera.near=near;camera.far=14000;camera.updateProjectionMatrix();
       }
     }
+    if(state.map==='mars'){
+      // Keep precision on the walking map even with the distant star dome.
+      const close=state.cameraMode==='first'||state.ufoBoarded||amaneVisitActions?.open||amaneRepairActions?.open;
+      const near=close?.65:2.5;
+      if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
+    }
     updateWorldColour(state.map);
     if(worldShadowCache)worldShadowCache.render(scene,camera);else renderer.render(scene,camera);
+    if(state.map==='sky'&&skyWindObservation?.open)skyWindObservation.captureBaseline(els.canvas);
     worldDrawBackpressure?.submitted(quarryVehicle);
     if(worldBooted&&chapter15Preview&&window.rainWorksOpeningPending){
       document.getElementById('rainWorksOpening')?.remove();
@@ -28094,13 +29116,267 @@ function renderWorldFrame(delta=0){
   worldRenderBudget?.observe(performance.now(),{active:worldBooted&&!document.hidden&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!worldSaveService?.blocked&&!worldSaveService?.crafting});
 }
 
+const AMANE_CART_DIALOGUE=[
+  [
+    ['荷車の住民','砂が積もると、荷車の車輪が取られるんだ。今日は道の真ん中を通れそうだよ。'],
+    ['セハルネ','道の端に寄るね。気をつけて。'],
+  ],
+  [
+    ['荷車の住民','坂を下りる前に、荷物の結び目を確かめるんだ。箱が滑ったら、追いつけないからね。'],
+    ['セハルネ','下り坂だと、止めるのも大変だね。'],
+  ],
+];
+function amaneResidentTask(world,{firstVisit,carrying}){
+  if(state.map!=='mars'||!amaneVisitSite||state.selectedBuildId||state.groundY>5||
+    amaneRepairActions?.hasNearbyTask||atAmaneEscapeEntrance()||atAmaneGlideStand())return null;
+  const {x,z}=state.position;
+  const family=amaneVisitSite.familyTalkAt(x,z,world?.rainRepairV1);
+  if(family)return family;
+  if(isTouchingMarsShopkeeper(8))return {site:'shop',label:'素材ショップの店主に話す'};
+  const speaker=amaneVisitSite.mountainRoad.speakerAt(x,z);
+  if(!speaker)return null;
+  const label='荷車の住民に話す';
+  if(firstVisit&&!carrying&&canTalkToAmaneRoadResident(world?.rainAmaneV1))return {site:'road',label,speaker};
+  return {site:'resident',label,speaker,pages:AMANE_CART_DIALOGUE[speaker.index]};
+}
+
+function atAmaneGlideStand(){
+  return state.map==='mars'&&inGlideBoardingArea(state.position.x,state.position.z)
+    &&worldInputAvailable()&&!state.ufoBoarded&&!state.ufoMarsArrivalExitPending
+    &&!state.jumpY&&!state.jumpVelocity&&!state.falling&&!amaneVisitActions?.open
+    &&!rainStoryPlayback&&!els.ufoDepartureDialog.open;
+}
+
+function updateGlideInvitation(){
+  if(state.map!=='mars')return;
+  const inside=inGlideBoardingArea(state.position.x,state.position.z);
+  if(glideStandVisited===null)glideStandVisited=inside; // Resume on the terrace without immediately interrupting the player.
+  if(!inside&&state.position.x>GLIDE_STAND.x+40)glideStandVisited=false;
+  const available=inside&&atAmaneGlideStand()&&!state.selectedBuildId;
+  const showAction=!!(available&&glideStandVisited);
+  if(glideStandAction.hidden===showAction)glideStandAction.hidden=!showAction;
+  if(available&&!glideStandVisited)inviteToGlide();
+}
+function inviteToGlide(){
+  if(!atAmaneGlideStand()||state.selectedBuildId)return false;
+  glideStandVisited=true;
+  clearMarsShopDialogInput();
+  lookControls?.cancel();
+  state.moving=state.fastWalking=false;
+  glideStandAction.hidden=true;
+  glideInvitation.showModal();
+  glideInvitation.querySelector('[data-decline]').focus({preventScroll:true});
+  return true;
+}
+function answerGlideInvitation(accept){
+  if(!glideInvitation.open)return;
+  glideInvitation.close();
+  clearMarsShopDialogInput();
+  if(accept&&atAmaneGlideStand())openGlideStand();
+  else els.canvas.focus({preventScroll:true});
+}
+glideInvitation.querySelector('[data-accept]').onclick=()=>answerGlideInvitation(true);
+glideInvitation.querySelector('[data-decline]').onclick=()=>answerGlideInvitation(false);
+glideInvitation.addEventListener('cancel',event=>event.preventDefault());
+glideInvitation.addEventListener('keydown',event=>{
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.code==='KeyY'||event.code==='KeyN'){
+    event.preventDefault();event.stopPropagation();answerGlideInvitation(event.code==='KeyY');
+  }
+});
+
+function closeGlideStand(){
+  if(!glideFrame)return;
+  clearTimeout(glideLoadTimer);
+  glideFrame.remove();
+  glideFrame=null;
+  glideDialog.close();
+  clearMarsShopDialogInput();
+  clock.getDelta();
+  els.canvas.focus({preventScroll:true});
+}
+
+function showGlidePage(course){
+  const url=new URL(course?'./amane-ridge/field-trials.html':'./amane-ridge/flight-courses.html',import.meta.url);
+  url.searchParams.set('v','121rf');
+  url.searchParams.set('from','mountain-stand');
+  if(course){
+    url.searchParams.set('trial','distance');
+    url.searchParams.set('course',course);
+  }
+  clearTimeout(glideLoadTimer);
+  glideLoadTimer=setTimeout(glideLoadFailed,45000);
+  glideFrame?.remove();
+  glideFrame=document.createElement('iframe');
+  glideFrame.title=course?'パラグライダーの飛行':'パラグライダーのコース選択';
+  for(const element of glideDialog.querySelectorAll('p,button'))element.hidden=false;
+  // Keep the viewport measurable while WebGL initializes its projection.
+  glideFrame.style.visibility='hidden';
+  glideFrame.inert=true;
+  const loadingFrame=glideFrame;
+  loadingFrame.addEventListener('load',()=>{
+    if(glideFrame!==loadingFrame||!loadingFrame.inert)return;
+    const doc=loadingFrame.contentDocument;
+    if(doc?.URL==='about:blank')return;
+    if(!doc?.querySelector(course?'#ridge':'nav#courses'))glideLoadFailed();
+  });
+  glideFrame.src=url.href;
+  glideDialog.append(glideFrame);
+  glideDialog.querySelector('button').focus({preventScroll:true});
+}
+
+function openGlideStand(){
+  if(!atAmaneGlideStand())return false;
+  clearMarsShopDialogInput();
+  nearbyNamesView?.hide();
+  glideStandAction.hidden=true;
+  glideDialog.showModal();
+  showGlidePage(null);
+  return true;
+}
+
+glideStandAction.addEventListener('click',inviteToGlide);
+glideDialog.querySelector('button').addEventListener('click',closeGlideStand);
+function glideLoadFailed(){
+  if(!glideFrame)return;
+  closeGlideStand();showToast('滑空コースを読み込めませんでした。乗り場でもう一度お試しください。');
+}
+glideDialog.addEventListener('keydown',event=>{
+  if(!glideFrame?.inert||event.code!=='KeyC'||event.altKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();event.stopPropagation();
+  if(!event.repeat)closeGlideStand();
+});
+glideDialog.addEventListener('cancel',event=>event.preventDefault());
+window.addEventListener('message',event=>{
+  if(!glideFrame||event.origin!==location.origin||event.source!==glideFrame.contentWindow)return;
+  const message=event.data;
+  if(message?.type==='amane-glide-ready'){
+    for(const element of glideDialog.querySelectorAll('p,button'))element.hidden=true;
+    glideFrame.style.visibility='';
+    glideFrame.inert=false;
+    clearTimeout(glideLoadTimer);
+    const doc=glideFrame.contentDocument;
+    (doc.getElementById('ridge')??doc.querySelector('nav a'))?.focus({preventScroll:true});
+  }else if(message?.type==='amane-glide-course'&&['river','ridges','canyon'].includes(message.course)){
+    showGlidePage(message.course);
+  }else if(message?.type==='amane-glide-return'){
+    closeGlideStand();
+  }else if(message?.type==='amane-glide-error'){
+    glideLoadFailed();
+  }
+});
+
+function atAmaneEscapeEntrance(){
+  if(state.map!=='mars'||!worldSaveService?.rainStoryCleared||!worldInputAvailable()
+    ||worldPlayerUI?.open||amaneVisitActions?.open||state.ufoBoarded||state.jumpY||state.jumpVelocity||state.falling)return false;
+  const {x,z,yaw}=AMANE_ESCAPE_PORTS.entrance;
+  const dx=state.position.x-x,dz=state.position.z-z;
+  const forward=dx*Math.sin(yaw)+dz*Math.cos(yaw);
+  const side=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+  return forward>=16&&forward<=44&&Math.abs(side)<=20;
+}
+
+function closeAmaneEscape(completed=false){
+  const session=amaneEscapeSession;
+  if(!session||session.closing)return;
+  session.closing=true;
+  clearTimeout(session.timeout);
+  const resume=()=>{
+    session.frame.remove();
+    amaneEscapeDialog.close();
+    amaneEscapeDialog.classList.remove('is-exiting');
+    amaneEscapeSession=null;
+    clearMarsShopDialogInput();
+    els.canvas.focus({preventScroll:true});
+  };
+  if(!completed){resume();return;}
+  // The underground finish and the dry mouth of the culvert are the same exit.
+  amaneEscapeDialog.classList.add('is-exiting');
+  setTimeout(()=>{
+    const {x,landingZ,yaw}=AMANE_ESCAPE_PORTS.exit;
+    state.position.set(x,0,landingZ);
+    state.groundY=getGroundHeight(state.position.x,state.position.z);
+    state.heading=yaw;
+    // Look back at the mouth from outside while leaving movement along the bank open.
+    state.viewHeading=yaw+Math.PI*.72;
+    state.jumpY=state.jumpVelocity=state.jumpCount=0;
+    state.moving=state.falling=false;
+    updateCharacter(0);
+    updateCamera();
+    renderWorldFrame();
+    resume();
+  },160);
+}
+
+function startAmaneEscape(){
+  if(!atAmaneEscapeEntrance())return false;
+  const frame=document.createElement('iframe');
+  frame.title='アマネ星の下流の岩穴';
+  frame.hidden=true;
+  const token=crypto.randomUUID();
+  const url=new URL('./amane-ridge/strata.html',import.meta.url);
+  url.searchParams.set('trial','replay');
+  url.searchParams.set('v','121q1');
+  url.searchParams.set('session',token);
+  amaneEscapeSession={frame,token,closing:false,ready:false,timeout:setTimeout(()=>{
+    closeAmaneEscape();
+    showToast('地下へ入れませんでした。もう一度お試しください。');
+  },15000)};
+  clearMarsShopDialogInput();
+  nearbyNamesView?.hide();
+  amaneEscapeAction.hidden=true;
+  amaneEscapeLoading.hidden=false;
+  amaneEscapeBack.hidden=false;
+  amaneEscapeDialog.setAttribute('aria-label',frame.title);
+  amaneEscapeDialog.showModal();
+  frame.src=url.href;
+  amaneEscapeDialog.append(frame);
+  return true;
+}
+
+amaneEscapeAction.addEventListener('click',()=>startAmaneEscape());
+amaneEscapeBack.addEventListener('click',()=>closeAmaneEscape());
+amaneEscapeDialog.addEventListener('cancel',event=>event.preventDefault());
+window.addEventListener('message',event=>{
+  const session=amaneEscapeSession,message=event.data;
+  if(!session||session.closing||event.origin!==location.origin||event.source!==session.frame.contentWindow
+    ||message?.session!==session.token)return;
+  if(message.type==='amane-escape-request'){
+    if(state.map==='mars'&&worldSaveService?.rainStoryCleared)
+      event.source.postMessage({type:'amane-escape-start',session:session.token},location.origin);
+  }else if(message.type==='amane-escape-ready'){
+    clearTimeout(session.timeout);
+    session.ready=true;
+    amaneEscapeLoading.hidden=true;
+    amaneEscapeBack.hidden=true;
+    session.frame.hidden=false;
+    const frameDocument=session.frame.contentDocument;
+    (frameDocument.querySelector('dialog[open] [data-level]')??frameDocument.getElementById('ridge'))?.focus({preventScroll:true});
+  }else if(message.type==='amane-strata-return'&&session.ready){
+    closeAmaneEscape(message.completed===true);
+  }else if(message.type==='amane-escape-error'){
+    closeAmaneEscape();
+    showToast('地下へ入れませんでした。もう一度お試しください。');
+  }
+});
+
 let lastStoryActivityMap=null;
 function frame() {
   vehicleSurfaceTick++;
-  if(document.hidden){clock.getDelta();requestAnimationFrame(frame);return;}
+  if(document.hidden||glideFrame||amaneEscapeSession){clock.getDelta();requestAnimationFrame(frame);return;}
   if(rainRescue){renderRainRescue(clock.getDelta());requestAnimationFrame(frame);return;}
   if(rainDeliveryFarewell){renderDeliveryFarewell(clock.getDelta());requestAnimationFrame(frame);return;}
+  if(amaneFirstVisitFilm){renderAmaneFirstVisit(clock.getDelta());requestAnimationFrame(frame);return;}
+  if(skyStationMeeting){renderSkyStationMeeting(clock.getDelta());requestAnimationFrame(frame);return;}
+  if(state.map==='sky'&&skyStationGuide&&worldSaveService?.mode==='live')
+    skyStationGuide.visible=rainInspectionStage()===null&&!skyStationGuideDialogState.story;
   updateUfoSkyReturnLanding();
+  if(worldSaveService?.ledger?.world.rainDeliveryV1==='source-matched'&&startSkySecondReturn()){
+    renderSkyStationMeeting(clock.getDelta());requestAnimationFrame(frame);return;
+  }
+  if(worldSaveService?.ledger?.world.rainAmaneV1==='sky-landed'&&startSkyFirstReturn()){
+    renderSkyStationMeeting(clock.getDelta());requestAnimationFrame(frame);return;
+  }
   if (!rainStoryPlayback && canStartRainStoryEnding()) startRainStoryEnding();
   if (rainStoryPlayback) {
     clock.getDelta();
@@ -28116,13 +29392,17 @@ function frame() {
     return;
   }
   worldWalkPad?.sync();ufoMovePad?.sync();
-  constructionJumpControl?.sync();document.getElementById('constructionJumpButton').hidden=!!coastPlay?.rescuing||state.ufoBoarded||[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController].some(c=>c?.active&&!(c===worldHighController&&c.roaming));
+  constructionJumpControl?.sync();
+  const jumpButton=document.getElementById('constructionJumpButton');
+  const jumpHidden=!!coastPlay?.rescuing||state.ufoBoarded||[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController].some(c=>c?.active&&!(c===worldHighController&&c.roaming));
+  if(jumpButton.hidden!==jumpHidden)jumpButton.hidden=jumpHidden;
   globalThis.IMASORA_KEYS?.syncContext?.();
   if(els.dashButton.classList.contains('ufo-dash')!==state.ufoBoarded){
     els.dashButton.classList.toggle('ufo-dash',state.ufoBoarded);
     updateWorldDashHint();
   }
-  els.dashButton.hidden=state.ufoBoarded?state.ufoEngineMode!=='ready':!worldWalkHasDash();
+  const dashHidden=state.ufoBoarded?state.ufoEngineMode!=='ready':!worldWalkHasDash();
+  if(els.dashButton.hidden!==dashHidden)els.dashButton.hidden=dashHidden;
   walkDashControl?.sync();
   const frameDelta=clock.getDelta(),delta=Math.min(.05,frameDelta);
   // On leaving a map, give its UI one update to release focus and hide hints.
@@ -28132,24 +29412,38 @@ function frame() {
   if(visitOtherMaps){
     coastWhaleScene?.update();
     coastRumors?.update(delta);
-    coastObservation?.update(delta);
+    coastObservation?.update(Math.min(.25,frameDelta));
     skyWindObservation?.update(Math.min(.25,frameDelta));
-    amaneVisitActions?.update();
+    amaneVisitActions?.update(Math.min(.1,frameDelta));
+    if(state.map==='mars')amaneVisitSite?.mountainRoad.update(delta,{
+      x:state.position.x,z:state.position.z,talkTarget:amaneVisitActions?.nearbyCart,
+      blocks:body=>characterColliderContact(state.position.x,state.position.z,body).intersects,
+    },worldInputAvailable()&&!state.ufoBoarded&&!state.ufoMarsArrivalExitPending);
   }
   if(visitOtherMaps||amaneRepairActions?.open)amaneRepairActions?.update(Math.min(.25,frameDelta));
   updateRainStationDriver();
   updateRainWorksAction();
+  updateGlideInvitation();
+  const escapeHidden=!atAmaneEscapeEntrance();
+  if(amaneEscapeAction.hidden!==escapeHidden)amaneEscapeAction.hidden=escapeHidden;
   inspectionAction.hidden=!inspectionEntryAvailable();
   updateRainStoryHint();
-  if (enteringSkyRace || skyRaceInvitation.open || state.skyStationActivities?.reading) {renderWorldFrame();requestAnimationFrame(frame);return;}
-  if (amaneRepairActions?.open||rainStationDriverDialog.open||amaneVisitActions?.open||skyWindObservation?.open||coastObservation?.open||coastRumors?.open) {
+  if (enteringSkyRace || skyRaceInvitation.open || glideInvitation.open || state.skyStationActivities?.reading) {renderWorldFrame();requestAnimationFrame(frame);return;}
+  if (amaneRepairActions?.open||rainStationDriverDialog.open||amaneVisitActions?.open||amaneVisitActions?.fittingToolDoor||skyWindObservation?.open||coastObservation?.open||coastRumors?.open) {
     if (skyWindObservation?.open){state.moving=false;updateSkyStationGuideAnimation(delta);}
     updateCamera();
     // These shots use Seharune's view. Keep the player in place and omit
     // the near body only for the first-person render.
-    const lookingThroughHero=character?.visible&&(amaneRepairActions?.film>=3.1||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource);
+    const work=amaneRepairActions?.activity?.next;
+    const watchingRepair=['reservoir-filled','upstream-fitted','fitted'].includes(work);
+    const lookingThroughHero=character?.visible&&(watchingRepair||amaneRepairActions?.film!=null||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource||amaneVisitActions?.viewingExcavation||amaneVisitActions?.viewingRoad||coastObservation?.revealing);
+    const shadowVisible=(watchingRepair||amaneVisitActions?.viewingExcavation)&&characterShadow?.visible;
     if(lookingThroughHero)character.visible=false;
-    try{renderWorldFrame(delta);}finally{if(lookingThroughHero)character.visible=true;}
+    if(shadowVisible)characterShadow.visible=false;
+    try{renderWorldFrame(delta);}finally{
+      if(lookingThroughHero)character.visible=true;
+      if(shadowVisible)characterShadow.visible=true;
+    }
     requestAnimationFrame(frame);
     return;
   }
@@ -28189,7 +29483,7 @@ function frame() {
     marsShopkeeper.userData.updateAnimation(marsShopkeeper.userData.idleElapsed);
   }
   updateMarsShopDialog();
-  updateUfoEngineSequence(delta); updateUfoDoorAnimation(delta); updateUfoFlight(delta); updateUfoForwardScrollMission(delta); updateUfoStarMiningMission(delta); updateUfoMarsRaceMission(delta); updateUfoSolarSailMission(delta); updateUfoInertiaSlingshotMission(delta); updateUfoJetAnimation(delta); updateSpaceEarthAnimation(delta); updateSpaceExplorableStarfield(delta); updateUfoGravityPinballMission(delta); updateUfoSalvagePortMission(delta); updateUfoPlanetBowlingMission(delta); updateUfoRingBattleMission(delta); updateUfoCranePortMission(delta); updateUfoGravityMazeMission(delta); updateUfoSpaceRescueMission(delta); updateSpaceDustAnimation(delta); updateUfoSpaceCombat(delta); coastLandmarks?.update(delta); coastPlay?.beforeWalk(delta); updateCoastCaveSupport(); updateCharacter(delta); updateSkyRaceInvitation(); coastPlay?.afterWalk(); caveCrossing?.update(delta); updateMarsArrivalHatchExit(); updateSkyStationGuideAnimation(delta); updateSkyStationGuideDialog(); updateUfoEquipmentWorkshopMenu(); updateCamera(); updateMarsSky(marsSky, camera, state.map); updatePhysicsDebugContact(); renderWorldFrame(delta);
+  updateUfoEngineSequence(delta); updateUfoDoorAnimation(delta); updateUfoFlight(delta); updateUfoForwardScrollMission(delta); updateUfoStarMiningMission(delta); updateUfoMarsRaceMission(delta); updateUfoSolarSailMission(delta); updateUfoInertiaSlingshotMission(delta); updateUfoJetAnimation(delta); updateSpaceEarthAnimation(delta); updateSpaceExplorableStarfield(delta); updateUfoGravityPinballMission(delta); updateUfoSalvagePortMission(delta); updateUfoPlanetBowlingMission(delta); updateUfoRingBattleMission(delta); updateUfoCranePortMission(delta); updateUfoGravityMazeMission(delta); updateUfoSpaceRescueMission(delta); updateSpaceDustAnimation(delta); updateUfoSpaceCombat(delta); coastLandmarks?.update(delta); coastPlay?.beforeWalk(delta); updateCoastCaveSupport(); updateCharacter(delta); updateSkyRaceInvitation(); coastPlay?.afterWalk(); caveCrossing?.update(delta); updateMarsArrivalHatchExit(); updateSkyStationGuideAnimation(delta); updateFirstDepartureGuide(delta); updateSkyStationGuideDialog(); updateUfoEquipmentWorkshopMenu(); updateCamera(); updateMarsSky(marsSky, camera, state.map); updatePhysicsDebugContact(); renderWorldFrame(delta);
 
   requestAnimationFrame(frame);
 }
@@ -28346,7 +29640,7 @@ function wireUI() {
   globalThis.IMASORA_KEYS?.connect({
     enabled:()=>worldBooted,
     camera:switchWorldCamera,
-    context:()=>coastSnorkel?.active?'swim':coastPlay?.steering?'raft':state.ufoBoarded?'ufo':'walk',
+    context:()=>coastSnorkel?.active?'swim':coastPlay?.steering?'raft':usesFreeUfoControls()?'ufo-flight':state.ufoBoarded?'ufo':state.map==='mars'?'mars-walk':'walk',
     clearInput:clearMarsShopDialogInput,
     menu:()=>{
       if(worldPlayerUI?.open){worldPlayerUI.close();return;}
@@ -28421,7 +29715,7 @@ function wireUI() {
   });
   window.addEventListener("keydown", event => {
     if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing||event.target?.closest?.('input,textarea,select,[contenteditable=true],[role=textbox]'))return;
-    if(amaneRepairActions?.open||rainDeliveryFarewell||amaneVisitActions?.leaving){if(['Space','KeyW','KeyA','KeyS','KeyD','KeyE','KeyJ','KeyK','F8'].includes(event.code)||event.code.startsWith('Arrow'))event.preventDefault();return;}
+    if(amaneRepairActions?.open||rainDeliveryFarewell||amaneFirstVisitFilm||skyStationMeeting||amaneVisitActions?.leaving){if(['Space','KeyW','KeyA','KeyS','KeyD','KeyE','KeyJ','KeyK','F8'].includes(event.code)||event.code.startsWith('Arrow'))event.preventDefault();return;}
     if (skyWindObservation?.open||coastObservation?.open||coastRumors?.open) return;
     if(event.key===' '&&event.target?.closest?.('button,[role=button]')&&(openWorldDialog()||event.target.closest?.('[role=dialog]')))return;
     if(worldReelController?.active){worldReelController.handleKey(event);return;}
@@ -28445,6 +29739,21 @@ function wireUI() {
       if((key===' '||key==='enter')&&skyStationGuideDialogState.isTyping&&!event.target?.closest?.('button')){event.preventDefault();finishSkyStationGuideDialogPage();return;}
       const gameInput = ["w", "a", "s", "d", "x", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key);
       if (gameInput) event.preventDefault();
+      return;
+    }
+    if(amaneEscapeSession||glideFrame)return;
+    if(event.code==='KeyF'&&!event.repeat&&!glideStandAction.hidden&&inviteToGlide()){event.preventDefault();return;}
+    if(event.code==='KeyF'&&!event.repeat&&startAmaneEscape()){
+      event.preventDefault();
+      return;
+    }
+    if (event.code==='KeyF'&&state.map==='mars'&&!event.repeat&&amaneVisitActions?.useKey()){
+      event.preventDefault();
+      return;
+    }
+    if(event.code==='KeyF'&&state.map==='sky'&&!event.repeat&&!rainStationDriverAction.hidden){
+      event.preventDefault();
+      rainStationDriverAction.click();
       return;
     }
     if (event.code === 'KeyF' && state.map === 'sky' && !state.ufoBoarded && !event.repeat && state.skyStationActivities?.useKey()) {
@@ -28497,9 +29806,15 @@ function wireUI() {
       event.preventDefault();
       return;
     }
-    if (key === "k") {
+    const flightKey=usesFreeUfoControls()?ufoFlightMovementKey(event.code):null;
+    if(flightKey!==null){
+      if(!event.repeat||keys.has(flightKey))keys.add(flightKey);
       event.preventDefault();
-      if(!event.repeat||keys.has(key))keys.add(key);
+      return;
+    }
+    if (key === "k" || state.ufoBoarded&&event.code==='KeyK') {
+      event.preventDefault();
+      if(!event.repeat||keys.has("k"))keys.add("k");
       return;
     }
     // J belongs to the left oar while the player is at the raft's helm.
@@ -28528,7 +29843,7 @@ function wireUI() {
     keys.add(key);
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
   });
-  window.addEventListener("keyup", event => {if((event.code==='Space'||event.code==='KeyE'||event.code==='KeyJ'||event.code==='KeyB')&&!(event.code==='KeyJ'&&state.map==='space'&&state.ufoEngineMode==='ready'))constructionJumpControl?.key(event);if(worldConcreteController?.active)worldConcreteController.handleKey(event);keys.delete(event.code==='KeyJ'?'j':event.key.toLowerCase());});
+  window.addEventListener("keyup", event => {if((event.code==='Space'||event.code==='KeyE'||event.code==='KeyJ'||event.code==='KeyB')&&!(event.code==='KeyJ'&&state.ufoEngineMode==='ready'))constructionJumpControl?.key(event);if(worldConcreteController?.active)worldConcreteController.handleKey(event);keys.delete(ufoFlightMovementKey(event.code)??(event.code==='KeyK'?'k':event.key.toLowerCase()));});
   document.querySelectorAll("[data-map]").forEach(button => button.addEventListener("click", () => chooseWorldMap(button.dataset.map)));
   els.cameraModeButton.addEventListener("click", () => {
     if(isSkyStationGuideDialogOpen()||marsShopDialogState.open)return;
@@ -28705,23 +30020,50 @@ async function prepareSavedConstruction() {
 async function startSavedWorld() {
   let archiveSeed=null;
   if(archiveSceneId!==null){
-    const scenes={cave:'coastSkyDiagramRead',wind:'rainSkyV1',baltia:'skyMarsObservatoryClue',rescue:'rainStoryV1','amane-farewell':'rainDeliveryV1','amane-repair':'rainRepairV1'};
+    const scenes={cave:'coastSkyDiagramRead','wind-baseline':'rainSkyV1',wind:'rainSkyV1',baltia:'skyMarsObservatoryClue',rescue:'rainStoryV1',
+      'amane-family':'rainAmaneV1','amane-tank':'rainAmaneV1','sky-first-return':'rainAmaneV1','sky-first-departure':'rainAmaneV1',
+      'water-loading':'rainDeliveryV1','amane-unload':'rainDeliveryV1','amane-farewell':'rainDeliveryV1',
+      'amane-source':'rainDeliveryV1','sky-second-return':'rainDeliveryV1','sky-driver-handoff':'rainDeliveryV1',
+      'sky-works-briefing':'rainStoryV1','amane-repair':'rainRepairV1'};
     const flag=Object.hasOwn(scenes,archiveSceneId)?scenes[archiveSceneId]:null;
     const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121c8');
     const packet=flag?await new WorldAuthorityStore('live').read():null;
     archiveWorldRecord=packet?L.unpackWorldPurchaseLedger(packet.current).world:null;
-    const seen=archiveSceneId==='wind'?skyObservationProgress().observed:
+    const seen=archiveSceneId==='wind-baseline'?skyObservationProgress().baseline:
+      archiveSceneId==='wind'?skyObservationProgress().observed:
       archiveSceneId==='rescue'?archiveWorldRecord?.rainStoryV1?.includes('cloud-rescue-complete'):
+      archiveSceneId==='sky-first-departure'?rainFirstDepartureSeen(archiveWorldRecord,localStorage):
+      archiveSceneId==='sky-first-return'?archiveWorldRecord?.rainAmaneV1==='baltia-reported':
+      archiveSceneId==='water-loading'?!!archiveWorldRecord?.rainDeliveryV1:
+      archiveSceneId==='amane-unload'?['one-crate','crates-unloaded','water-delivered','source-matched','sky-returned'].includes(archiveWorldRecord?.rainDeliveryV1):
+      flag==='rainAmaneV1'?(
+        (archiveSceneId==='amane-family'&&archiveWorldRecord?.rainAmaneV1==='parents-visited')||
+        ['shortage-seen','sky-landed','baltia-reported'].includes(archiveWorldRecord?.rainAmaneV1)):
       archiveSceneId==='amane-farewell'?['water-delivered','source-matched','sky-returned'].includes(archiveWorldRecord?.rainDeliveryV1):
+      archiveSceneId==='amane-source'?['source-matched','sky-returned'].includes(archiveWorldRecord?.rainDeliveryV1):
+      archiveSceneId==='sky-second-return'?archiveWorldRecord?.rainDeliveryV1==='sky-returned':
+      archiveSceneId==='sky-driver-handoff'?archiveWorldRecord?.rainDeliveryV1==='sky-returned'&&readWorldRainArcade().driverBriefed:
+      archiveSceneId==='sky-works-briefing'?archiveWorldRecord?.rainStoryV1?.includes('cloud-rescue-complete')&&
+        localStorage.getItem('imasora.rain.arcade.v1.scene.works-briefing')==='1':
       archiveSceneId==='amane-repair'?archiveWorldRecord?.rainRepairV1==='parcel-received':archiveWorldRecord?.[flag]===true;
     if(!seen){
       if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
       return;
     }
     const cave=archiveSceneId==='cave';
-    const atParents=['amane-repair','amane-farewell'].includes(archiveSceneId),door=AMANE_REPAIR_SITES.door;
-    const position=cave?tideCaveObservationPoint:atParents?{x:door.x,y:0,z:door.z}:{x:-74.5,y:0,z:-103};
-    archiveSeed={...worldStateSnapshot(),map:cave?'coast':atParents?'mars':'sky',position,builtByMap:{},
+    const atParents=['amane-family','amane-tank','amane-repair','amane-farewell'].includes(archiveSceneId),door=AMANE_REPAIR_SITES.door;
+    const atAmane=atParents||archiveSceneId==='amane-unload'||archiveSceneId==='amane-source';
+    const position=cave?tideCaveObservationStand:
+      archiveSceneId==='amane-family'?{x:-453,y:0,z:-280}:
+      archiveSceneId==='amane-tank'?{x:-382,y:0,z:-299}:
+      archiveSceneId==='amane-unload'?{x:184,y:0,z:163}:
+      archiveSceneId==='amane-source'?{x:-534,y:0,z:-134}:
+      archiveSceneId==='sky-first-return'?{x:163,y:0,z:118.3}:
+      archiveSceneId==='sky-second-return'?{x:174,y:0,z:118.3}:
+      archiveSceneId==='sky-driver-handoff'?{x:-151,y:0,z:-109}:
+      archiveSceneId==='sky-works-briefing'?{x:SKY_STATION_GUIDE.x,y:0,z:SKY_STATION_GUIDE.z+45}:
+      atParents?{x:door.x,y:0,z:door.z}:{x:-74.5,y:0,z:-103};
+    archiveSeed={...worldStateSnapshot(),map:cave?'coast':atAmane?'mars':'sky',position,builtByMap:{},
       coastSkyDiagramRead:archiveSceneId==='baltia'||(archiveSceneId==='wind'&&skyObservationProgress().matched)};
     document.body.classList.add('archive-world-viewing');
   }
@@ -28737,64 +30079,118 @@ async function startSavedWorld() {
     if(mapResetPending)await finishMapResetOperation();
     if(worldMapMenu?.paused)worldMapMenu.recovered();
     worldMapMenu?.update();
-    if(CONSTRUCTION_EXCAVATION_LEDGER_PREVIEW&&!worldBooted){excavationLedgerSession??=new ExcavationLedgerSession();await excavationLedgerSession.initialize(worldSaveService.world);}
-    if(!worldBooted)await prepareSavedConstruction();
     if(!worldBooted)await activateSavedWorld(worldSaveService.readWorldScene());
     else{const scene=worldSaveService.readWorldScene();Object.assign(state.ufoEquipment,scene.ufoEquipment);Object.assign(state.ufoResources,scene.ufoResources);refreshUfoEquipmentVisuals();renderUfoEquipmentWorkshopMenu();}
   },pause:clearMarsShopDialogInput,reopen:()=>{clearMarsShopDialogInput();worldSaveReloadRequested=true;location.reload();},developer:new URLSearchParams(location.search).get('developer')==='1',exportRecord:()=>worldSaveService.exportRecovery()});
   const previewStore=chapter15Preview?await prepareRainWorksPreview():coastControlsPreview?await prepareCoastControlsPreview(coastControlsPreview):null;
+  const archiveUpdates=mode==='live'&&!previewStore&&!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&typeof BroadcastChannel==='function'
+    ?new BroadcastChannel('imasora-scene-archive-updates'):null;
+  let lastArchiveProgress;
   worldSaveService=new WorldSaveService({mode,guardedDrafts:true,
     ...(CONSTRUCTION_TRANSPORT_PLAY_PREVIEW?{store:new WorldAuthorityStore('live'),excavationLive:true,excavationOrigin:location.origin,transportAuthority:true,transportWork:true}:CONSTRUCTION_TRANSPORT_SCENE_PREVIEW?{store:createTransportSceneReadStore(new WorldAuthorityStore('live')),excavationLive:true,excavationOrigin:location.origin,transportAuthority:true,transportWork:true}:CONSTRUCTION_CONCRETE_PREVIEW?{store:new ConstructionProfileProjectPreviewStore(),constructionProjectPreview:true}:CONSTRUCTION_EXCAVATION_AUTHORITY_PREVIEW?{store:new ExcavationAuthorityStore(),excavationPreview:true,excavationOrigin:location.origin}:CONSTRUCTION_EXCAVATION_LIVE?{excavationLive:true,excavationOrigin:location.origin,transportAuthority:true,transportWork:true}:{}),readLegacy:()=>CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||CONSTRUCTION_TRANSPORT_SCENE_PREVIEW||CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_CONCRETE_PROFILE_CHECK?null:localStorage.getItem(SAVE_KEY),
-    ...(archiveSeed?{readLegacy:()=>null}:{}),
+    ...(archiveSeed||amanePreviewStart?{readLegacy:()=>null}:{}),
     ...(previewStore?{store:previewStore,workshopLock:task=>task(),readLegacy:()=>null}:{}),
     ...(chapter15Preview?{excavationLive:true,excavationOrigin:location.origin,transportAuthority:true,transportWork:true}:{}),
     materialsIO:mode==='live'&&!previewStore&&!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!CONSTRUCTION_TRANSPORT_SCENE_PREVIEW?{read:()=>localStorage.getItem(WORKSHOP_MATERIAL_KEY),write:raw=>localStorage.setItem(WORKSHOP_MATERIAL_KEY,raw)}:null,
     onError:error=>{if(!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!transportMigrationUI?.open&&!(worldExcavationController?.active&&transportPlaySession?.intent))worldSaveErrorUI.show(error);},
-    onChange:s=>{state.saved=!s.busy&&!s.blocked;const quiet=state.map==='construction'&&(quietConstructionSave||[worldExcavationController,worldWaterController,worldSoilController,worldTimberController,worldConcreteController].some(c=>c?.autosaving));if(!quiet||s.blocked)els.saveState.textContent=s.blocked?'保存の確認が必要':s.busy?'保存中…':mode==='integration'?'保存済み（接続確認専用）':'保存済み';constructionDeliveryMenu?.refresh();},
+    onChange:s=>{
+      state.saved=!s.busy&&!s.blocked;
+      const quiet=state.map==='construction'&&(quietConstructionSave||[worldExcavationController,worldWaterController,worldSoilController,worldTimberController,worldConcreteController].some(c=>c?.autosaving));
+      if(!quiet||s.blocked)els.saveState.textContent=s.blocked?'保存の確認が必要':s.busy?'保存中…':mode==='integration'?'保存済み（接続確認専用）':'保存済み';
+      constructionDeliveryMenu?.refresh();
+      // The archive reads its own copy of the committed save on notification.
+      const world=s.ledger?.world;
+      finishSavedTownArrival();
+      if(archiveUpdates&&world){
+        const progress=[world.rainStoryV1?.at(-1),world.rainSkyV1,world.rainAmaneV1,world.rainDeliveryV1,
+          world.rainRepairV1,world.coastSkyDiagramRead,world.skyMarsObservatoryClue].join('|');
+        if(lastArchiveProgress!==undefined&&progress!==lastArchiveProgress)archiveUpdates.postMessage(null);
+        lastArchiveProgress=progress;
+      }
+    },
   });
   if(CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_CONCRETE_PROFILE_CHECK){state.map='construction';state.position.set(632,0,1570);}
-  const saved=await worldSaveService.initialize(archiveSeed??worldStateSnapshot(),{sceneOnly:true});
+  const startingWorld=amanePreviewStart
+    ?{...worldStateSnapshot(),map:'mars',position:{x:amanePreviewStart.x,y:0,z:amanePreviewStart.z},
+      heading:amanePreviewStart.heading,playCamera:{mode:'third',heading:amanePreviewStart.heading,pitch:.08},builtByMap:{}}
+    :archiveSeed??worldStateSnapshot();
+  const saved=await worldSaveService.initialize(startingWorld,{sceneOnly:true});
   // The dedicated scene bridge reads and validates the normal-format packet,
   // then uses existing readonly UI guards. Its store also rejects every commit.
   if(CONSTRUCTION_TRANSPORT_SCENE_PREVIEW)worldSaveService.mode='readonly';
-  // Older shared-soil records cannot boot an actor-aware controller. Offer an
-  // explicit, checked migration before scene ownership; never fabricate actors
-  // for already moved version1 soil or silently replace the source.
-  if(CONSTRUCTION_EXCAVATION_LIVE&&worldSaveService.constructionTransportVersion===1){
-    transportMigrationUI=createTransportMigrationView({service:worldSaveService,startup:true,clearInput:clearMarsShopDialogInput});
-    await transportMigrationUI.show();return;
-  }
-  await prepareSavedConstruction();
-  if(CONSTRUCTION_EXCAVATION_LEDGER_PREVIEW){excavationLedgerSession=new ExcavationLedgerSession();await excavationLedgerSession.initialize(saved);}
   await activateSavedWorld(saved);
 }
-function canReachSkyFromTown(){
-  if(!hasTownStationStoryAccess(worldSaveService?.ledger?.world,readWorldRainArcade()))return false;
+
+async function worldTownTravelNotice(arrival){
+  let profile;
   try{
-    const town=JSON.parse(localStorage.getItem('lifeQuestWalkV1')||'null');
-    return Array.isArray(town?.townBuildings)&&town.townBuildings.includes('station');
-  }catch{return false;}
+    const page=new URL(location.href);
+    const homeSave=localStorage.getItem('lifeQuestWalkV1');
+    const splitLocal=['127.0.0.1','localhost'].includes(page.hostname)&&page.port==='8877'
+      && (page.searchParams.has('materialHome')||homeSave===null)
+      && new URL(townReturnUrl(page.href)).origin!==page.origin;
+    if(splitLocal){
+      const source=createMaterialSourceClient();
+      try{profile=await source.readTownTravel();}finally{source.dispose();}
+    }else{
+      profile={town:JSON.parse(homeSave),progress:readWorldRainArcade()};
+    }
+  }catch{
+    return '街のセーブを確認できませんでした。街・記録から入り直してください。';
+  }
+  return townTravelNotice(arrival,{...profile,world:worldSaveService.ledger?.world});
 }
 
-function applyTownConstructionArrival() {
-  const arrival=new URLSearchParams(location.search).get('arrival');
+function showBlockedTownArrival(route,notice){
+  const guide=document.getElementById('townArrivalGuide');
+  const page=new URL(location.href);
+  const link=guide.querySelector('a');
+  try{
+    link.href=townReturnUrl(page.href,undefined,route.returnArrival);
+  }catch{
+    page.searchParams.delete('materialHome');
+    link.href=townReturnUrl(page.href,undefined,route.returnArrival);
+  }
+  guide.querySelector('h1').textContent=route.label+'へ行くには';
+  guide.querySelector('p').textContent=notice;
+  els.canvas.closest('main').hidden=true;
+  guide.hidden=false;
+  link.focus();
+}
+
+// Leaving saved construction work can defer setMap. Once the trip reaches
+// its destination, keep its URL until a reload can recover the new map.
+let pendingTownArrivalUrl=null;
+function rememberCompletedTownArrival(){
+  if(worldSaveService?.mode!=='live')return;
+  pendingTownArrivalUrl??=completedTownArrivalUrl(location.href,state.map);
+  finishSavedTownArrival();
+}
+function finishSavedTownArrival(){
+  if(!pendingTownArrivalUrl||worldSaveService.busy||worldSaveService.blocked||worldSaveService.ledger?.world?.map!==state.map)return;
+  history.replaceState(history.state,'',pendingTownArrivalUrl);
+  pendingTownArrivalUrl=null;
+}
+
+function applyTownConstructionArrival(arrival) {
+  if(!worldBooted||worldSaveService.mode!=='live'||worldSaveService.blocked||worldSaveService.busy)return false;
   if(arrival==='town-station'){
-    if(!canReachSkyFromTown()){
-      showToast('海岸で空の図を見つけ、街の駅から空駅へ向かおう。');
-      return false;
-    }
     if(state.map!=='sky')setMap('sky');
+    else if(standingOnSkyTrainPlatform()){
+      // An explicit arrival from town must land on the arrival side of the
+      // station, even if the last save was on the outbound platform.
+      resetPlayerToMapSpawn('sky',{fromEntry:true});
+      updateCharacter(0);updateCamera();
+    }
     return state.map==='sky';
   }
   if(arrival==='town-bridge2'){
-    if(!worldBooted||worldSaveService.mode!=='live'||worldSaveService.blocked||worldSaveService.busy)return false;
     if(state.map!=='coast')setMap('coast');
     return state.map==='coast';
   }
   // Use the same guarded map transition as the menu after the saved world is ready.
   // Keep the existing safe-entry restart policy. An already active construction map is unchanged.
   if(arrival!=='town-bridge1')return false;
-  if(!worldBooted||worldSaveService.mode!=='live'||worldSaveService.blocked||worldSaveService.busy)return false;
   setMap('construction');
   return state.map==='construction';
 }
@@ -28818,7 +30214,32 @@ function transportSeatAtStartup(saved,arrival){
 }
 
 async function activateSavedWorld(saved) {
-  if(worldBooted)return;const mode=worldSaveService.mode;
+  if(worldBooted)return;
+  const mode=worldSaveService.mode;
+  const search=new URLSearchParams(location.search);
+  const arrival=search.get('arrival');
+  const raceReturn=search.get('race-return');
+  if(mode==='live'&&!chapter15Preview&&!coastControlsPreview&&!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!CONSTRUCTION_CONCRETE_PROFILE_CHECK){
+    // A fresh 3D page defaults to sky, even before the player has taken the train.
+    const enteringSkyWithoutArrival=!townArrivalRoute(arrival)
+      && (saved.map==='sky'||raceReturn==='sky')&&!alreadyReachedRainStation(worldSaveService.ledger?.world);
+    const requestedArrival=enteringSkyWithoutArrival?'town-station':arrival;
+    const route=townArrivalRoute(requestedArrival);
+    if(route){
+      const notice=await worldTownTravelNotice(requestedArrival);
+      if(notice){showBlockedTownArrival(route,notice);return;}
+    }
+  }
+  // Older shared-soil records require a checked migration before scene ownership.
+  if(CONSTRUCTION_EXCAVATION_LIVE&&worldSaveService.constructionTransportVersion===1){
+    transportMigrationUI=createTransportMigrationView({service:worldSaveService,startup:true,clearInput:clearMarsShopDialogInput});
+    await transportMigrationUI.show();return;
+  }
+  await prepareSavedConstruction();
+  if(CONSTRUCTION_EXCAVATION_LEDGER_PREVIEW){
+    excavationLedgerSession??=new ExcavationLedgerSession();
+    await excavationLedgerSession.initialize(saved);
+  }
   loadState(saved);
   if(CONSTRUCTION_TRANSPORT_SCENE_PREVIEW||CONSTRUCTION_TRANSPORT_PLAY_PREVIEW)state.map='construction';
   worldShopOverlay=createWorldShopOverlay({service:worldSaveService,onOpen:clearMarsShopDialogInput,
@@ -28906,21 +30327,38 @@ async function activateSavedWorld(saved) {
     host:els.canvas.parentElement,view:()=>skyAtmosphere?.lookout,actor:()=>character,
     context:()=>({map:state.map,airborne:state.jumpY>.001||state.jumpVelocity!==0||state.falling,
       blocked:state.ufoBoarded||ufoSkyReturnLandingPending||!!state.skyStationActivities?.reading||worldSaveService?.mode!=='live'||!worldInputAvailable()}),
-    clearInput:clearMarsShopDialogInput,knowsDiagram:knowsCaveDiagram,
+    clearInput:clearMarsShopDialogInput,knowsDiagram:knowsCaveDiagram,diagram:createCaveDiagramCanvas,
     progress:skyObservationProgress,
     record:stage=>worldSaveService.recordRainSkyStage(stage,worldStateSnapshot()),onError:reportWorldSaveError
   });
   amaneVisitActions=createAmaneVisitActions({
     host:els.canvas.parentElement,
+    talkToShop:talkToMarsShopkeeper,
     farewell:playAmaneDeliveryFarewell,
+    playFirstVisit:playAmaneFirstVisit,
+    playDelivery:playAmaneFirstVisit,
+    playSourceMatch:()=>playAmaneFirstVisit('water-source'),
+    recordExcavation:stage=>worldSaveService.recordAmaneExcavation(stage,worldStateSnapshot()),
+    recordToolRepair:stage=>worldSaveService.recordAmaneToolShedRepair(stage,worldStateSnapshot()),
+    cartSideDeliveryPosition:()=>amaneVisitSite?.cartSideDeliveryPosition,
+    cartDrainTravelPosition:()=>amaneVisitSite?.cartDrainTravelPosition,
+    drainCareView:()=>amaneVisitSite?.drainCareView,
     clearInput:clearMarsShopDialogInput,
     context:()=>{
       const world=worldSaveService.ledger?.world;
       const delivery=world?.rainDeliveryV1;
       const carrying=!!delivery&&delivery!=='water-loaded'&&delivery!=='sky-returned';
+      const firstVisit=world?.rainSkyV1==='amane-visited'&&(world.rainStoryV1?.length??0)<2;
+      const finished=worldSaveService.rainStoryCleared;
+      const revisiting=finished&&world?.rainRepairV1==='parcel-received';
       return {
-        active:state.map==='mars'&&!world?.rainRepairV1&&(carrying||(world?.rainSkyV1==='amane-visited'&&(world.rainStoryV1?.length??0)<2)),
-        x:state.position.x,z:state.position.z,stage:carrying?delivery:world?.rainAmaneV1,
+        active:state.map==='mars'&&(finished||!world?.rainRepairV1&&(carrying||firstVisit)),
+        finished,revisiting,excavationEnabled:amaneVisitSite?.excavationEnabled===true,hasExcavationDisplay:amaneVisitSite?.hasExcavationDisplay,excavation:world?.amaneExcavationV1,
+        x:state.position.x,z:state.position.z,groundY:state.groundY,stage:carrying?delivery:world?.rainAmaneV1,
+        deliveryPoint:amaneVisitSite?.deliveryPoint(),
+        waterCartAtHouse:amaneVisitSite?.waterCartAtHouse(),
+        toolRepair:world?.amaneToolShedRepairV1,toolSideOpen:amaneVisitSite?.toolShedSideExit?.clear,depotOpen:amaneVisitSite?.depotOpen,
+        residentTask:()=>amaneResidentTask(world,{firstVisit,carrying}),
         blocked:state.ufoBoarded||state.ufoMarsArrivalExitPending||!worldInputAvailable(),
         airborne:!!state.jumpY||!!state.jumpVelocity||state.falling,
       };
@@ -28935,7 +30373,7 @@ async function activateSavedWorld(saved) {
   amaneRepairActions=createAmaneRepairActions({host:els.viewport,clearInput:clearMarsShopDialogInput,
     context:()=>{
       const stage=worldSaveService.ledger?.world.rainRepairV1;
-      return {stage,age:amaneRepairAge,x:state.position.x,z:state.position.z,
+      return {stage,age:amaneRepairAge,x:state.position.x,z:state.position.z,freightArrived:amaneVisitSite?.freightArrived(stage),
         active:state.map==='mars'&&worldSaveService.mode==='live'&&!!stage&&['cloud-rescue-complete','amane-water-restored'].includes(worldSaveService.rainStoryStep),
         blocked:!worldInputAvailable()||state.ufoBoarded||state.ufoMarsArrivalExitPending,
         airborne:!!state.jumpY||!!state.jumpVelocity||state.falling};
@@ -28953,7 +30391,6 @@ async function activateSavedWorld(saved) {
   const root=els.canvas.closest('main'),wasInert=root?.inert,wasBusy=root?.getAttribute('aria-busy');
   if(root){root.inert=true;root.setAttribute('aria-busy','true');}
   try{
-    const arrival=new URLSearchParams(location.search).get('arrival');
     const transportSeat=transportSeatAtStartup(saved,arrival);
     const soilResume=soilStartupResume(saved,{mode,arrival,preview:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||CONSTRUCTION_TRANSPORT_SCENE_PREVIEW||CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_SOIL_PREVIEW||CONSTRUCTION_WATER_PREVIEW||CONSTRUCTION_TIMBER_PREVIEW});
     const soilSeat=saved.constructionSoil?.work?.loader?.mode==='driving'&&soilResume;
@@ -28962,24 +30399,28 @@ async function activateSavedWorld(saved) {
     const seated=transportSeat
       ?worldExcavationController?.resumeSaved?.(transportSeat)
       :soilSeat&&worldSoilController?.resumeSaved?.(soilSeat);
-    renderer.compile(scene,camera);
+    // Hidden physics overlays have no part in the first playable frame.
+    // Keep the real scene and lighting while warming every gameplay material.
+    const branches=scene.children;
+    if(state.map==='mars')scene.children=branches.filter(group=>
+      group.visible||(group!==physicsMeshGroup&&group!==physicsDebugGroup));
+    try{renderer.compile(scene,camera);}finally{scene.children=branches;}
     if(state.map==='construction'){
       // Three links programs during compile, then looks up their uniforms
       // on first draw. Finish reflection before the first uphill camera turn.
       for(const program of renderer.info.programs??[])
         if(program.type==='MeshStandardMaterial')program.getUniforms?.();
     }
-    renderWorldFrame();await worldSaveService.flush();worldBooted=true;const raceReturn=new URLSearchParams(location.search).get('race-return');if(['sky','mars'].includes(raceReturn)&&state.map!==raceReturn)setMap(raceReturn);
+    renderWorldFrame();await worldSaveService.flush();worldBooted=true;if(['sky','mars'].includes(raceReturn)&&state.map!==raceReturn)setMap(raceReturn);
     const resume=!seated&&soilResume;
     if(resume){if(state.map!=='construction')setMap('construction');worldSoilController.resumeSaved(resume);}
     else{
       const point=saved.constructionResume,ctrl={high:worldHighController,water:worldWaterController,timber:worldTimberController,transport:worldExcavationController,concrete:worldConcreteController}[point?.kind];
       const auto=seated||mode==='live'&&saved.map==='construction'&&(!arrival||arrival==='town-bridge1')&&ctrl?.resumeSaved?.(point);
-      if(!chapter15Preview&&!coastControlsPreview&&shouldApplyTownArrival(saved,{arrival,auto}))applyTownConstructionArrival();
+      const onOutboundPlatform=arrival==='town-station'&&state.map==='sky'&&standingOnSkyTrainPlatform();
+      if(!chapter15Preview&&!coastControlsPreview&&shouldApplyTownArrival(saved,{arrival,auto,onOutboundPlatform}))applyTownConstructionArrival(arrival);
     }
-    // Consume the completed trip. Later in-game map changes must survive reload.
-    const arrived=mode==='live'&&completedTownArrivalUrl(location.href,state.map);
-    if(arrived)history.replaceState(history.state,'',arrived);
+    rememberCompletedTownArrival();
     if(mode==='live'&&!arrival&&!raceReturn)resumeSavedSkyUfoSeat(saved);
     setupWorldAutoSave();
     updateMapReadout();
@@ -28987,27 +30428,57 @@ async function activateSavedWorld(saved) {
   if(archiveSceneId!==null){
     let playing=false;
     if(archiveSceneId==='cave'){
-      const {x,y,z}=tideCaveObservationPoint;
+      const {x,y,z}=tideCaveObservationStand;
       state.position.set(x,0,z);state.groundY=y;
+      state.heading=Math.atan2(61,-7);
       updateCoastCaveSupport();
       playing=coastObservation.showReplay();
     }
     if(archiveSceneId==='rescue')playing=await startRainRescue(true);
-    if(archiveSceneId==='baltia'){
-      openSkyStationGuideDialog();selectSkyStationGuideDialogTopic('cave-diagram');
-      playing=isSkyStationGuideDialogOpen();
-    }
+    if(archiveSceneId==='baltia')playing=startSkyStationMeeting(true);
+    if(archiveSceneId==='sky-first-departure')playing=replaySkyFirstDeparture();
+    if(archiveSceneId==='sky-first-return')playing=startSkyFirstReturn(true);
+    if(archiveSceneId==='sky-second-return')playing=startSkySecondReturn(true);
+    if(archiveSceneId==='sky-driver-handoff')playing=startSkyDriverHandoff(true);
+    if(archiveSceneId==='sky-works-briefing')playing=startSkyWorksBriefing(true);
+    if(archiveSceneId==='water-loading')playing=startSkyWaterLoading(true);
     const close=()=>{if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-close'},location.origin);};
-    if(archiveSceneId==='wind')playing=skyWindObservation.showReplay(close);
+    if(archiveSceneId==='wind'||archiveSceneId==='wind-baseline')playing=skyWindObservation.showReplay(close,archiveSceneId==='wind');
     if(archiveSceneId==='amane-repair')playing=amaneRepairActions.replay(close);
-    if(archiveSceneId==='amane-farewell'){
+    if(['amane-family','amane-tank','amane-source'].includes(archiveSceneId)){
       playing=true;
-      void Promise.resolve().then(playAmaneDeliveryFarewell).then(close,()=>{
+      if(archiveSceneId==='amane-source')
+        amaneVisitSite?.update(archiveWorldRecord.rainAmaneV1,performance.now(),null,null);
+      const site=archiveSceneId==='amane-family'?'house':archiveSceneId==='amane-tank'?'tank':'water-source';
+      void Promise.resolve().then(()=>playAmaneFirstVisit(site)).then(close,()=>{
         if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
       });
     }
-    if(archiveSceneId==='baltia')els.skyStationGuideDialog?.addEventListener('click',()=>{if(!isSkyStationGuideDialogOpen())close();});
-    else if(archiveSceneId==='cave'){
+    if(archiveSceneId==='amane-unload'||archiveSceneId==='amane-farewell'){
+      playing=true;
+      void (async()=>{
+        if(archiveSceneId==='amane-unload'){
+          archiveAmaneDeliveryStage='water-landed';
+          renderWorldFrame();
+          await playAmaneFirstVisit('unload-water');
+          if(archiveWorldRecord.rainDeliveryV1!=='one-crate'){
+            archiveAmaneDeliveryStage='one-crate';
+            renderWorldFrame();
+            await playAmaneFirstVisit('unload-water',1);
+          }
+        }else{
+          archiveAmaneDeliveryStage='crates-unloaded';
+          // Reuse a clear arrival point outside the door for the archived approach.
+          state.position.set(-453,0,-283);
+          renderWorldFrame();
+          await playAmaneFirstVisit('deliver-water');
+          await playAmaneDeliveryFarewell();
+        }
+      })().then(close,()=>{
+        if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
+      });
+    }
+    if(archiveSceneId==='cave'){
       const dialog=document.querySelector('.coast-observation-dialog');
       setWorldText(dialog?.querySelector('[data-observation-close]'),'シアターへ戻る');
       dialog?.addEventListener('close',close);

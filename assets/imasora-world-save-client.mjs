@@ -1,5 +1,5 @@
 import {encodeSaveWire,decodeSaveWire} from './imasora-save-wire.mjs';
-import {runSharedSaveTask} from './imasora-save-task-queue.mjs?v=120pv';
+import {runSharedSaveTask} from './imasora-save-task-queue.mjs?v=121ni8-amane-haul';
 // This is a bounded scheduling estimate, never a substitute for validation.
 // Six characters per UTF-16 code unit cover JSON escaping; 32 cover any
 // finite JSON number. High-complexity candidates leave the UI thread early.
@@ -37,7 +37,7 @@ const checkedRestorePoints=new WeakSet();
 export const isCheckedTransportRestorePoint=point=>checkedRestorePoints.has(point);
 function workerFactory(){
  if(typeof Worker==='function'){
-  try{return new Worker(new URL('./imasora-world-save-worker.mjs?v=121if',import.meta.url),{type:'module',name:'imasora-save'});}
+  try{return new Worker(new URL('./imasora-world-save-worker.mjs?v=121ni8-amane-haul',import.meta.url),{type:'module',name:'imasora-save'});}
   catch{throw Error('セーブの処理を開始できません。現在の作業を保持しています。保存を再試行してください。');}
  }
  if(typeof document==='undefined')return null;

@@ -22,10 +22,14 @@ export function createMarsShopDialogState() {
         return changed;
       }
       if (!touching) { this.touchLatched = false; return false; }
-      if (this.open || this.touchLatched || blocked) return false;
+      if (this.touchLatched || blocked || !this.begin()) return false;
+      this.touchLatched = true;
+      return true;
+    },
+    begin() {
+      if (this.open) return false;
       this.open = true;
       this.phase = 'greeting';
-      this.touchLatched = true;
       this.selectedTopic = null;
       this.selectedText = '';
       return true;

@@ -9405,10 +9405,20 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       box-shadow: 0 16px 36px #061527aa;
     }
     .rain-arcade-chapter h2 {margin: 0 0 12px;font-size: 1.35rem}
-    .rain-arcade-chapter p {line-height: 1.65}
+    .rain-arcade-chapter p {margin: 12px 0 0;color: #f5fbff;line-height: 1.65}
+    .rain-arcade-speaker {display:flex;align-items:center;gap:12px;min-height:56px}
+    .rain-arcade-speaker-portrait {
+      flex:none;width:56px;height:56px;border:1px solid #8eb9ca;border-radius:12px;
+      background:linear-gradient(152deg,#223d53,#40617a);
+    }
+    .rain-arcade-speaker-portrait:not([data-monster-portrait-ready]) {visibility:hidden}
     .rain-arcade-chapter button {display: block;margin: 16px 0 0 auto;min-height: 42px}
     .rain-arcade-chapter::backdrop {background: #0b172770}
     #rainArcadeGuide {margin: 8px auto;padding: 8px 12px;max-width: 700px;border-radius: 8px;background: #203e5c;color: #fff2cc}
+    .town-rain-works-guide:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:8px 0;padding:10px 14px;border:1px solid #a0c6df;border-radius:12px;background:#203e5c;color:#fff2cc}
+    .town-rain-works-guide p{flex:1 1 230px;margin:0;line-height:1.55}
+    .town-rain-works-guide button{min-height:44px;padding:6px 12px;border:1px solid #eac881;border-radius:8px;background:#ffdf98;color:#302713;font-weight:800}
+    .town-rain-works-guide button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     .town-railway-card small {
       display: block;
       color: #8de5ff;
@@ -18156,6 +18166,24 @@ html.imasora-player-ui [data-screen="monster"] .section-jump:not([data-developer
 html.imasora-player-ui #townView .town-facility-name,html.imasora-player-ui #townView .town-facility-name *{font-size:11px!important;line-height:1.15!important;letter-spacing:normal!important}
 html.imasora-player-ui #townView .town-facility-name{min-height:0!important;padding:3px 7px!important;border-width:1px!important;border-radius:999px!important;box-shadow:0 3px 0 #18201e1f!important}
 .town-map-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;flex-wrap:wrap}
+.town-water-revisit:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 13px;border:1px solid #afd8d0;border-radius:10px 15px;background:linear-gradient(135deg,#467b75,#285861);color:#fff5d5;box-shadow:0 3px 0 #20414d;font-size:14px;font-weight:800}
+.town-water-revisit::before{content:"";width:14px;height:17px;flex:none;background:#c9f6ec;clip-path:polygon(50% 0,87% 47%,98% 70%,88% 92%,71% 100%,29% 100%,12% 92%,2% 70%,13% 47%)}
+.town-water-talk{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px 20px;border:1px solid #a5c9c5;border-radius:18px;background:linear-gradient(145deg,#264e5b,#152b41);color:#f6f8f3;box-shadow:0 14px 45px #0c223a88}
+.town-water-talk::backdrop{background:#14293691}
+.town-water-talk h3{margin:0;color:#ffe8b2;font-size:21px}
+.town-water-talk p{display:grid;gap:6px;margin:14px 0;line-height:1.65;font-size:16px;color:#f6f8f3}
+.town-water-talk p>span{color:#f6f8f3}
+.town-water-talk b{color:#c7eadb;font-size:14px}
+.town-excavation-journal{margin:12px 0;padding:12px 15px;border:1px solid #ab9a75;border-radius:13px;background:#fff4db;box-shadow:0 2px 0 #bdab8a;color:#513a29}
+.town-excavation-journal summary{min-height:34px;cursor:pointer;color:#503926;font-weight:800}
+.town-excavation-journal h3{margin:6px 0 2px;color:#533b27;font-size:19px}
+.town-excavation-journal small{color:#614c34}
+.town-excavation-journal p{margin:5px 0 0;color:#493427}
+.town-excavation-journal article + article{margin-top:14px;padding-top:10px;border-top:1px solid #ae9b7770}
+.town-excavation-journal .town-excavation-clue{border-left:3px solid #b48b4c;padding-left:10px;color:#5b3b23}
+.town-water-talk form{display:flex;justify-content:flex-end}
+.town-water-talk button{min-height:44px;padding:8px 13px;border:1px solid #e8d2a0;border-radius:10px;background:#ffedc0;color:#253b45;box-shadow:0 2px 0 #aa9158;font-weight:800}
+@media(max-width:430px){.town-water-revisit:not([hidden]){flex:1 0 100%}}
 html.imasora-player-ui .town-map-controls :is(.town-facility-toggle,.town-home-button){position:static;transform:none;min-height:44px;padding:9px 13px;font-size:14px;border:2px solid #a5b997;border-radius:12px;background:#fff7dd;color:#4d694c;box-shadow:0 3px 0 #c9ba8f}
 html.imasora-player-ui #townWorkshop{padding:0;overflow:hidden;background:#f6e9cb;border:3px solid #96744d;border-radius:22px;box-shadow:0 5px 0 #b3a17b,0 12px 24px #4d563b1c}
 html.imasora-player-ui #townWorkshop .workshop-game-head{display:grid;grid-template-columns:68px minmax(0,1fr) auto;padding:20px 18px;background:linear-gradient(120deg,#44745a,#749365);color:#fff3cb;border-bottom:4px solid #c5a461;gap:14px}
@@ -18329,7 +18357,6 @@ html.imasora-player-ui [data-screen] .iw-kicker{color:#4b5539!important}
 html.imasora-player-ui [data-screen] .workshop-game-head small{color:#fffbed!important}
 html.imasora-player-ui [data-screen] :is(.workshop-choice-title h4,.workshop-deck-nav strong){color:#243d2c!important}
 html.imasora-player-ui .stamp-book-heading strong{color:#fffbed!important}
-html.imasora-player-ui .app-nav .nav-tab:not(.active):not([aria-current="page"]){background:linear-gradient(#3e654e,#294d3b)!important;color:#fff9de!important}
 html.imasora-player-ui #townWorkshop .workshop-game-head{background:linear-gradient(120deg,#3c674e,#325842)!important}
 html.imasora-player-ui #townWorkshop .workshop-game-head :is(small,p){color:#fffbed!important}
 
@@ -18513,6 +18540,7 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
  html.imasora-player-ui .app-nav .game-nav-icon{width:21px;height:21px}
 }
 </style>
+<link rel="stylesheet" href="./assets/imasora-pop-menu.css?v=121ra">
 </head>
 <body class="loading-screen-active">
 <div class="app">
@@ -18657,7 +18685,19 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
         <p class="scene-archive-message" role="status"></p>
         <button type="button" class="scene-archive-more" hidden>もっと見る</button>
       </section>
+      <details class="town-excavation-journal" id="townExcavationJournal" hidden>
+        <summary>発掘記録</summary>
+        <div class="town-excavation-list"></div>
+      </details>
+      <aside id="townRainWorksGuide" class="town-rain-works-guide" aria-label="工事現場への案内" hidden>
+        <p role="status"></p><button type="button"></button>
+      </aside>
       <div class="town" id="townView"></div>
+      <dialog class="town-water-talk" id="townWaterTalk" aria-labelledby="townWaterTalkTitle" aria-describedby="townWaterTalkLine">
+        <header><h3 id="townWaterTalkTitle">給水所</h3></header>
+        <p id="townWaterTalkLine"><b>水を運んでいた子</b><span>今日は半分だけ持つって、自分で決めた。帰ったら、お父さんともう一回来る。</span></p>
+        <form method="dialog"><button type="submit" autofocus>話を終える</button></form>
+      </dialog>
       <details class="iw-policy-fold"><summary>街の景色</summary><div class="town-dev-menu" id="townDevMenu"></div></details>
       <div data-town-selection hidden><div class="town-detail" id="townBuildingDetail"></div></div>
       <div class="town-workshop" id="townWorkshop"></div>
@@ -42399,6 +42439,7 @@ function defaultState() {
     skySummons: [],
     skyStock: { seeds: {}, materials: {} },
     townBuildings: ["warehouse"],
+    inheritedCoastBridgeRoute: false,
     retiredMonsters: [],
     retiredStorageLimit: 20,
     retirementStorageAdViews: 0,
@@ -42450,7 +42491,14 @@ function defaultState() {
 }
 function loadState() {
   loadState.lastRead = window.ImasoraHomeSaveAccess.readState(localStorage, storeKey);
-  return { ...defaultState(), ...loadState.lastRead };
+  const saved=loadState.lastRead;
+  const loaded={...defaultState(), ...saved};
+  // Older towns displayed both bridges as soon as the first one was built.
+  if(saved && !Object.hasOwn(saved,'inheritedCoastBridgeRoute')){
+    loaded.inheritedCoastBridgeRoute=Array.isArray(saved.townBuildings)
+      && saved.townBuildings.includes('bridge') && !saved.townBuildings.includes('bridge2');
+  }
+  return loaded;
 }
 function saveState() {
   try {
@@ -45215,7 +45263,9 @@ const sceneArchiveKinds = {
   battle:{group:'大会',mark:'技'}, award:{group:'大会',mark:'杯'},
   capsule:{group:'遊び',mark:'宝'},
 };
-let sceneArchiveDb,sceneArchiveEnding,sceneArchiveFilter='すべて',sceneArchiveLimit=18,sceneArchiveGeneration=0,sceneArchiveOpening=null;
+let sceneArchiveDb,sceneArchiveWorldStore,sceneArchiveFilter='すべて',sceneArchiveLimit=18,sceneArchiveGeneration=0,sceneArchiveOpening=null;
+let sceneArchiveRefreshTimer=null;
+const sceneArchiveUpdates=typeof BroadcastChannel==='function'?new BroadcastChannel('imasora-scene-archive-updates'):null;
 
 function openSceneArchiveDb() {
   sceneArchiveDb ??= new Promise((resolve,reject)=>{
@@ -45248,6 +45298,7 @@ async function rememberScene(kind,key,title,subtitle='',parameters=null) {
         tx.objectStore('scenes').add(value,id);
       };
     });
+    sceneArchiveUpdates?.postMessage(null);
     if(document.querySelector('[data-screen="town"].active'))void renderSceneArchive();
   } catch(error) {
     console.warn('思い出シアターに保存できませんでした。',error);
@@ -45264,21 +45315,48 @@ async function readSceneArchive(store,read) {
 }
 
 async function worldArchiveScenes() {
-  sceneArchiveEnding??=(async()=>{
-    const [{WorldAuthorityStore},{WORLD_LEDGER:L}]=await Promise.all([
-      import('./assets/imasora-world-save-service.js?v=121c8'),
-      import('./assets/imasora-world-live-ledger.js?v=121c8'),
-    ]);
-    const packet=await new WorldAuthorityStore('live').read();
-    if(!packet)return {};
-    const world=L.unpackWorldPurchaseLedger(packet.current).world;
-    return {rain:L.isRainStoryCleared(world),rescue:world.rainStoryV1?.includes('cloud-rescue-complete'),cave:world.coastSkyDiagramRead===true,
-      wind:['changed-wind','diagram-matched'].includes(world.rainSkyV1),baltia:world.skyMarsObservatoryClue===true,
-      'amane-farewell':['water-delivered','source-matched','sky-returned'].includes(world.rainDeliveryV1),
-      'amane-repair':world.rainRepairV1==='parcel-received'};
-  })().catch(error=>{sceneArchiveEnding=null;throw error;});
-  return sceneArchiveEnding;
+  const [{WorldAuthorityStore},{WORLD_LEDGER:L},{rainFirstDepartureSeen}]=await Promise.all([
+    import('./assets/imasora-world-save-service.js?v=121c8'),
+    import('./assets/imasora-world-live-ledger.js?v=121c8'),
+    loadRainArcadeModule(),
+  ]);
+  // Another tab can finish an animation while this list is open.
+  sceneArchiveWorldStore??=new WorldAuthorityStore('live');
+  const packet=await sceneArchiveWorldStore.read();
+  if(!packet)return {};
+  const world=L.unpackWorldPurchaseLedger(packet.current).world;
+  const sawAmaneTank=['shortage-seen','sky-landed','baltia-reported'].includes(world.rainAmaneV1);
+  return {rain:L.isRainStoryCleared(world),rescue:world.rainStoryV1?.includes('cloud-rescue-complete'),cave:world.coastSkyDiagramRead===true,
+    'wind-baseline':!!world.rainSkyV1,wind:['changed-wind','diagram-matched'].includes(world.rainSkyV1),baltia:world.skyMarsObservatoryClue===true,
+    'amane-family':sawAmaneTank||world.rainAmaneV1==='parents-visited','amane-tank':sawAmaneTank,
+    'sky-first-departure':rainFirstDepartureSeen(world,localStorage),
+    'sky-first-return':world.rainAmaneV1==='baltia-reported',
+    'water-loading':!!world.rainDeliveryV1,
+    'amane-unload':['one-crate','crates-unloaded','water-delivered','source-matched','sky-returned'].includes(world.rainDeliveryV1),
+    'amane-farewell':['water-delivered','source-matched','sky-returned'].includes(world.rainDeliveryV1),
+    'amane-source':['source-matched','sky-returned'].includes(world.rainDeliveryV1),
+    'sky-second-return':world.rainDeliveryV1==='sky-returned',
+    'sky-driver-handoff':world.rainDeliveryV1==='sky-returned'&&localStorage.getItem('imasora.rain.arcade.v1.scene.station-driver')==='1',
+    'sky-works-briefing':world.rainStoryV1?.includes('cloud-rescue-complete')&&localStorage.getItem('imasora.rain.arcade.v1.scene.works-briefing')==='1',
+    'amane-repair':world.rainRepairV1==='parcel-received'};
 }
+
+function refreshOpenSceneArchive() {
+  if(document.hidden||sceneArchiveRefreshTimer!==null)return;
+  sceneArchiveRefreshTimer=setTimeout(()=>{
+    sceneArchiveRefreshTimer=null;
+    if(!document.hidden&&document.querySelector('[data-screen="town"].active')&&
+      !sceneArchiveOpening&&!document.querySelector('.scene-archive-viewer[open],.sky-evolution'))void renderSceneArchive();
+  },0);
+}
+
+sceneArchiveUpdates?.addEventListener('message',refreshOpenSceneArchive);
+window.addEventListener('storage',event=>{
+  if(['imasora.rain.arcade.v1.scene.station-driver','imasora.rain.arcade.v1.scene.works-briefing','imasora.rain.arcade.v1.scene.first-departure'].includes(event.key))refreshOpenSceneArchive();
+});
+document.addEventListener('visibilitychange',refreshOpenSceneArchive);
+window.addEventListener('focus',refreshOpenSceneArchive);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshOpenSceneArchive();});
 
 async function renderSceneArchive() {
   const host=document.getElementById('sceneArchive');
@@ -45300,10 +45378,21 @@ async function renderSceneArchive() {
   if(worldScenes.status==='fulfilled'){
     for(const [scene,title,subtitle] of [
       ['cave','潮の洞窟の観測盤','反射板に照らされた空の図'],
-      ['wind','雲の観測台','風見と雲の流れ'],
+      ['wind-baseline','空駅で初めて見た雲','風見と雲が同じ方向へ動く日'],
+      ['wind','雲の観測台','風見と雲の流れの異変'],
       ['baltia','バルティアに空の図を見せる','空駅で見つけた手掛かり'],
       ['rescue','目撃と、地上で知ること／名前を呼ぶ','空駅の点検路から旧連絡通路へ'],
-      ['amane-farewell','別々の星の見送り','二便目の水を届けたあと、両親とバルティアがそれぞれの場所で見送る場面'],
+      ['sky-first-departure','空駅での見送り','一便目の出発をバルティアが見送る場面'],
+      ['amane-family','バルティアの両親の家','一便目で伝言を届けた日'],
+      ['amane-tank','貯水槽の窓','両親の家を出たあと'],
+      ['sky-first-return','一便目の帰路','空駅へ戻り、両親からの伝言をバルティアに届ける場面'],
+      ['water-loading','二便目の水を積む','空駅でバルティアから二箱の雨水を預かる場面'],
+      ['amane-unload','二便目の荷下ろし','アマネ星に着いたUFOから水の箱を荷車に載せる場面'],
+      ['amane-farewell','別々の星の見送り','二便目の水を両親に渡すところから、別々の星での見送りまで'],
+      ['amane-source','二枚の図','観測所の旧資料室で、水の荷札と潮の洞窟の図を照合する場面'],
+      ['sky-second-return','二便目の帰路','空駅へ帰り、駅の旗と線路の向こうを流れる雲を見る場面'],
+      ['sky-driver-handoff','空駅の運転士に行き先を伝える','駅裏の点検路へ向かう前の伝言'],
+      ['sky-works-briefing','三便目の準備','バルティアと旧取水路の図を広げる場面'],
       ['amane-repair','両親の家に水が届く','アマネ星で預かった、バルティアへの包み'],
       ['rain','雨の物語　エンディング','第17章から第18章のエンドロールまで'],
     ]){
@@ -45314,6 +45403,9 @@ async function renderSceneArchive() {
   const shown=entries.filter(row=>sceneArchiveFilter==='すべて'||sceneArchiveKinds[row.kind]?.group===sceneArchiveFilter);
   const availableGroups=new Set(entries.map(row=>sceneArchiveKinds[row.kind]?.group));
   const filters=host.querySelector('.scene-archive-filters');
+  const focused=document.activeElement;
+  const focusedGroup=filters.contains(focused)?focused.textContent:null;
+  const focusedScene=focused?.dataset?.sceneArchiveId;
   filters.replaceChildren(...['すべて','物語','相棒','大会','遊び'].filter(group=>group==='すべて'||availableGroups.has(group)).map(group=>{
     const button=document.createElement('button');button.type='button';button.textContent=group;
     button.setAttribute('aria-pressed',String(group===sceneArchiveFilter));
@@ -45326,6 +45418,7 @@ async function renderSceneArchive() {
   list.replaceChildren(...shown.slice(0,sceneArchiveLimit).map(entry=>{
     const button=document.createElement('button');
     button.type='button';button.className='scene-archive-entry';
+    button.dataset.sceneArchiveId=entry.id;
     button.innerHTML='<i aria-hidden="true"></i><span><strong></strong><small></small></span><span aria-hidden="true">▶</span>';
     button.firstElementChild.textContent=sceneArchiveKinds[entry.kind].mark;
     button.querySelector('strong').textContent=entry.title;
@@ -45334,6 +45427,8 @@ async function renderSceneArchive() {
     button.onclick=()=>void playSceneArchiveEntry(entry,button);
     return button;
   }));
+  if(focusedGroup)[...filters.children].find(button=>button.textContent===focusedGroup)?.focus({preventScroll:true});
+  if(focusedScene)[...list.children].find(button=>button.dataset.sceneArchiveId===focusedScene)?.focus({preventScroll:true});
   host.querySelector('.scene-archive-message').textContent=saved.status==='rejected'?'思い出の記録を読み込めませんでした。街・記録を開き直してください。'
     :shown.length?'':entries.length?'この種類の思い出はまだありません。':'まだ思い出がありません。演出を見ると、ここからもう一度見られます。';
   const more=host.querySelector('.scene-archive-more');more.hidden=shown.length<=sceneArchiveLimit;
@@ -45353,6 +45448,7 @@ function openSceneArchivePlayer(title,source) {
     session.dispose?.();
     dialog.remove();
     source?.focus({preventScroll:true});
+    refreshOpenSceneArchive();
   },{once:true});
   document.body.append(dialog);dialog.showModal();
   return session;
@@ -45366,6 +45462,7 @@ async function playSceneArchiveEntry(entry,source) {
     const data=entry.parameters??(['opening','ending'].includes(entry.kind)?null:await readSceneArchive('scenes',store=>store.get(entry.id)));
     if(unavailable()||!document.querySelector('[data-screen="town"].active'))return;
     if(entry.id==='opening:rain-prologue'){await showRainStoryPrologue(source);return;}
+    if(entry.id==='opening:rain-water-queue'){await showRainWaterQueue(source);return;}
     if(entry.id==='opening:rain-room'){
       const scene=await readSceneArchive('scenes',store=>store.get(entry.id));
       if(scene&&!unavailable()&&document.querySelector('[data-screen="town"].active'))
@@ -45377,6 +45474,11 @@ async function playSceneArchiveEntry(entry,source) {
       source.disabled=false;
       source.focus({preventScroll:true});
       window.ImasoraEvolutionScene.show(data);return;
+    }
+    if(entry.id==='ending:rain-home'){
+      const view=await readSceneArchive('scenes',store=>store.get(entry.id));
+      if(view&&!unavailable()&&document.querySelector('[data-screen="town"].active'))await window.ImasoraRainRoom.replayAfterRain(source,view);
+      return;
     }
     if(entry.kind==='ending'){
       if((await worldArchiveScenes()).rain&&!unavailable())await showArchivedRainEnding(entry.title,source);
@@ -45509,7 +45611,7 @@ async function showRainStoryPrologue(source=null){
   try{
     const [THREE,town]=await Promise.all([
       import('./assets/three.module.min.js'),
-      import('./assets/imasora-town-detail.mjs?v=rain-prologue-20261117'),
+      import('./assets/imasora-town-detail.mjs?v=121mu-story-clearance'),
     ]);
     if(!player.dialog.open)return;
     const scene=town.createRainStoryPrologue({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
@@ -45541,6 +45643,71 @@ async function showRainStoryPrologue(source=null){
       player.status.hidden=false;
       player.status.textContent='映像を表示できませんでした。';
     }
+  }
+}
+
+async function showRainWaterQueue(source=null) {
+  const title='給水を待つ列',replay=!!source;
+  let dialog,stage,seen=false;
+  if(!replay){
+    dialog=document.createElement('dialog');
+    dialog.className='rain-prologue-dialog';
+    dialog.dataset.rainArcadeChapter='wind';
+    dialog.setAttribute('aria-label',title);
+    stage=document.createElement('div');
+    stage.className='scene-archive-stage';
+    dialog.append(stage);
+    dialog.addEventListener('cancel',event=>event.preventDefault());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  const player=replay?openSceneArchivePlayer(title,source):{dialog,stage,close:()=>dialog.close(),dispose:null};
+  const done=replay?null:new Promise(resolve=>dialog.addEventListener('close',()=>{
+    player.dispose?.();dialog.remove();
+    resolve(seen);
+  },{once:true}));
+  try{
+    const [THREE,town]=await Promise.all([
+      import('./assets/three.module.min.js'),
+      import('./assets/imasora-town-detail.mjs?v=121mu-story-clearance'),
+    ]);
+    if(!player.dialog.open)return false;
+    const scene=town.createRainStoryWaterQueue({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
+    player.dispose=scene.dispose;
+    const curtain=document.createElement('div');curtain.className='archive-fade';
+    let sounded=false;
+    startSceneArchiveCanvas(player,THREE,title,{
+      createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false}),
+      render(renderer,film,time){
+        if(!curtain.isConnected)film.append(curtain);
+        const frame=scene.render(renderer,time);
+        curtain.style.opacity=frame.curtain;
+        if(frame.tap&&!sounded){sounded=true;playRainWaterCanSound();}
+        if(frame.finished){seen=true;player.close();return false;}
+      },
+      dispose:scene.dispose,
+    });
+  }catch(error){
+    console.warn('給水の場面を再生できませんでした。',error);
+    if(replay&&player.dialog.open){player.status.hidden=false;player.status.textContent='映像を表示できませんでした。';}
+    else player.close();
+  }
+  return done;
+}
+
+function playRainWaterCanSound(){
+  const ctx=sound.ctx,level=sound.enabled?volumeScale('sfx'):0;
+  if(ctx?.state!=='running'||!level)return;
+  const now=ctx.currentTime;
+  for(const [frequency,amplitude,duration] of [[169,.23,.114],[529,.17,.145],[1132,.083,.065]]){
+    const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+    oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(amplitude*level,now+.003);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    oscillator.connect(gain);gain.connect(ctx.destination);
+    oscillator.start(now);oscillator.stop(now+duration+.004);
+    oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
   }
 }
 
@@ -45640,15 +45807,24 @@ function scheduleNewOpeningScreenReveal() {
     document.body.classList.remove("loading-screen-active", "new-opening-active");
     if (opening) opening.hidden = true;
     switchScreen("town");
-    requestAnimationFrame(() => {
+    const focusTownArrival=()=>{
+      if(!document.querySelector('[data-screen="town"].active'))return;
       if (townArrival === "sky-return") {
+        const guide=document.getElementById('townRainWorksGuide');
+        if(guide&&!guide.hidden){
+          guide.scrollIntoView({block:'start',behavior:'instant'});
+          guide.querySelector('button').focus({preventScroll:true});
+          return;
+        }
         const townMap = document.getElementById("townView");
         townMap?.scrollIntoView({ block: "start", behavior: "instant" });
         townMap?.querySelector('[data-town-railway], [data-town-layer-select="station"]')?.focus({ preventScroll: true });
       } else {
         document.querySelector('[data-screen="town"]')?.scrollIntoView({ block: "start" });
       }
-    });
+    };
+    if(townArrival==="sky-return")void readTownStationStoryAccess().then(()=>requestAnimationFrame(focusTownArrival));
+    else requestAnimationFrame(focusTownArrival);
     return;
   }
   if (!opening) return;
@@ -46314,7 +46490,7 @@ function moveTownLandRouteCursor(direction) {
 function chooseTownLandRoute(destination) {
   townLandRouteOpen = false;
   if (destination === "land") {
-    void leaveHomeFor(townConstructionWorldUrl);
+    void travelFromTown('town-bridge1',townConstructionWorldUrl);
     return;
   }
   renderTown();
@@ -46400,15 +46576,7 @@ function handleTownRailwayKeydown(event) {
   }
 }
 async function openTownRailwayDestination() {
-  if (!isTownBuildingBuiltForMap("station")) {
-    playSfx("error");
-    toast("駅はまだ建設されていません");
-    return;
-  }
-  const access=await readTownStationStoryAccess();
-  if(access===null){toast('空の図の記録を確認できませんでした。');return;}
-  const locked=townStoryBuildingLock('station');
-  if(locked){toast(locked);return;}
+  if(!await confirmTownTravel('town-station'))return;
   townCoastalRouteOpen = false;
   townLandRouteOpen = false;
   townRailwayDestinationIndex = 0;
@@ -46709,7 +46877,7 @@ function isTownBuildingBuiltForMap(id) {
   if (id === "warehouse") return true;
   if (townConstructionPreviewMode === "before") return false;
   if (townConstructionPreviewMode === "after") return true;
-  if (id === "bridge2") return isTownBuildingBuilt("bridge2") || isTownBuildingBuilt("bridge");
+  if (id === "bridge2" && state.inheritedCoastBridgeRoute && isTownBuildingBuilt("bridge")) return true;
   return isTownBuildingBuilt(id);
 }
 function shouldShowTownLayeredBuilding(id) {
@@ -46721,6 +46889,7 @@ function renderTown() {
     selectedTownBuildingId = (firstUnbuilt || townBuildableBuildings[0] || [])[0] || "";
   }
   const townView = document.getElementById("townView");
+  renderTownRainWorksGuide();
   const fullyBuilt = townConstructionPreviewMode === "after"
     || (townConstructionPreviewMode === "normal" && townBuildableBuildings.every(([id]) => isTownBuildingBuilt(id)));
   townView.classList.toggle("town-developed", fullyBuilt);
@@ -46741,11 +46910,16 @@ function renderTown() {
       ? ""
       : `<button class="${className}" type="button" data-town-facility="${id}" style="${style}">${name}</button>`;
   }).join("");
-  let townControls=document.getElementById("townMapControls");if(!townControls){townControls=document.createElement("nav");townControls.id="townMapControls";townControls.className="town-map-controls";townControls.setAttribute("aria-label","街マップの表示");townView.before(townControls);}townControls.innerHTML=`<button class="town-home-button" type="button" id="townHomeButton">ホームに戻る</button><button class="town-facility-toggle" type="button" id="townFacilityToggle">${townFacilityNamesVisible ? "施設名を消す" : "施設名を表示"}</button>`;
+  let townControls=document.getElementById("townMapControls");if(!townControls){townControls=document.createElement("nav");townControls.id="townMapControls";townControls.className="town-map-controls";townControls.setAttribute("aria-label","街マップの操作");townView.before(townControls);}townControls.innerHTML=`<button class="town-home-button" type="button" id="townHomeButton">ホームに戻る</button><button class="town-facility-toggle" type="button" id="townFacilityToggle">${townFacilityNamesVisible ? "施設名を消す" : "施設名を表示"}</button><button class="town-water-revisit" type="button" id="townWaterRevisit" aria-haspopup="dialog" aria-controls="townWaterTalk" hidden>給水所で話す</button>`;
   townView.innerHTML = townBaseLayerMarkup() + `<div class="town-map-layer town-vacant-layer">${vacantLayer}</div><div class="town-map-layer town-building-layer">${buildingLayer}</div>` + townNightLightMarkup() + labels + townRailwayDestinationMarkup() + townLandRouteMarkup() + townCoastalRouteMarkup();
   observeTownLabels();
   document.getElementById("townHomeButton")?.addEventListener("click", returnHomeFromTownScreen);
   document.getElementById("townFacilityToggle")?.addEventListener("click", toggleTownFacilityNames);
+  document.getElementById("townWaterRevisit").addEventListener("click", () => {
+    const dialog=document.getElementById("townWaterTalk");
+    if(townRainCleared&&!dialog.open)dialog.showModal();
+  });
+  renderTownRevisits();
   document.querySelectorAll("[data-town-facility]").forEach(button => button.addEventListener("click", () => selectTownFacility(button.dataset.townFacility)));
   document.querySelectorAll("[data-town-layer-enter]").forEach(button => button.addEventListener("click", () => enterTownBuilding(button.dataset.townLayerEnter)));
   document.querySelectorAll("[data-town-layer-select]").forEach(button => button.addEventListener("click", () => selectTownFacility(button.dataset.townLayerSelect)));
@@ -47032,9 +47206,11 @@ function townBuildingCostProgressText(id) {
 let townStationStoryAccess=null;
 let townStationStoryRead=null;
 let townRainWorld=null;
+let townRainCleared=false;
+let townExcavationFinds=[];
 let rainArcadeModule=null;
 function loadRainArcadeModule(){
-  return rainArcadeModule??=import('./assets/imasora-world-startup.mjs?v=121c4').catch(error=>{
+  return rainArcadeModule??=import('./assets/imasora-world-startup.mjs?v=121nh-first-departure').catch(error=>{
     rainArcadeModule=null;
     throw error;
   });
@@ -47043,35 +47219,108 @@ function readTownStationStoryAccess(){
   if(townStationStoryRead)return townStationStoryRead;
   townStationStoryRead=(async()=>{
     try{
-      const [{WorldAuthorityStore},{WORLD_LEDGER},{hasTownStationStoryAccess,rainArcadeProgress}]=await Promise.all([
-        import('./assets/imasora-world-save-service.js?v=121c4'),
-        import('./assets/imasora-world-live-ledger.js?v=121c4'),
+      const [{WorldAuthorityStore},{WORLD_LEDGER},{hasTownStationStoryAccess,rainArcadeProgress,amaneExcavationRecords}]=await Promise.all([
+        import('./assets/imasora-world-save-service.js?v=121mr'),
+        import('./assets/imasora-world-live-ledger.js?v=121mr'),
         loadRainArcadeModule(),
       ]);
       const packet=await new WorldAuthorityStore('live').read();
       const world=packet?WORLD_LEDGER.unpackWorldPurchaseLedger(packet.current).world:null;
       townRainWorld=world;
+      townRainCleared=WORLD_LEDGER.isRainStoryCleared(world);
+      townExcavationFinds=townRainCleared?amaneExcavationRecords(world?.amaneExcavationV1):[];
       townStationStoryAccess=hasTownStationStoryAccess(world,rainArcadeProgress(localStorage));
     }catch(error){
       console.warn('空の図の記録を確認できませんでした。',error);
+      townRainWorld=null;
+      townRainCleared=false;
+      townExcavationFinds=[];
       townStationStoryAccess=null;
     }
+    renderTownRainWorksGuide();
+    renderTownRevisits();
     return townStationStoryAccess;
   })().finally(()=>{townStationStoryRead=null;});
   return townStationStoryRead;
 }
+function renderTownRevisits(){
+  const button=document.getElementById("townWaterRevisit");
+  if(button)button.hidden=!townRainCleared;
+  const journal=document.getElementById("townExcavationJournal");
+  if(!journal)return;
+  journal.hidden=townExcavationFinds.length===0;
+  if(journal.hidden)journal.open=false;
+  journal.querySelector('.town-excavation-list').replaceChildren(...townExcavationFinds.map((find,index)=>{
+    const entry=document.createElement('article');
+    const title=document.createElement('h3'),place=document.createElement('small'),record=document.createElement('p');
+    title.textContent=find.name;place.textContent=find.location;record.textContent=find.record;
+    entry.append(title,place,record);
+    if(find.clue&&index===townExcavationFinds.length-1){
+      const clue=document.createElement('p');
+      clue.className='town-excavation-clue';clue.textContent=find.clue;
+      entry.append(clue);
+    }
+    return entry;
+  }));
+}
+function renderTownRainWorksGuide(){
+  const guide=document.getElementById('townRainWorksGuide');
+  if(!guide)return;
+  const work=townRainWorld?.rainWorksV1;
+  guide.hidden=townRainWorld?.rainStoryV1?.at(-1)!=='cloud-rescue-complete'||!work||!!work.cargo;
+  if(guide.hidden)return;
+  const message=guide.querySelector('p'),button=guide.querySelector('button');
+  if(isTownBuildingBuiltForMap('bridge')){
+    message.textContent='橋1を渡って、水路の接続部を作る工事現場へ行こう。';
+    button.textContent='橋1の行先を選ぶ';
+    button.onclick=openTownLandRoute;
+    return;
+  }
+  const missing=townBuildingCostEntries('bridge')
+    .map(([name,required])=>[name,required-townMaterialCount(name)])
+    .filter(([,amount])=>amount>0);
+  const collect=missing.map(([name,amount])=>name+'を'+amount+'個').join('、');
+  message.textContent=collect
+    ?'工事現場に向かうには橋1が必要だよ。散歩で'+collect+'集めて、街づくり工房で橋1を建てよう。'
+    :'素材がそろったよ。街づくり工房で橋1を建てよう。';
+  button.textContent='橋1の必要素材を見る';
+  button.onclick=()=>selectTownFacility('bridge');
+}
 function townStoryBuildingLock(id){
+  if(id==='bridge2' && !isTownBuildingBuiltForMap(id) && state.rainStoryRoomV1
+    && !townRainWorld?.coastSkyDiagramRead && townStationStoryAccess!==true
+    && localStorage.getItem('imasora.rain.arcade.v1.scene.island')!=='1'){
+    if(state.rainStoryRoomV1==='pending')return 'ホームで窓辺の相棒に会おう。';
+    return isTownBuildingBuilt('arcade')?'ゲームセンターで島の噂を聞こう。':'ゲームセンターを開いて、海辺の住民に会おう。';
+  }
   if(id!=='station'||townStationStoryAccess===true)return '';
   if(!isTownBuildingBuiltForMap('bridge2'))return '街づくり工房で橋2を建て、海岸へ行こう。';
   if(townStationStoryAccess===null)return '海岸の探索記録を確認しています。';
   if(townRainWorld?.coastSkyDiagramRead)return 'ゲームセンターでキャッチャーの景品を一つ取って、プレイを終えよう。';
   return 'いかだで地図にない島へ渡り、潮の洞窟で空の図を見つけよう。';
 }
-async function reachSkyStationFromTown(){
-  if(!isTownBuildingBuiltForMap('station')){toast('駅はまだ建設されていません');return;}
-  const access=await readTownStationStoryAccess();
-  if(access!==true){toast(access===null?'空の図の記録を確認できませんでした。':townStoryBuildingLock('station'));return;}
-  return leaveHomeFor(townRailwaySkyWorldUrl);
+async function confirmTownTravel(arrival){
+  let notice;
+  try{
+    const {townArrivalRoute,townTravelNotice,rainArcadeProgress}=await loadRainArcadeModule();
+    const route=townArrivalRoute(arrival);
+    if(!route)return false;
+    if(arrival==='town-station'&&await readTownStationStoryAccess()===null){
+      notice='空の図の記録を確認できませんでした。';
+    }else{
+      notice=townTravelNotice(arrival,{town:state,world:townRainWorld,progress:rainArcadeProgress(localStorage)});
+    }
+  }catch{
+    notice='街の進み具合を確認できませんでした。もう一度試してください。';
+  }
+  if(!notice)return true;
+  playSfx('error');
+  toast(notice);
+  return false;
+}
+async function travelFromTown(arrival,prepareDestination){
+  if(!await confirmTownTravel(arrival))return false;
+  return leaveHomeFor(prepareDestination);
 }
 function canBuildTownBuilding(id) {
   return !townStoryBuildingLock(id)&&townBuildingCostEntries(id).every(([name, count]) => townMaterialCount(name) >= Number(count || 0));
@@ -47098,6 +47347,7 @@ function renderTownBuildingDetail() {
   const built = isTownBuildingBuilt(id);
   const canBuild = canBuildTownBuilding(id);
   const storyLock=townStoryBuildingLock(id);
+  const inheritedCoastRoute=id==='bridge2' && !built && isTownBuildingBuiltForMap(id) && state.inheritedCoastBridgeRoute;
   const kindText = kind === "special" ? "特別施設" : "通常建物";
   const action = built
     ? `<button class="primary" type="button" data-town-enter="${id}">中を見る</button>`
@@ -47107,6 +47357,7 @@ function renderTownBuildingDetail() {
     <span>${kindText}。${description || effect}</span>
     <small>${built ? `建設済み: ${effect}` : `必要素材: ${townBuildingCostText(id)}`}</small>
     <small>${built ? "この建物は街に配置されています。" : `所持素材: ${townBuildingCostProgressText(id)}`}</small>
+    ${inheritedCoastRoute?'<small>以前に建てた橋1から海岸へ渡れます。橋2は個別に建設できます。</small>':''}
     <div class="town-detail-actions">
       ${action}
     </div>
@@ -47389,7 +47640,7 @@ let imasoraTriLinkModulePromise = null;
 function ensureImasoraTriLinkLoaded() {
   if (window.ImasoraTriLink) return Promise.resolve(window.ImasoraTriLink);
   if (!imasoraTriLinkModulePromise) {
-    imasoraTriLinkModulePromise = import("./assets/imasora-tri-link.js?v=121hc")
+    imasoraTriLinkModulePromise = import("./assets/imasora-tri-link.js?v=121my-keeper")
       .then(() => {
         if (!window.ImasoraTriLink) throw new Error("Tri-Link module did not initialize");
         return window.ImasoraTriLink;
@@ -48648,8 +48899,7 @@ function openTownArcadeFromMap() {
 const rainArcadeScenes=Object.freeze({
   island:['第3章　地図にない島','海辺の住民','沖の岩の向こうに、地図に載っていない島が見える日があるよ。潮が引くころに、海岸から探してみたらどうだい？'],
   station:['第4章　空駅の裏','海辺の住民','その三本の刻み、空駅の風見の根元にもあったな。街の駅から列車で行けるよ。'],
-  wind:['第8章　風見と雲が分かれる','セハルネ','給水の時間が、前より短くなってる。空駅へ戻って、出発前に記録した風見と今の雲を比べてみよう。'],
-  origin:['第12章　荷札の行き先','海辺の住民','荷札の集水所なら、空駅の裏にある点検路から見下ろせるよ。行くなら、空駅の運転士に声をかけてね。']
+  origin:['第12章　二便目の帰路','海辺の住民','荷札の集水所なら、空駅の裏にある点検路から見下ろせるよ。行くなら、空駅の運転士に声をかけてね。']
 });
 function isTownArcadeOpen(){
   return document.querySelector('[data-screen="arcade"].active')!==null;
@@ -48692,10 +48942,24 @@ async function openNextRainArcadeChapter(){
     guide.hidden=!instruction;
     const chapter=arcade.nextRainArcadeScene(localStorage,townRainWorld,{introduced:monsterProfile().stage!=='タネ期'});
     if(!chapter)return;
+    if(chapter==='island'&&state.rainStoryRoomV1==='pending'){
+      guide.textContent='ホームに戻って、窓辺の相棒に会おう。';
+      guide.hidden=false;
+      return;
+    }
     if(selectedArcadeMachineId){
       selectedArcadeMachineId='';
       restoreBgmAfterPachicoin();
       renderTownArcade();
+    }
+    if(chapter==='wind'){
+      if(await showRainWaterQueue()){
+        arcade.markRainArcadeScene(localStorage,chapter);
+        void rememberScene('opening','rain-water-queue','給水を待つ列','街で給水の時間が短くなった日');
+        guide.textContent=stationDirections;
+        guide.hidden=false;
+      }
+      return;
     }
     const [title,speaker,line]=rainArcadeScenes[chapter];
     const dialogue=document.createElement('dialog');
@@ -48710,7 +48974,17 @@ async function openNextRainArcadeChapter(){
     done.type='button';
     done.textContent='つづける';
     done.onclick=()=>dialogue.close();
-    dialogue.append(heading,voice,copy);
+    dialogue.append(heading);
+    if(chapter==='origin'){
+      const speakerRow=document.createElement('div'),portrait=document.createElement('span');
+      speakerRow.className='rain-arcade-speaker';
+      portrait.className='rain-arcade-speaker-portrait';
+      portrait.setAttribute('data-monster-portrait',arcade.RAIN_WATER_ORIGIN_RESIDENT_ID);
+      portrait.setAttribute('aria-hidden','true');
+      speakerRow.append(portrait,voice);
+      dialogue.append(speakerRow);
+    }else dialogue.append(voice);
+    dialogue.append(copy);
     if(chapter==='island'){
       const directions=document.createElement('p');
       directions.textContent=isTownBuildingBuiltForMap('bridge2')
@@ -48734,10 +49008,7 @@ async function openNextRainArcadeChapter(){
             renderTownBuildingDetail();
           }
         }
-        if(chapter==='wind'&&headingBackToSky){
-          guide.textContent=stationDirections;
-          guide.hidden=false;
-        }else if(chapter==='origin'&&needsParcelClue){
+        if(chapter==='origin'&&needsParcelClue){
           guide.textContent=driverDirections;
           guide.hidden=false;
         }else{
@@ -51504,7 +51775,7 @@ function renderTownWorkshop({refreshStory=true}={}) {
     refreshConstructionPackPreview();
   }
   document.querySelector("#townWorkshop [data-pack-delivery-go]")?.addEventListener("click", () => {
-    void leaveHomeFor(townConstructionWorldUrl);
+    void travelFromTown('town-bridge1',townConstructionWorldUrl);
   });
 }
 function spendTownBuildingMaterials(id) {
@@ -51530,7 +51801,7 @@ async function buildTownBuilding(id) {
     return {changed:true,sound:'itemUse',mark,name,effect,message:`${name} 完成`};
   }, result => {
     showReward(result.mark,"建物完成",`${result.name}: ${result.effect}`);
-    if(id==='bridge'||id==='station')showMilestone(id==='bridge'?'海岸へ行けるよ！':'空駅へ行けるよ！','work');
+    if(id==='bridge'||id==='station')showMilestone(id==='bridge'?'工事現場へ行けるよ！':'空駅へ行けるよ！','work');
   }, {failureMessage:"建設を保存できませんでした。素材は戻しています。もう一度ためしてね。"});
 }
 
@@ -60656,11 +60927,11 @@ function startHomeAutoSave({restore=true}={}){
 }
 function switchScreen(screen, townArea = "map") {
   if (screen === "skyMap") {
-    void reachSkyStationFromTown();
+    void travelFromTown('town-station',townRailwaySkyWorldUrl);
     return;
   }
   if (screen === "coastalTown") {
-    void leaveHomeFor(townCoastWorldUrl);
+    void travelFromTown('town-bridge2',townCoastWorldUrl);
     return;
   }
   ambientBgmScreen = screen;
@@ -61295,6 +61566,7 @@ if(guide&&screen){
 
 </script>
 <script type="module" id="home-room-runtime-1211b">
+import {keepStoryPalmClose,keepStoryPalmsClose,storyFootStep,storyWalk} from './assets/imasora-character-360.js?v=121mv-story-palms';
 const HomeEphemeris=(()=>{
 /* SunCalc 2.1.2 — vendored unchanged from https://github.com/mourner/suncalc/blob/master/index.js
  Copyright (c) 2026, Volodymyr Agafonkin
@@ -62356,6 +62628,99 @@ function homeAfterRainFrame(seconds,reduced=false){
   done:t>=18.50};
 }
 
+const homeRoomSeats=(()=>{
+ const cushionLift=1.035;
+ function makeTrack(row,approach,takeoff,landing,launchTime,landTime,turnTime,walkEnd,sitTime){
+  const [lx,lz]=takeoff,[sx,sz]=landing,{standingY:g,homePosition:seat,facing}=row;
+  const yaw=Math.atan2(sx-lx,sz-lz),walkYaw=Math.atan2(seat.x-sx,0);
+  const standing=g+cushionLift;
+  const keys=[...approach,
+   [launchTime-.23,lx,g,lz,yaw,0,0],
+   [launchTime,lx,g,lz,yaw,0,0],
+   [landTime,sx,standing,sz,yaw,0,0],
+   [landTime+.15,sx,standing,sz,yaw,0,0],
+   [turnTime,sx,standing,sz,walkYaw,0,0],
+   [walkEnd,seat.x,standing,sz,walkYaw,0,.54],
+   [walkEnd+.15,seat.x,standing,sz,walkYaw,0,0],
+   [sitTime-.51,seat.x,standing,seat.z+.115,facing,0,0],
+   [sitTime,seat.x,seat.y,seat.z,facing,1,0],
+  ];
+  return {keys,launchTime,landTime,turnTime,walkEnd,sitTime,takeoff,landing,yaw,standing};
+ }
+ function moveActor(row,track,t,reduced){
+  const {keys,launchTime,landTime,turnTime,walkEnd,sitTime,takeoff,landing,standing}=track;
+  const nextIndex=keys.findIndex(key=>t<key[0]);
+  const end=nextIndex<0?keys.length-1:Math.max(1,nextIndex);
+  const from=keys[end-1],to=keys[end];
+  const fraction=afterRainEase(from[0],to[0],t);
+  let [x,y,z,yaw,seated,walk]=from.slice(1).map((metric,i)=>afterRainMix(metric,to[i+1],fraction));
+  const heading=to[4]-from[4];
+  yaw=from[4]+Math.atan2(Math.sin(heading),Math.cos(heading))*fraction;
+  const {model,baseScale,footMotion,bodyHeight,standingY}=row;
+  const airborne=t>=launchTime&&t<landTime;
+  const onCushion=t>=landTime&&t<sitTime;
+  const walkingOnCushion=t>=turnTime&&t<walkEnd;
+  const floorWalk=reduced||airborne||onCushion||walk<=0?null:storyWalk(fraction,to[1]-from[1],to[3]-from[3]);
+  const direction=floorWalk?Math.atan2(floorWalk.dx,floorWalk.dz)-yaw:0;
+  let tuck=0,anticipation=0,pitch=0;
+  if(airborne){
+   const progress=(t-launchTime)/(landTime-launchTime);
+   const travel=afterRainEase(.17,1,progress);
+   const rise=progress*(4.10-3.10*progress);
+   x=afterRainMix(takeoff[0],landing[0],travel);
+   z=afterRainMix(takeoff[1],landing[1],travel);
+   y=afterRainMix(standingY,standing,progress)+cushionLift*(rise-progress);
+   tuck=Math.sin(Math.PI*progress);
+   pitch=-.085*tuck;
+  }else{
+   anticipation=afterRainEase(launchTime-.25,launchTime-.11,t)*(1-afterRainEase(launchTime-.11,launchTime,t));
+   const landingBend=afterRainEase(landTime,landTime+.07,t)*(1-afterRainEase(landTime+.07,landTime+.20,t));
+   anticipation=Math.max(anticipation,landingBend);
+   y-=.047*anticipation;
+   pitch=.065*anticipation;
+  }
+  model.position.set(x,y,z);
+  model.rotation.set(pitch,yaw,0);
+  model.scale.copy(baseScale);
+  for(const [i,foot] of footMotion.entries()){
+   const footstep=storyFootStep(floorWalk,bodyHeight*baseScale.y,i%2);
+   foot.part.position.copy(foot.standing).lerp(foot.seated,seated);
+   // On the cushion, take a narrower step so the planted sole stays on the seat.
+   const narrow=afterRainEase((landTime+launchTime)/2,landTime,t)*(1-afterRainEase(sitTime-.51,sitTime,t));
+   const rugEdge=afterRainEase(2.64,2.94,z);
+   foot.part.position.x*=1-.47*Math.max(narrow,rugEdge);
+   foot.part.position.x+=.125*narrow*Math.sin(yaw)/baseScale.x;
+   let lift=footstep.lift/baseScale.y;
+   let stride=footstep.forward*Math.cos(direction)/baseScale.z;
+   foot.part.position.x+=footstep.forward*Math.sin(direction)/baseScale.x;
+   if(walkingOnCushion&&!reduced){
+    const distance=Math.abs(row.homePosition.x-landing[0]);
+    const cycleLength=distance/Math.max(1,Math.round(distance/.66));
+    const travelled=Math.abs(x-landing[0]);
+    const cycle=(travelled/cycleLength+i*.5)%1;
+    const swing=afterRainEase(.57,1,cycle);
+    const stepReach=cycleLength*(.285-Math.min(cycle,.57)+.57*swing);
+    const easeInOut=afterRainEase(0,.12,travelled)*(1-afterRainEase(distance-.12,distance,travelled));
+    stride=easeInOut*stepReach/baseScale.y;
+    lift=easeInOut*.084*Math.sin(Math.PI*swing)/baseScale.y;
+   }else if(onCushion){
+    lift=0;stride=0;
+   }
+   foot.part.position.y+=lift+tuck*.105*bodyHeight+.047*anticipation/baseScale.y;
+   foot.part.position.z+=stride-tuck*.047*bodyHeight;
+   foot.part.rotation.copy(foot.standingTurn);
+   foot.part.rotation.x=afterRainMix(foot.standingTurn.x,foot.seatedTurn.x,seated)+tuck*.17+footstep.tip;
+  }
+  const byTable=afterRainEase(2.66,2.94,z);
+  const settlingOnCushion=afterRainEase(landTime-.22,landTime,t)*(1-afterRainEase(walkEnd,walkEnd+.38,t));
+  for(const hand of row.hands){
+   const towardBackrest=Math.sign(hand.position.x)*Math.sin(yaw);
+   hand.part.position.x*=1-.40*settlingOnCushion*Math.max(0,towardBackrest)-.29*byTable;
+  }
+ }
+ return {makeTrack,moveActor};
+})();
+
 function createHomeAfterRainScene(T,h){
  const {scene,camera,actors,road,roadSurfaceY,exterior,hemi,faceLight,homeView,target,cullOutside,windowPosition,windowSeat,couch}=h;
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),dry=road.material.color.clone(),wet=new T.Color('#506979');
@@ -62392,24 +62757,7 @@ function createHomeAfterRainScene(T,h){
  const chairX=windowSeat.position.x+.09,chairZ=windowSeat.position.z+.04;
  const companionX=-2.90,companionZ=.80;
  const facingWindow=(x,z)=>Math.atan2(windowPosition.x-x,windowPosition.z-z);
- const cushionLift=1.035;
- function makeTrack(row,approach,takeoff,landing,launchTime,landTime,turnTime,walkEnd,sitTime){
-  const [lx,lz]=takeoff,[sx,sz]=landing,{standingY:g,homePosition:seat,facing}=row;
-  const yaw=Math.atan2(sx-lx,sz-lz),walkYaw=Math.atan2(seat.x-sx,0);
-  const standing=g+cushionLift;
-  const keys=[...approach,
-   [launchTime-.23,lx,g,lz,yaw,0,0],
-   [launchTime,lx,g,lz,yaw,0,0],
-   [landTime,sx,standing,sz,yaw,0,0],
-   [landTime+.15,sx,standing,sz,yaw,0,0],
-   [turnTime,sx,standing,sz,walkYaw,0,0],
-   [walkEnd,seat.x,standing,sz,walkYaw,0,.54],
-   [walkEnd+.15,seat.x,standing,sz,walkYaw,0,0],
-   [sitTime-.51,seat.x,standing,seat.z+.115,facing,0,0],
-   [sitTime,seat.x,seat.y,seat.z,facing,1,0],
-  ];
-  return {keys,launchTime,landTime,turnTime,walkEnd,sitTime,takeoff,landing,yaw,standing};
- }
+ const {makeTrack,moveActor}=homeRoomSeats;
  function makePaths(companion,guide){
   const g=guide.standingY,c=companion.standingY,gr=guide.homePosition;
   return {
@@ -62433,85 +62781,17 @@ function createHomeAfterRainScene(T,h){
     [8.06,-1.88,c,1.75,0,0,.82],
     [8.70,-1.36,c,2.31,.18,0,.40],
     [9.04,-1.43,c,2.91,.26,0,.34],
-    [9.39,-1.25,c,2.98,1.36,0,.21],
-    [9.89,-.46,c,3.065,1.54,0,.36],
-    [10.31,-.46,c,3.065,1.54,0,0],
-    [11.10,-.46,c,3.065,4.71,0,0],
-    [11.76,-1.75,c,2.93,4.71,0,.53],
+    [9.39,-1.25,c,3.14,1.36,0,.21],
+    [9.89,-.46,c,3.28,1.54,0,.36],
+    [10.31,-.46,c,3.28,1.54,0,0],
+    [11.10,-.46,c,3.28,4.71,0,0],
+    [11.76,-1.75,c,3.12,4.71,0,.53],
     [12.06,-1.86,c,2.65,3.68,0,.45],
     [12.53,-2.06,c,2.01,3.39,0,.47],
    ],[-2.06,1.95],[-.29,.36],13.11,14.07,14.51,14.99,16.04),
   };
  }
  let paths=null,sourceActors=null;
- function moveActor(row,track,t,reduced){
-  const {keys,launchTime,landTime,turnTime,walkEnd,sitTime,takeoff,landing,standing}=track;
-  const nextIndex=keys.findIndex(key=>t<key[0]);
-  const end=nextIndex<0?keys.length-1:Math.max(1,nextIndex);
-  const from=keys[end-1],to=keys[end];
-  const fraction=afterRainEase(from[0],to[0],t);
-  let [x,y,z,yaw,seated,walk]=from.slice(1).map((metric,i)=>afterRainMix(metric,to[i+1],fraction));
-  const heading=to[4]-from[4];
-  yaw=from[4]+Math.atan2(Math.sin(heading),Math.cos(heading))*fraction;
-  const {model,baseScale,footMotion,bodyHeight,standingY}=row;
-  const airborne=t>=launchTime&&t<landTime;
-  const onCushion=t>=landTime&&t<sitTime;
-  const walkingOnCushion=t>=turnTime&&t<walkEnd;
-  let tuck=0,anticipation=0,pitch=0;
-  if(airborne){
-   const progress=(t-launchTime)/(landTime-launchTime);
-   const travel=afterRainEase(.17,1,progress);
-   const rise=progress*(4.10-3.10*progress);
-   x=afterRainMix(takeoff[0],landing[0],travel);
-   z=afterRainMix(takeoff[1],landing[1],travel);
-   y=afterRainMix(standingY,standing,progress)+cushionLift*(rise-progress);
-   tuck=Math.sin(Math.PI*progress);
-   pitch=-.085*tuck;
-  }else{
-   anticipation=afterRainEase(launchTime-.25,launchTime-.11,t)*(1-afterRainEase(launchTime-.11,launchTime,t));
-   const landingBend=afterRainEase(landTime,landTime+.07,t)*(1-afterRainEase(landTime+.07,landTime+.20,t));
-   anticipation=Math.max(anticipation,landingBend);
-   y-=.047*anticipation;
-   pitch=.065*anticipation;
-  }
-  model.position.set(x,y,z);
-  model.rotation.set(pitch,yaw,reduced?0:Math.sin(t*8.6)*walk*.023);
-  model.scale.copy(baseScale);
-  for(const [i,foot] of footMotion.entries()){
-   const phase=t*11.7+i*Math.PI,step=reduced?0:walk;
-   foot.part.position.copy(foot.standing).lerp(foot.seated,seated);
-   // On the cushion, take a narrower step so the planted sole stays on the seat.
-   const narrow=afterRainEase((landTime+launchTime)/2,landTime,t)*(1-afterRainEase(sitTime-.51,sitTime,t));
-   const rugEdge=afterRainEase(2.64,2.94,z);
-   foot.part.position.x*=1-.47*Math.max(narrow,rugEdge);
-   foot.part.position.x+=.125*narrow*Math.sin(yaw)/baseScale.x;
-   let lift=Math.max(0,Math.sin(phase))*step*.05*bodyHeight;
-   let stride=Math.cos(phase)*step*.042*bodyHeight;
-   if(walkingOnCushion&&!reduced){
-    const distance=Math.abs(row.homePosition.x-landing[0]);
-    const cycleLength=distance/Math.max(1,Math.round(distance/.66));
-    const travelled=Math.abs(x-landing[0]);
-    const cycle=(travelled/cycleLength+i*.5)%1;
-    const swing=afterRainEase(.57,1,cycle);
-    const stepReach=cycleLength*(.285-Math.min(cycle,.57)+.57*swing);
-    const easeInOut=afterRainEase(0,.12,travelled)*(1-afterRainEase(distance-.12,distance,travelled));
-    stride=easeInOut*stepReach/baseScale.y;
-    lift=easeInOut*.084*Math.sin(Math.PI*swing)/baseScale.y;
-   }else if(onCushion){
-    lift=0;stride=0;
-   }
-   foot.part.position.y+=lift+tuck*.105*bodyHeight+.047*anticipation/baseScale.y;
-   foot.part.position.z+=stride-tuck*.047*bodyHeight;
-   foot.part.rotation.copy(foot.standingTurn);
-   foot.part.rotation.x=afterRainMix(foot.standingTurn.x,foot.seatedTurn.x,seated)+tuck*.17;
-  }
-  const byTable=afterRainEase(2.66,2.94,z);
-  const settlingOnCushion=afterRainEase(landTime-.22,landTime,t)*(1-afterRainEase(walkEnd,walkEnd+.38,t));
-  for(const hand of row.hands){
-   const towardBackrest=Math.sign(hand.position.x)*Math.sin(yaw);
-   hand.part.position.x*=1-.40*settlingOnCushion*Math.max(0,towardBackrest)-.29*byTable;
-  }
- }
  function paint(s,w,height,reduced){
   const [companion,guide]=actors;if(!companion||!guide)return;
   if(sourceActors?.[0]!==companion||sourceActors[1]!==guide){
@@ -62580,6 +62860,27 @@ function openHomeAfterRainOverlay(doc,win,canvas,roomOpening=false){
  };
 }
 
+const rainRoomTiming=Object.freeze({contact:1.72,handoff:12.5,end:14.25,captionStart:10.86,captionEnd:13.05});
+
+function playRainRoomContact(){
+ const context=sound.ctx,level=volumeScale('sfx');
+ if(!sound.enabled||context?.state!=='running'||level<=0)return;
+ const sampleCount=Math.ceil(context.sampleRate*.13);
+ const buffer=context.createBuffer(1,sampleCount,context.sampleRate),samples=buffer.getChannelData(0);
+ let random=413;
+ for(let i=0;i<sampleCount;i++){
+  const time=i/context.sampleRate;
+  random=(Math.imul(random,1664525)+1013904223)>>>0;
+  const fabric=(random/4294967296-.5)*.55,thump=Math.sin(2*Math.PI*(77*time-99*time*time));
+  samples[i]=(fabric+thump*.47)*Math.min(1,time/.007)*Math.exp(-time*37);
+ }
+ const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+ source.buffer=buffer;filter.type='lowpass';filter.frequency.value=535;gain.gain.value=.28*level;
+ source.connect(filter);filter.connect(gain);gain.connect(context.destination);
+ source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+ source.start();
+}
+
 function createRainRoomCaption(doc){
  const caption=doc.createElement('p');
  caption.className='rain-prologue-subtitle';
@@ -62589,7 +62890,7 @@ function createRainRoomCaption(doc){
  return caption;
 }
 function updateRainRoomCaption(caption,time){
- const visible=time>=2.85&&time<5.65;
+ const visible=time>=rainRoomTiming.captionStart&&time<rainRoomTiming.captionEnd;
  if(caption.hidden===!visible)return;
  caption.hidden=!visible;
  caption.textContent=visible?'セハルネ「明日は、海の方へ行ってみようか」':'';
@@ -62718,7 +63019,9 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
  const windowSeat=group('window-seat');windowSeat.position.set(-2.97,0,-.94);
  for(const x of[-.55,.55])for(const z of[-.20,.20])box(windowSeat,'#75593f',.09,.47,.09,x,.24,z,.015);
  box(windowSeat,'#966d4b',1.46,.10,.62,0,.505,0,.03);
- box(windowSeat,'#9dbdb2',1.39,.12,.59,0,.61,0,.046);
+ const windowSeatCushion=box(windowSeat,'#9dbdb2',1.39,.12,.59,0,.61,0,.046);
+ windowSeatCushion.name='window-seat-cushion';
+ const cushionRest=windowSeatCushion.position.clone();
  const couch=group('companion-sofa');couch.position.set(1.07,0,-.35);
  for(const x of[-2.2,2.2])for(const z of[-.63,.57])box(couch,trim,.14,.43,.14,x,.19,z,.025);
  box(couch,darkGreen,5.1,.47,1.7,0,.52,0,.13);box(couch,green,4.9,1.34,.4,0,1.15,-.68,.15);
@@ -62813,6 +63116,7 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
    const bodyBounds=new THREE.Box3().setFromObject(model.userData.body);model.position.x+=couch.position.x+spec.x;model.position.y+=1.05-bodyBounds.min.y;model.position.z+=.06;const facing=.16+(spec.custom?.30:-.30);model.rotation.y=facing;
    model.userData.homeAction=spec.action;model.userData.homeReaction={active:false,count:0,kind:null};scene.add(model);const eyes=(model.userData.faceFeatures||[]).map(part=>({part,y:part.scale.y})),hands=(model.userData.hands||[]).map(part=>({part,position:part.position.clone(),rotation:part.rotation.clone()}));actors.push({model,eyes,hands,facing,baseScale:model.scale.clone(),homePosition:model.position.clone(),standingY:-standingY*scale+.061,footMotion,bodyHeight:size.y,reaction:null,owner:spec.custom?'companion':'guide',head:new THREE.Vector3(center.x,bounds.max.y+size.y*.05,center.z),feet:new THREE.Vector3(center.x,bounds.min.y-size.y*.065,center.z)});
   }
+  settleCapesAgainstSofa();
  }
  function updateTime(now){
   const japan=homeJapanTime(now);hourHand.rotation.z=japan.hourAngle;minuteHand.rotation.z=japan.minuteAngle;secondHand.rotation.z=japan.secondAngle;clock.userData.japanTime={hour:japan.hour,minute:japan.minute,second:japan.second};
@@ -62881,33 +63185,138 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
   finally{camera.layers.mask=mask;scene.background=background;scene.fog=fog;renderer.autoClear=autoClear;}
  }
  function beginAfterRain(){afterRain??=createHomeAfterRainScene(THREE,{scene,camera,actors,road,roadSurfaceY,exterior,hemi,faceLight,homeView,target,cullOutside,windowPosition:windowGroup.position,windowSeat,couch});}
- function frameAfterRain(frame,w,h,time,reduced){frameAt(time,reduced);afterRain?.paint(frame,w,h,reduced);}
+ const backrestInverse=new THREE.Matrix4(),clothVertex=new THREE.Vector3();
+ // Bend only the rear cloth where the seat presses against it, keeping the
+ // character and the cushion in their usual positions at the end of the scene.
+ function settleCapesAgainstSofa(){
+  const front=couch.position.z-.29;
+  for(const row of actors){
+   const {model}=row;
+   const nearSeat=model.position.z<.16&&Math.abs(model.position.x-couch.position.x)<2.55;
+   if(!nearSeat&&!row.capeContact)continue;
+   row.capePieces??=[];
+   if(!row.capeChecked){
+    model.traverse(part=>{
+     if(!part.isMesh||!['cape-curved','cape-upper-overlap-yoke','cape-cord-rear-loop'].includes(part.name))return;
+     const coords=part.geometry.getAttribute('position');
+     row.capePieces.push({part,coords,rest:coords.array.slice(),shaped:false});
+    });
+    row.capeChecked=true;
+   }
+   row.capeContact=false;
+   if(nearSeat)model.updateWorldMatrix(true,true);
+   for(const piece of row.capePieces){
+    const {part,coords,rest}=piece;
+    const inverse=nearSeat?backrestInverse.copy(part.matrixWorld).invert().elements:null;
+    let shaped=false;
+    if(inverse){
+     for(let i=0;i<coords.count;i++){
+      const a=i*3,x=rest[a],y=rest[a+1],z=rest[a+2];
+      clothVertex.set(x,y,z).applyMatrix4(part.matrixWorld);
+      const height=afterRainEase(.78,.90,clothVertex.y)*(1-afterRainEase(1.82,1.96,clothVertex.y));
+      const bend=Math.max(0,front+.008-clothVertex.z)*height;
+      shaped||=bend>0;
+      coords.setXYZ(i,x+inverse[8]*bend,y+inverse[9]*bend,z+inverse[10]*bend);
+     }
+    }else if(piece.shaped)coords.array.set(rest);
+    if(piece.shaped||shaped)coords.needsUpdate=true;
+    piece.shaped=shaped;
+    row.capeContact||=shaped;
+   }
+  }
+ }
+ function frameAfterRain(frame,w,h,time,reduced){frameAt(time,reduced);afterRain?.paint(frame,w,h,reduced);for(const {model} of actors)keepStoryPalmsClose(model);settleCapesAgainstSofa();}
+ function rainRoomPaths(companion,guide){
+  const c=companion.standingY,g=guide.standingY;
+  const lookAtWindow=Math.atan2(windowGroup.position.x+.46,windowGroup.position.z-3.28);
+  const lookAtGuide=Math.atan2(-2.79+.46,.96-3.28);
+  const {makeTrack}=homeRoomSeats;
+  return {
+   guide:makeTrack(guide,[
+    [0,-2.79,g,.96,Math.PI,0,0],
+    [.65,-2.79,g,.96,Math.PI,0,0],
+    [1.05,-2.83,g,.86,Math.PI,0,.26],
+    [1.44,-2.92,g,.47,Math.PI,0,.27],
+    [1.72,-2.95,g,.30,Math.PI,0,0],
+    [1.84,-2.95,g,.30,Math.PI,0,0],
+    [2.08,-2.86,g,.57,Math.PI,0,.30],
+    [2.28,-2.79,g,.82,Math.PI,0,0],
+    [2.62,-2.79,g,.89,.20,0,0],
+    [2.97,-2.83,g,1.06,.20,0,.62],
+    [3.47,-2.41,g,1.35,.36,0,.60],
+    [3.91,-2.06,g,1.84,.64,0,.28],
+   ],[-2.06,1.95],[-.34,.274],4.39,5.35,5.80,7.52,10.55),
+   companion:makeTrack(companion,[
+    [0,-.46,c,3.28,lookAtWindow,0,0],
+    [1.78,-.46,c,3.28,lookAtWindow,0,0],
+    [2.26,-.46,c,3.28,lookAtGuide,0,0],
+    [4.94,-.46,c,3.28,lookAtGuide,0,0],
+    [5.49,-.46,c,3.28,4.71,0,0],
+    [6.14,-1.75,c,3.12,4.71,0,.53],
+    [6.46,-1.86,c,2.65,3.68,0,.45],
+    [6.94,-2.06,c,2.01,3.39,0,.47],
+   ],[-2.06,1.95],[-.29,.36],7.52,8.48,8.92,9.40,10.29)
+  };
+ }
+ let roomSeating=null;
  function frameRainRoom(seconds,width,height,reduced){
   frameAt(seconds*1000,reduced);
-  const handoff=afterRainEase(5.6,7.5,seconds);
-  const windowGlance=(1-afterRainEase(1.4,2.55,seconds));
-  const reply=afterRainEase(2.85,3.28,seconds)*(1-afterRainEase(4.2,5.3,seconds));
-  if(!reduced){
-   const [companion,guide]=actors;
-   if(companion){
-    companion.model.rotation.y-=.45*windowGlance;
-    companion.model.rotation.x=-.075*windowGlance;
+  const handoff=afterRainEase(rainRoomTiming.handoff,rainRoomTiming.end,seconds);
+  const [companion,guide]=actors;
+  if(companion&&guide&&!reduced){
+   roomSeating??=rainRoomPaths(companion,guide);
+   homeRoomSeats.moveActor(guide,roomSeating.guide,seconds,false);
+   homeRoomSeats.moveActor(companion,roomSeating.companion,seconds,false);
+   const placing=afterRainEase(.76,rainRoomTiming.contact,seconds);
+   const reach=placing*(1-afterRainEase(rainRoomTiming.contact,2.08,seconds));
+   windowSeatCushion.position.copy(cushionRest);
+   windowSeatCushion.position.x+=.14*(1-placing);
+   windowSeatCushion.position.y+=.14*(1-placing);
+   windowSeatCushion.position.z+=.54*(1-placing);
+   windowSeatCushion.rotation.x=.08*(1-placing);
+   guide.model.rotation.x-=.031*reach;
+   const holding=(1-afterRainEase(rainRoomTiming.contact,2.08,seconds));
+   if(holding>0&&guide.hands.length){
+    const palmTarget=new THREE.Vector3(),gripDelta=new THREE.Vector3(),palm=new THREE.Vector3();
+    windowSeatCushion.updateWorldMatrix(true,false);
+    for(const [index,hand] of guide.hands.entries()){
+     windowSeatCushion.localToWorld(palmTarget.set(index===0?.47:-.47,.21,.30));
+     hand.part.position.lerp(hand.part.parent.worldToLocal(palm.copy(palmTarget)),holding);
+     keepStoryPalmClose(guide.model,hand.part);
+     gripDelta.add(hand.part.getWorldPosition(palm).sub(palmTarget));
+    }
+    windowSeatCushion.position.addScaledVector(gripDelta,(1-placing)/guide.hands.length);
    }
-   if(guide)guide.model.rotation.x=-.052*reply;
+   const lean=afterRainEase(10.56,11.28,seconds)*(1-afterRainEase(12.4,13.85,seconds));
+   companion.model.rotation.z-=.048*lean;
+   companion.model.rotation.y+=.24*lean;
+   guide.model.rotation.y-=.26*lean;
   }
   const aspect=width/height;
   const roomDistance=Math.max(8.5,8.15/(2*Math.tan(THREE.MathUtils.degToRad(19))*aspect));
-  const lens=new THREE.Vector3(-1.05,2.72,roomDistance);
-  const aim=new THREE.Vector3(-.75,1.63,-.65);
+  const follow=afterRainEase(3.2,9.2,seconds);
+  const lens=new THREE.Vector3(-1.85+2.55*follow,3.15-.26*follow,roomDistance);
+  const aim=new THREE.Vector3(-1.15+1.46*follow,1.38+.13*follow,.30-.80*follow);
+  // The two inserts are cuts in the camera only; both characters keep running
+  // through the same poses underneath, including the retreat from the bench.
+  if(!reduced&&seconds>=.87&&seconds<1.94){
+   lens.set(-3.85,2.85,-1.85);
+   aim.set(-2.80,1.02,-.31);
+  }else if(!reduced&&seconds>=1.94&&seconds<2.67){
+   lens.set(-3.34,2.34,1.23);
+   aim.set(-.62,1.02,2.95);
+  }
   camera.position.copy(lens.lerp(homeView(width,height),handoff));
   camera.lookAt(aim.lerp(target,handoff));
   camera.aspect=aspect;camera.fov=afterRainMix(38,36,handoff);camera.updateProjectionMatrix();
+  settleCapesAgainstSofa();
   cullOutside();
  }
  // Every cutscene that uses the live room gives controls back through this
  // entrance. The seat transforms come from the same models as ordinary Home.
  function restoreHomeAfterScene(clearScene){
   clearScene?.();
+  windowSeatCushion.position.copy(cushionRest);windowSeatCushion.rotation.x=0;roomSeating=null;
   for(const row of actors){
    const {model,homePosition,baseScale,facing,footMotion}=row;
    model.position.copy(homePosition);
@@ -62920,6 +63329,7 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
   reactionActor=null;reactionEffect.visible=false;
   interiorSequence=null;focusName='';yaw=.16;cameraTransition=false;
   fit(viewWidth,viewHeight);
+  settleCapesAgainstSofa();
  }
  function finishAfterRain(){restoreHomeAfterScene(afterRain?.reset);afterRain=null;}
  function dispose(){if(disposed)return;disposed=true;capsuleRooms.dispose();const geos=new Set([sparkGeometry,heartGeometry]),mats=new Set([...materials.values(),...portalMaterials.keys(),sparkMaterial,heartMaterial]);scene.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m);});for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of textures)t.dispose();key.shadow.dispose();outsideSun.shadow.dispose();scene.clear();actors.length=0;}
@@ -62962,7 +63372,7 @@ function homeDialoguePhrases(value){
  return phrases;
 }
 
-function installHomeRoom3D({documentTarget=document,windowTarget=window,loadResources,buildCharacter,makeScene=createHomeRoomScene,onNavigate=null,onAfterRainStart,onAfterRainUnavailable,openingRoomPending=()=>false,onOpeningRoomFinished}={}){
+function installHomeRoom3D({documentTarget=document,windowTarget=window,loadResources,buildCharacter,makeScene=createHomeRoomScene,onNavigate=null,onAfterRainStart,onAfterRainUnavailable,onAfterRainFinished,openingRoomPending=()=>false,onOpeningRoomFinished}={}){
  const doc=documentTarget,win=windowTarget;let renderer=null,world=null,host=null,resize=null,intersection=null,inView=true,frame=0,last=0,generation=0,loading=false,closed=false,observer=null,pointer=null,viewWidth=0,viewHeight=0;
  const reduce=win.matchMedia('(prefers-reduced-motion: reduce)');
  let softwareOnly=false;
@@ -63057,16 +63467,18 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
      world.finishAfterRain();renderer.domElement.style.animation='none';
      host.prepend(renderer.domElement);play.overlay.close();epilogue=null;clearArrival();
      fit();world.render(renderer);positionLabels();doc.body.dataset.homeAfterRain='complete';
+     if(play.archiveView)onAfterRainFinished?.(play.archiveView);
     }
    }else if(roomOpening){
     const play=roomOpening;
     play.time+=delta;
-    const rect=play.overlay.fit(host,{handoff:afterRainEase(5.6,7.5,play.time),fade:0});
+    const rect=play.overlay.fit(host,{handoff:afterRainEase(rainRoomTiming.handoff,rainRoomTiming.end,play.time),fade:0});
     const width=Math.round(rect.w),height=Math.round(rect.h);
     drawSize(width,height);
     world.frameRainRoom(play.time,width,height,reduce.matches);world.render(renderer);
     updateRainRoomCaption(play.overlay.caption,play.time);
-    if(play.time>=7.5){
+    if(!play.contactSound&&play.time>=rainRoomTiming.contact){play.contactSound=true;playRainRoomContact();}
+    if(play.time>=rainRoomTiming.end){
      openingRoomPlayed=true;roomOpening=null;
      world.restoreHomeAfterScene();renderer.domElement.style.animation='none';
      host.prepend(renderer.domElement);play.overlay.close();fit();world.render(renderer);positionLabels();
@@ -63093,7 +63505,9 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
   const canvas=renderer.domElement;
   try{
    world.beginAfterRain();
-   epilogue={overlay:openHomeAfterRainOverlay(doc,win,canvas),time:0,revealed:false,bgmStarted:false};
+   const arrival=new URLSearchParams(win.location?.search||'');
+   const archiveView=arrival.get('arrival')==='rain-story-ending'&&!arrival.has('preview')?{...data(host),seenAt:Date.now()}:null;
+   epilogue={overlay:openHomeAfterRainOverlay(doc,win,canvas),time:0,revealed:false,bgmStarted:false,archiveView};
   }catch{
    world.finishAfterRain();clearArrival();onAfterRainUnavailable?.();host.prepend(canvas);fit();
   }
@@ -63130,6 +63544,41 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
 
 const roomResources=()=>Promise.all([import('./assets/three.module.min.js'),import('./assets/imasora-character-360.js?v=121hd')]);
 window.ImasoraRainRoom={
+ async replayAfterRain(source,view){
+  const player=openSceneArchivePlayer('雨上がりのホーム',source);
+  let room,music,started=false,previousMode;
+  try{
+   const [THREE,Characters]=await roomResources();
+   if(!player.dialog.open)return;
+   room=createHomeRoomScene(THREE,Characters,buildAnyMonsterCharacter360,{clock:()=>view.seenAt});
+   room.update(view);room.beginAfterRain();
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const mode=view.bgm;
+   startSceneArchiveCanvas(player,THREE,'セハルネと当時の相棒が窓辺からソファへ戻る',{
+    createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false,stencil:true}),
+    render(renderer,film,time){
+     const {width,height}=film.getBoundingClientRect();
+     if(width<=0||height<=0)return;
+     const frame=homeAfterRainFrame(time,reduced);
+     if(!started)setHomeRoomLighting(renderer,THREE);
+     renderer.toneMappingExposure=1+.12*frame.handoff;
+     room.frameAfterRain(frame,width,height,time*1000,reduced);room.render(renderer);
+     if(!started){
+      started=true;
+      if(sound.enabled&&['normal','outsideHome'].includes(mode)&&bgmAudioFiles[mode]){
+       previousMode=(sound.audio||sound.bgmTimer)?sound.mode:null;
+       if(previousMode)stopBgm();
+       music=new Audio(bgmAudioFiles[mode]);music.loop=true;music.volume=.42*bgmVolumeScale(mode);
+       void music.play().catch(()=>{});
+      }
+     }
+     if(frame.done){player.close();return false;}
+    },
+    visibility:hidden=>{if(music){if(hidden)music.pause();else void music.play().catch(()=>{});}},
+    dispose:()=>{room.dispose();if(music){music.pause();music.removeAttribute('src');music.load();}if(previousMode&&canPlayAmbientBgm())startBgm(previousMode);}
+   });
+  }catch(error){room?.dispose();player.status.hidden=false;player.status.textContent='雨上がりのホームを再生できませんでした。';console.warn('雨上がりのホーム',error);}
+ },
  async replay(source,view){
   const player=openSceneArchivePlayer('部屋の窓',source);
   let room;
@@ -63140,16 +63589,18 @@ window.ImasoraRainRoom={
    room.update(view);
    const caption=createRainRoomCaption(document);
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   startSceneArchiveCanvas(player,THREE,'相棒とセハルネが窓の外を眺める場面',{
-    createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false}),
+   let contactSound=false;
+   startSceneArchiveCanvas(player,THREE,'窓を眺める相棒と部屋に戻ったセハルネ',{
+    createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false,stencil:true}),
     render(renderer,film,time){
      if(caption.parentNode!==film){setHomeRoomLighting(renderer,THREE);film.append(caption);}
      const {width,height}=film.getBoundingClientRect();
      if(width<=0||height<=0)return;
-     room.frameRainRoom(Math.min(time,7.5),width,height,reduced);
+     room.frameRainRoom(Math.min(time,rainRoomTiming.end),width,height,reduced);
      room.render(renderer);
      updateRainRoomCaption(caption,time);
-     if(time>=7.5){player.close();return false;}
+     if(!contactSound&&time>=rainRoomTiming.contact){contactSound=true;playRainRoomContact();}
+     if(time>=rainRoomTiming.end){player.close();return false;}
     },
     dispose:()=>room.dispose()
    });
@@ -63590,6 +64041,10 @@ window.ImasoraEvolutionScene=evolutionPresentationModule.installSkyEvolutionPres
 for(const event of(window.imasoraEvolutionPending||[]).splice(0))window.ImasoraEvolutionScene.enqueue(event.before,event.next,event.options);
 const homeRoom3D=installHomeRoom3D({loadResources:roomResources,buildCharacter:buildAnyMonsterCharacter360,
   onAfterRainStart:startHomeAfterRainBgm,onAfterRainUnavailable:resumeBgmWithoutAfterRainScene,
+  onAfterRainFinished:async view=>{
+    try{if((await worldArchiveScenes()).rain)await rememberScene('ending','rain-home','雨上がりのホーム','エンドロールのあと、あの日の相棒と',{...view,bgm:homeBgmMode()});}
+    catch(error){console.warn('雨上がりの思い出を保存できませんでした。',error);}
+  },
   openingRoomPending:()=>state.rainStoryRoomV1==='pending',
   onOpeningRoomFinished:view=>{
     void rememberScene('opening','rain-room','部屋の窓','雨を待つ街',view);

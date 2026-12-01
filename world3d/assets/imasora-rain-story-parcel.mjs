@@ -1,6 +1,16 @@
 import * as THREE from './three.module.min.js';
 import {buildMatureStarCharacter360,disposeMatureCharacterModel,WHITE_MICHI_ROAD_SABER_REN_ID} from './imasora-character-360.js?v=120ob';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs';
+import {createStoryFootPlacement,storyWalk} from './imasora-character-360.js?v=121mt-story-steps';
+
+const placeFeet=createStoryFootPlacement(THREE);
+export function stepParcelCast(actor,walk,bob=0){
+  for(const foot of actor.feet){
+    foot.mesh.position.copy(foot.position);
+    foot.mesh.rotation.x=foot.rotation;
+  }
+  placeFeet(actor.model,actor.feet,walk,actor.height,bob);
+}
 
 export const PARCEL_SCENE_SECONDS = 20;
 const BALTIA = 'star-hero-young-seed-walk-walk-cool-a-comet';
@@ -70,9 +80,9 @@ function castActor(scene,id,height) {
     if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}
   });
   return {
-    root,model,ground:model.position.y,
+    root,model,height,ground:model.position.y,
     hands,
-    feet:model.userData.feet.map(mesh=>({mesh,height:mesh.position.y,rotation:mesh.rotation.x})),
+    feet:model.userData.feet.map(mesh=>({mesh,part:mesh,height:mesh.position.y,rotation:mesh.rotation.x,position:mesh.position.clone(),x:mesh.rotation.x})),
     eyes:model.userData.faceFeatures.slice(0,2).map(mesh=>({mesh,rest:mesh.scale.clone(),position:mesh.position.clone()})),
   };
 }
@@ -279,14 +289,6 @@ export function createRainStoryParcel() {
     const from=Math.floor(cursor);
     mesh.position.copy(rim[from]).lerp(rim[Math.min(from+1,rim.length-1)],cursor-from);
   }
-  function takeSteps(actor,progress) {
-    const lift=Math.sin(progress*Math.PI*4) * Math.sin(progress*Math.PI);
-    actor.feet.forEach(({mesh,height,rotation},index)=>{
-      const step=lift*(index===0?-1:1);
-      mesh.position.y=height+Math.max(0,step)*2.4;
-      mesh.rotation.x=rotation+step*.16;
-    });
-  }
   function eyesAt(actor) {
     face.set(0,0,0);
     for(const {mesh} of actor.eyes)face.add(mesh.getWorldPosition(eyeWorld));
@@ -320,8 +322,8 @@ export function createRainStoryParcel() {
       -.012-fold*.058*(1-lower)+speak*.025,
       breath(t+.6)+speak*.019-.034*ease(8.9,10.84,t),
       (1-down*.12)*blink(4.41,4.62)*blink(11.1,11.25)*blink(15.34,15.52),down,-lookUp*.93-fold*.43*(1-lower));
-    takeSteps(hero,offering);
-    takeSteps(baltia,shoulder);
+    stepParcelCast(hero,reducedMotion?null:storyWalk(offerStep,.12,.08)??storyWalk(ease(2.22,3.23,t),-.12,-.08));
+    stepParcelCast(baltia,reducedMotion?null:storyWalk(ease(12.12,14.06,t),.33,.23)??storyWalk(ease(14.70,16.32,t),-.33,-.23));
     keepFeetAbove(hero,-.003);
     keepFeetAbove(baltia,-.003);
     voiceMouth.scale.y=.14+speak*(.72+.54*Math.sin((t-16.62)*12)**2);

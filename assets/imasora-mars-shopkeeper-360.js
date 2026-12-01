@@ -39,11 +39,12 @@ function roundedTube(points, radii, material, name, parent) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => V(...p)));
   const count = 64, sides = 14;
   const frames = curve.computeFrenetFrames(count, false);
+  const centers = curve.getSpacedPoints(count);
   const geometry = surfaceGeometry(count, sides, (u, v) => {
     const i = Math.round(u * count), a = v * TAU;
     const rIndex = u * (radii.length - 1), lo = Math.floor(rIndex);
     const radius = THREE.MathUtils.lerp(radii[lo], radii[Math.min(lo + 1, radii.length - 1)], rIndex - lo);
-    return curve.getPointAt(u)
+    return centers[i].clone()
       .addScaledVector(frames.normals[i], Math.cos(a) * radius)
       .addScaledVector(frames.binormals[i], Math.sin(a) * radius);
   });
@@ -91,17 +92,39 @@ function clothPanel(parent, name, shape, material, depth) {
   return mesh;
 }
 
+// Area-weighted vertex normals, written directly into the indexed tube's buffer.
+function updateTubeNormals(p, indices, n) {
+  n.fill(0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
+    const abx = p[b] - p[a], aby = p[b + 1] - p[a + 1], abz = p[b + 2] - p[a + 2];
+    const acx = p[c] - p[a], acy = p[c + 1] - p[a + 1], acz = p[c + 2] - p[a + 2];
+    const x = aby * acz - abz * acy, y = abz * acx - abx * acz, z = abx * acy - aby * acx;
+    n[a] += x; n[a + 1] += y; n[a + 2] += z;
+    n[b] += x; n[b + 1] += y; n[b + 2] += z;
+    n[c] += x; n[c + 1] += y; n[c + 2] += z;
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const x = n[i], y = n[i + 1], z = n[i + 2];
+    const length = Math.sqrt(x*x + y*y + z*z) || 1;
+    n[i] = x / length; n[i + 1] = y / length; n[i + 2] = z / length;
+  }
+}
+
 function makeGroundedFootIdleMotion(foot, phase, side, front) {
   const geometry = foot.geometry;
   const positions = geometry.attributes.position;
   const rest = positions.array.slice();
-  const along = new Float32Array(positions.count);
+  const restNormals = geometry.attributes.normal.array.slice();
+  // Vertices on the same ring share the three wave phases.
+  const rings = new Map();
   const shaft = new Float32Array(positions.count);
   const curl = new Float32Array(positions.count);
   for (let i = 0; i < positions.count; i++) {
     const u = geometry.attributes.uv.getY(i);
     const y = rest[i * 3 + 1];
-    along[i] = u;
+    if (!rings.has(u)) rings.set(u, []);
+    rings.get(u).push(i);
     // The attachment and the low ground-contact band stay planted. Only the
     // free shaft and raised curled tip flex; the whole NPC never slides/bobs.
     const free = THREE.MathUtils.smoothstep(u, .12, .32)
@@ -113,22 +136,31 @@ function makeGroundedFootIdleMotion(foot, phase, side, front) {
   return (time, enabled) => {
     if (!enabled && !animated) return;
     if (enabled && animated && time === lastTime) return;
-    if (!enabled) positions.array.set(rest);
-    else {
+    const vertices = positions.array;
+    const normals = geometry.attributes.normal;
+    if (!enabled) {
+      vertices.set(rest);
+      normals.array.set(restNormals);
+    } else {
       const cycle = time * 1.75 + phase;
-      for (let i = 0; i < positions.count; i++) {
-        const u = along[i], bend = shaft[i], tip = curl[i], offset = i * 3;
-        positions.setXYZ(i,
-          rest[offset] + side * (1.1 * bend + 2.6 * tip) * Math.sin(cycle - u * 2),
-          rest[offset + 1] + (.3 * bend + .85 * tip) * (.5 + .5 * Math.sin(cycle + u * 1.7)),
-          rest[offset + 2] + front * (.7 * bend + 1.25 * tip) * Math.cos(cycle - u * 2.4),
-        );
+      for (const [u, indices] of rings) {
+        const sway = side * Math.sin(cycle - u * 2);
+        const lift = .5 + .5 * Math.sin(cycle + u * 1.7);
+        const twist = front * Math.cos(cycle - u * 2.4);
+        for (const i of indices) {
+          const bend = shaft[i], tip = curl[i], k = i * 3;
+          vertices[k] = rest[k] + (1.1 * bend + 2.6 * tip) * sway;
+          vertices[k + 1] = rest[k + 1] + (.3 * bend + .85 * tip) * lift;
+          vertices[k + 2] = rest[k + 2] + (.7 * bend + 1.25 * tip) * twist;
+        }
       }
+      updateTubeNormals(vertices, geometry.index.array, normals.array);
     }
     positions.needsUpdate = true;
-    geometry.computeVertexNormals();
+    normals.needsUpdate = true;
     geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    geometry.boundingSphere ??= new THREE.Sphere();
+    geometry.boundingBox.getBoundingSphere(geometry.boundingSphere);
     animated = enabled;
     lastTime = time;
   };
@@ -194,13 +226,27 @@ export function buildMarsShopkeeper360(_id = MARS_SHOPKEEPER_ID, options = {}) {
   sculpt.add(rim);
 
   // Face attachments are sampled from this actual bell, not positioned in empty space.
-  sculpt.updateMatrixWorld(true);
-  const faceRay = new THREE.Raycaster();
+  const surfaceRay = new THREE.Ray(V(0,0,100), V(0,0,-1));
+  const a = V(), b = V(), c = V(), hit = V();
+  const vertices = bellVertices.array, triangles = bell.geometry.index.array;
   function faceSurface(x, y) {
-    faceRay.set(V(x, y, 100), V(0, 0, -1));
-    const hit = faceRay.intersectObject(bell, false)[0];
-    if (!hit) throw new Error(`Shopkeeper face is outside bell at ${x},${y}`);
-    return { point: hit.point, normal: hit.face.normal.clone().normalize() };
+    surfaceRay.origin.set(x, y, 100);
+    let closestZ = -Infinity;
+    const normal = V();
+    // This ray is perpendicular to the sculpt's XY plane. Reject triangles
+    // whose projection cannot contain it, then intersect the actual bell.
+    for (let i = 0; i < triangles.length; i += 3) {
+      const ia = 3*triangles[i], ib = 3*triangles[i+1], ic = 3*triangles[i+2];
+      if (x < Math.min(vertices[ia],vertices[ib],vertices[ic]) || x > Math.max(vertices[ia],vertices[ib],vertices[ic]) ||
+          y < Math.min(vertices[ia+1],vertices[ib+1],vertices[ic+1]) || y > Math.max(vertices[ia+1],vertices[ib+1],vertices[ic+1])) continue;
+      a.fromArray(vertices,ia); b.fromArray(vertices,ib); c.fromArray(vertices,ic);
+      if (surfaceRay.intersectTriangle(a,b,c,false,hit) && hit.z > closestZ) {
+        closestZ = hit.z;
+        THREE.Triangle.getNormal(a,b,c,normal);
+      }
+    }
+    if (!Number.isFinite(closestZ)) throw new Error(`Shopkeeper face is outside bell at ${x},${y}`);
+    return {point: V(x,y,closestZ), normal};
   }
   const eyes = [];
   for (const side of [-1, 1]) {

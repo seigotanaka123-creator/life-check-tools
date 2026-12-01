@@ -1,8 +1,8 @@
 import {SNORKEL_NET,snorkelCatchNotice,snorkelNetAim,snorkelHandMotion} from './imasora-coast-snorkel-net.mjs?v=120ob';
 import * as T from './three.module.min.js';
 import {createHeldDashButton} from './imasora-hold-dash.mjs?v=120od';
-import {SNORKEL,REEF_FISH,snorkelInside,snorkelEntryNear,createSnorkelSimulation} from './imasora-coast-snorkeling.mjs?v=120ob';
-import {createSnorkelView} from './imasora-coast-snorkel-view.mjs?v=121gf';
+import {SNORKEL,REEF_FISH,snorkelInside,snorkelEntryNear,createSnorkelSimulation} from './imasora-coast-snorkeling.mjs?v=121my-tide';
+import {createSnorkelView} from './imasora-coast-snorkel-view.mjs?v=121my-tide';
 import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
 import {coastCanWade} from './imasora-coast-layout.mjs?v=120mx';
 import {createCoastGroundCamera} from './imasora-coast-camera-ground.mjs?v=120mx';
@@ -22,7 +22,7 @@ export function createSnorkelController({host,state,saved,context,input,getScene
  function releaseDepth(){keys.clear();diveHold.cancel();riseHold.cancel();kickHold.cancel();}
  function restoreBody(){if(!swimCharacter)return;swimCharacter.userData.collisionFootprint=swimBody;delete swimCharacter.userData.snorkelNeutralBody;swimCharacter.rotation.set(0,state.heading,0);swimCharacter=null;swimBody=null;swimShape=null;}
  function leave(){eyeLens.restore();s.active=s.diving=false;s.edit++;sim.stop();releaseDepth();restoreBody();clearInput();cameraReady=false;save();}
- start.onclick=()=>{const c=context();if(!eligible(c))return;if(s.active){if(!pose.swimming&&coastCanWade(state.position.x,state.position.z))leave();return;}if(!c.grounded||!snorkelEntryNear(state.position))return;s.active=true;s.diving=false;s.position={x:state.position.x,y:state.groundY,z:state.position.z};s.edit++;clearInput();sim.stop();dirty=true;say('海へ泳いで、魚に近づこう。');save();};
+ start.onclick=()=>{const c=context();if(!eligible(c))return;if(s.active){if(!pose.swimming&&coastCanWade(state.position.x,state.position.z))leave();return;}if(!c.grounded||!snorkelEntryNear(state.position))return;s.active=true;s.diving=false;s.position={x:state.position.x,y:state.groundY,z:state.position.z};s.edit++;clearInput();sim.stop();dirty=true;say('海へ泳いでみよう。水色の浮きは潮が緩い浮上地点の目印だよ。');save();};
  const keyboard=globalThis.IMASORA_KEYS;
  function showSwimShortcuts(){
   const bindings=keyboard?.bindings;
@@ -64,7 +64,7 @@ export function createSnorkelController({host,state,saved,context,input,getScene
   if(s.active&&!pose.swimming)animateWalk(paused?0:Math.min(.05,Math.max(0,dt)),!paused&&state.moving,Math.max(.15,(pose.speed??0)/46));
   characterPose();
   const near=c.map==='coast'&&Math.hypot(state.position.x-SNORKEL.x,state.position.z-SNORKEL.z)<1500;
-  const tool=view.update({visible:near,fish:s.active?sim.visibleFish():[],active:s.active,character:getCharacter(),time:s.clock,waveTime:c.waveTime,swing:sim.swing,aim:strokeAim,swimming:pose.swimming,firstPerson:state.cameraMode==='first'});
+  const tool=view.update({visible:near,fish:s.active?sim.visibleFish():[],active:s.active,character:getCharacter(),time:s.clock,waveTime:c.waveTime,swing:sim.swing,aim:strokeAim,swimming:pose.swimming,current:pose.current,firstPerson:state.cameraMode==='first'});
   lastTool=tool;const hit=!paused&&s.active?sim.sweepNet(tool):null;if(hit){say(snorkelCatchNotice(hit));if(hit.first||hit.record)celebrateGameEvent(host,hit.name+(hit.first?' 発見！':' '+hit.size+'cm 新記録！'),'coast');save();}
   view.highlight(null,getCharacter());
   const shown=s.active&&c.map==='coast';if(modeShown!==shown){document.body.classList.toggle('coast-snorkel-mode',shown);modeShown=shown;}
@@ -72,7 +72,8 @@ export function createSnorkelController({host,state,saved,context,input,getScene
   // may change whether diving is possible, but must not remove its button.
   if(equippedShown!==s.active){buttons.classList.toggle('is-equipped',s.active);equippedShown=s.active;}
   put(buttons,'hidden',paused||!s.active&&(!c.grounded||!snorkelEntryNear(state.position)));put(start,'hidden',s.active&&(pose.swimming||!coastCanWade(state.position.x,state.position.z)));put(start,'textContent',s.active?'道具をはずす':'シュノーケリング');for(const el of[dive,rise,net,kick])put(el,'hidden',!s.active);diveHold.sync();riseHold.sync();kickHold.sync();put(net,'disabled',sim.swing>0);put(dive,'textContent','▼ 潜る');put(rise,'textContent','▲ 浮上');put(net,'textContent',sim.swing>0?'すくっている…':'網ですくう');
-  const total=s.catches.reduce((n,r)=>n+r.count,0),kinds=s.catches.filter(r=>r.count).length,content='🐟 '+total+' 匹 · '+kinds+'/4種'+(s.active&&pose.swimming?'\n深さ '+((pose.depth??0)/20).toFixed(1)+'m　息 '+Math.ceil(s.air)+'秒':'')+(s.active?'':'\n'+s.catches.filter(r=>r.count).map(r=>REEF_FISH.find(f=>f.id===r.id).name+' '+r.count+'匹 · 最大'+r.best+'cm').join('\n'));if(info.textContent!==content)info.textContent=content;put(info,'hidden',paused||!(s.active||near&&total>0&&snorkelEntryNear(state.position)));put(note,'hidden',paused||time>noticeUntil);
+  const tide=pose.current>2?'潮は沖へ':pose.current< -2?'潮は岸へ':'穏やかな潮';
+  const total=s.catches.reduce((n,r)=>n+r.count,0),kinds=s.catches.filter(r=>r.count).length,content='🐟 '+total+' 匹 · '+kinds+'/4種'+(s.active&&pose.swimming?'\n深さ '+((pose.depth??0)/20).toFixed(1)+'m　息 '+Math.ceil(s.air)+'秒\n'+tide:'')+(s.active?'':'\n'+s.catches.filter(r=>r.count).map(r=>REEF_FISH.find(f=>f.id===r.id).name+' '+r.count+'匹 · 最大'+r.best+'cm').join('\n'));if(info.textContent!==content)info.textContent=content;put(info,'hidden',paused||!(s.active||near&&total>0&&snorkelEntryNear(state.position)));put(note,'hidden',paused||time>noticeUntil);
  }
  function characterPose(){if(disposed||!s.active)return false;const ch=getCharacter();if(!ch)return false;const offset=ch.userData.grounding?.verticalOffset??0;
   function poseHand(h,n,kick=0){const m=snorkelHandMotion(n,{swimming:!!pose.swimming,kick,remaining:sim.swing});h.part.position.copy(h.basePosition);h.part.rotation.copy(h.baseRotation);h.part.position.x+=m.x/ch.scale.x;h.part.position.y+=m.y/ch.scale.y;h.part.position.z+=m.z/ch.scale.z;h.part.rotation.x+=m.rx;}

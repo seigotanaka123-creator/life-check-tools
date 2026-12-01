@@ -63,16 +63,41 @@ export function createThreeJump(){
 }
 
 // All physical owners share one held gesture. A second finger is not a new jump.
-export function bindJumpButton({element,enabled,canHold=enabled,activate,release=()=>{},windowTarget=globalThis.window,documentTarget=globalThis.document}){
- element.setAttribute?.('aria-keyshortcuts','E B J Space');if(!element.title)element.title='Space／E／B／J：ジャンプ（長押しで高く、押し直して3段まで）';
- const keyboard=globalThis.IMASORA_KEYS,updateKeys=()=>{if(!keyboard)return;element.setAttribute?.('aria-keyshortcuts',keyboard.bindings.jump.filter(Boolean).map(keyboard.label).join(' '));element.title=keyboard.describe('jump')+'：ジャンプ（長押しで高く、押し直して3段まで）';};updateKeys();const removeKeyHint=keyboard?.onChange(updateKeys);
+export function bindJumpButton({element,enabled,canHold=enabled,activate,release=()=>{},fixedKey=()=>null,windowTarget=globalThis.window,documentTarget=globalThis.document}){
+ const keyboard=globalThis.IMASORA_KEYS;
+ const ordinaryTitle=element.title||'Space／E／B／J：ジャンプ（長押しで高く、押し直して3段まで）';
+ let displayedKey;
+ function updateKeys(){
+  const fixed=fixedKey(),label=fixed?(keyboard?.label(fixed)??fixed.replace(/^Key/,'')):null;
+  const shortcuts=label??keyboard?.bindings.jump.filter(Boolean).map(keyboard.label).join(' ')??'E B J Space';
+  element.setAttribute?.('aria-keyshortcuts',shortcuts);
+  element.title=label?label+'：ジャンプ（長押しで高く、押し直して3段まで）':
+    keyboard?keyboard.describe('jump')+'：ジャンプ（長押しで高く、押し直して3段まで）':ordinaryTitle;
+  if(fixed)element.setAttribute?.('data-game-action','fixed-jump');
+  else if(displayedKey)element.removeAttribute?.('data-game-action');
+  displayedKey=fixed;
+ }
+ updateKeys();
+ const removeKeyHint=keyboard?.onChange(updateKeys);
  const held=new Set(),listeners=[];let keyClickUntil=0,disposed=false;
  const listen=(target,type,fn,options)=>{target?.addEventListener(type,fn,options);listeners.push(()=>target?.removeEventListener(type,fn,options));};
  const allowed=()=>!documentTarget?.hidden&&enabled();
  const end=source=>{if(!held.delete(source))return;if(!held.size)release();};
  const cancel=()=>{if(held.size){held.clear();release();}};
  const press=(source,e)=>{if(held.has(source)||!allowed()&&!held.size)return false;e.preventDefault?.();e.stopPropagation?.();const first=!held.size;held.add(source);if(first&&activate()===false){held.delete(source);return false;}return true;};
- const key=e=>{if(e.type!=='keyup'&&(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true],[role=textbox]')))return false;if(!['KeyE','KeyB','KeyJ','Enter','Space'].includes(e.code))return false;if(e.type==='keyup'){end('key:'+e.code);return true;}if(e.repeat)return true;keyClickUntil=Date.now()+500;return press('key:'+e.code,e);};
+ function key(e){
+  if(!['KeyE','KeyB','KeyJ','Enter','Space'].includes(e.code))return false;
+  if(e.type==='keyup'){end('key:'+e.code);return true;}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target?.closest?.('input,textarea,select,[contenteditable=true],[role=textbox]'))return false;
+  const fixed=fixedKey();
+  if(fixed&&e.code!==fixed&&e.code!=='Enter'){
+   e.preventDefault?.();
+   return false;
+  }
+  if(e.repeat)return true;
+  keyClickUntil=Date.now()+500;
+  return press('key:'+e.code,e);
+ }
  listen(element,'touchstart',e=>{keyClickUntil=0;for(const t of Array.from(e.changedTouches??[]))press('touch:'+t.identifier,e);},{passive:false});
  for(const type of ['touchend','touchcancel'])listen(windowTarget,type,e=>{for(const t of Array.from(e.changedTouches??[]))end('touch:'+t.identifier);},true);
  listen(element,'pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;keyClickUntil=0;if(press('pointer:'+e.pointerId,e))element.setPointerCapture?.(e.pointerId);});
@@ -82,7 +107,7 @@ export function bindJumpButton({element,enabled,canHold=enabled,activate,release
  for(const type of ['blur','pagehide'])listen(windowTarget,type,cancel);
  listen(documentTarget,'visibilitychange',()=>{if(documentTarget.hidden)cancel();});
  for(const type of ['contextmenu','selectstart','dragstart'])listen(element,type,e=>e.preventDefault());
- return{key,cancel,press:source=>!disposed&&press("action:"+source,{}),release:source=>end("action:"+source),get held(){return held.size>0;},sync(){element.disabled=!allowed();if(documentTarget?.hidden||!canHold())cancel();},dispose(){cancel();disposed=true;removeKeyHint?.();listeners.forEach(fn=>fn());}};
+ return{key,cancel,press:source=>!disposed&&press("action:"+source,{}),release:source=>end("action:"+source),get held(){return held.size>0;},sync(){if(displayedKey!==fixedKey())updateKeys();element.disabled=!allowed();if(documentTarget?.hidden||!canHold())cancel();},dispose(){cancel();disposed=true;removeKeyHint?.();listeners.forEach(fn=>fn());}};
 }
 
 export function ascentTravelFactor(run,rise){

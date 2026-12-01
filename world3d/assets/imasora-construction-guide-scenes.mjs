@@ -3,7 +3,8 @@ import * as T from './three.module.min.js';
 import {blend} from './imasora-construction-guide-data.mjs?v=120gm';
 import {officialCharacter} from './imasora-construction-layout.js?v=120ob';
 import {createFleetModel} from './imasora-construction-fleet-model.mjs?v=121cc';
-import {RAIN_WORKS_JOBS,RAIN_WORKS_STAGES,RAIN_WORKS_CUT_CELLS,advanceRainWorksExcavation,rainWorksCutOrder,rainWorksWater,captureRainWorksPose,validRainWorksPose,constructionWorkshopJob,RAIN_WORKS_CONCRETE_BATCHES} from './imasora-construction-guide-data.mjs?v=121gv';
+import {RAIN_WORKS_JOBS,RAIN_WORKS_STAGES,RAIN_WORKS_CUT_CELLS,advanceRainWorksExcavation,rainWorksCutOrder,rainWorksWater,captureRainWorksPose,validRainWorksPose,constructionWorkshopJob,RAIN_WORKS_CONCRETE_BATCHES,RAIN_WORKS_KIT} from './imasora-construction-guide-data.mjs?v=121n3';
+import {createRainWorksPart,createRainWorksCratedPart,rainWorksPartMaterials} from './imasora-sky-station-interior.js?v=121n3';
 import {armPose, solveBucketPose} from './imasora-construction-excavator.js?v=120ov';
 import {bucketContactGeometry,prismTouchesBox} from './imasora-construction-excavator-contact.js?v=120fc';
 import {DIG_READY} from './imasora-construction-excavator-one-touch.js?v=120ov';
@@ -186,12 +187,37 @@ export async function createRainWorksYard(){
   }
  }
  bed(channel.slice(0,2),works);bed(channel.slice(3,5),works);
- const parts=kitPlaces.map((point,i)=>{
-  const root=new T.Group();works.add(root);
-  bed([[-16.5,.875,0],[16.5,-.875,0]],root);
-  for(const x of [-15,15])for(const z of [-9.4,9.4])slab(3.1,1,.8,x,3,z,'yellow',root);
-  return root;
+ const partMaterials=rainWorksPartMaterials();
+ const castings=RAIN_WORKS_KIT.parts.map((spec,i)=>{
+  const feedBatch=i*2;
+  const [x,y,z]=kitRack[i],inletX=supportX[feedBatch],nearZ=z+spec.width/2;
+  const feed=new T.Group();
+  set(feed,inletX,8.9,30);works.add(feed);
+  slab(24,.8,8,0,0,0,'rail',feed);
+  for(const side of [-1,1]){
+   slab(24,2.4,1,0,.85,side*4.25,'rail',feed);
+   slab(1,2.4,8,side*12,.85,0,'rail',feed);
+  }
+  slab(23,.24,7.5,0,.51,0,partMaterials[spec.id].color,feed);
+  slab(4,8.6,4,0,-4.45,0,'rail',feed);
+  const feedPath=[[inletX,8.7,25.6],[inletX,7.7,13],[x,5.4,nearZ+7],[x,3.9,nearZ-1.1]];
+  const pipes=feedPath.slice(1).map((point,k)=>bar(works,feedPath[k],point,1.8,0x4e6469));
+  const wetFeed=bar(works,[x,3.94,nearZ],[x,2.95,nearZ-4],.67,0xa6ada4);
+  const mould=new T.Group();set(mould,x,y,z);works.add(mould);
+  slab(spec.length+3,1,spec.width+3,0,-2.55,0,'form',mould);
+  const sides=[];
+  for(const side of [-1,1]){
+   sides.push(slab(spec.length+3,4.05,1.15,0,.24,side*(spec.width/2+1.35),'form',mould));
+   sides.push(slab(1.15,4.05,spec.width+1.5,side*(spec.length/2+1.03),.24,0,'form',mould));
+  }
+  const part=createRainWorksPart(spec,partMaterials);
+  part.position.fromArray(kitRack[i]);works.add(part);
+  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(spec.length,2,spec.width)),
+   new T.LineBasicMaterial({color:partMaterials[spec.id].color,transparent:true,opacity:.80}));
+  outline.position.set(x,y+2,z);works.add(outline);
+  return {part,feed,feedBatch,pipes,wetFeed,mould,sides,outline};
  });
+ const parts=castings.map(({part})=>part);
  const placement=kitPlaces.map(([x,y,z])=>frame(works,33,21,x,y,z));
  const taskMark=frame(works,39,43,0,1,0);
  const toolMark=new T.Mesh(new T.RingGeometry(3.7,4.7,20),new T.MeshBasicMaterial({color:0xf5dfaa,side:T.DoubleSide}));
@@ -214,11 +240,10 @@ export async function createRainWorksYard(){
  const mixerChute=bar(works,[-151,17,-145],[-63,15,-138],2,0x8fa2a3);
  const mixerLoad=Array.from({length:10},(_,i)=>slab(2.1,1.1,2.1,-151,16,-143,0xcdd1bf));
  const hopperConcrete=slab(15,.9,4,58,26,-117,'concrete');
- const crates=kitRack.map(([x,y,z])=>{
-  const bundle=new T.Group();set(bundle,x,y,z);works.add(bundle);
-  slab(37,12,26,0,6,0,'form',bundle);slab(37,1.1,26,0,12.6,0,'cream',bundle);
-  for(const side of [-11,11])slab(2,13,26,side,6.4,0,'rail',bundle);
-  return bundle;
+ const crates=kitRack.map(([x,,z],i)=>{
+  const crate=createRainWorksCratedPart(RAIN_WORKS_KIT.parts[i],partMaterials);
+  set(crate,x,0,z);works.add(crate);
+  return crate;
  });
  const hoseEnds=[[58,32,-52],[61,86,-23],[23,83,3],[0,36,30],[0,13,30]];
  const foldedHoseEnds=[[58,32,-52],[53,40,-115],[61,48,-77],[70,54,-109],[76,39,-111]];
@@ -280,12 +305,14 @@ export async function createRainWorksYard(){
   forms.forEach(({lining,saddle,edges},i)=>{
    const done=stageDone(step,4,'finish',i);
    const base=stageDone(step,4,'pour',i)?.8:0;
-   const fill=done?1:base+(stage===4?.8*fraction(job,'pour',i,p)+.2*fraction(job,'finish',i,p):0);
+   const fixedStand=i!==1;
+   const fill=fixedStand?Number(stageDone(step,2,'spread',i)):
+    done?1:base+(stage===4?.8*fraction(job,'pour',i,p)+.2*fraction(job,'finish',i,p):0);
    lining.visible=fill>.001;lining.scale.y=Math.max(.01,fill);
-   lining.material.color.setHex(stage>=5?colors.concrete:0xa6ada4);
+   lining.material.color.setHex(fixedStand?colors.rail:stage>=5?colors.concrete:0xa6ada4);
    lining.position.y=-lining.geometry.parameters.height*(1-fill/2);
-   saddle.visible=stage>=5&&done;
-   for(const edge of edges)edge.visible=stage>=3&&stage<5;
+   saddle.visible=fill>=1&&(fixedStand||stage>=5);
+   for(const edge of edges)edge.visible=!fixedStand&&stage>=3&&stage<5;
   });
   const foldingHose=id==='retract',showHose=concreteHose&&(['aim','pour','finish'].includes(id)||foldingHose&&p<1);
   const nozzle=machineState?.nozzle??supportX[batch]??0;
@@ -304,13 +331,27 @@ export async function createRainWorksYard(){
   concreteJet.visible=concreteHose&&['pour','finish'].includes(id)&&machineState?.gate>.08&&pumpNozzleAligned(machineState,batch);
   if(concreteJet.visible){
    const x=machineState?.nozzle??supportX[batch];
-   concreteJet.userData.ends([x,machineState?.nozzleY??13,30],[x,4+4*p,30]);
+   concreteJet.userData.ends([x,machineState?.nozzleY??13,30],[x,batch===1?4+4*p:9.45,30]);
   }
-  const readyCount=parts.reduce((n,part,i)=>{
+  const readyCount=castings.reduce((n,{part,feed,feedBatch,pipes,wetFeed,mould,sides,outline},i)=>{
    const mountedPart=stageDone(step,5,'lower',i)||(stage===5&&batch===i&&id==='lower'&&p===1);
    const activePart=stage===5&&batch===i&&mounted&&machineState?.holding;
+   const resting=!mountedPart&&!activePart;
+   const cast=stageDone(step,4,'finish',feedBatch)?1:
+    (stageDone(step,4,'pour',feedBatch)?.8:0)+
+    (stage===4?.8*fraction(job,'pour',feedBatch,p)+.2*fraction(job,'finish',feedBatch,p):0);
+   const fill=stage>=5?1:cast;
    if(!activePart)part.position.fromArray(mountedPart?kitPlaces[i]:kitRack[i]);
-   part.visible=stage>=5&&!handed;placement[i].visible=stage===5&&!mountedPart;
+   part.scale.y=Math.max(.01,fill);
+   if(resting)part.position.y-=2.13*(1-fill);
+   part.visible=fill>.001&&!handed;
+   feed.visible=stage===4&&batch===feedBatch&&['aim','pour','finish'].includes(id);
+   for(const pipe of pipes)pipe.visible=feed.visible;
+   wetFeed.visible=feed.visible&&concreteJet.visible;
+   mould.visible=(stage===4||stage===5&&resting)&&!handed;
+   for(const side of sides)side.visible=stage===4&&!['retract','stow'].includes(id);
+   outline.visible=feed.visible&&fill<=.001;
+   placement[i].visible=stage===5&&!mountedPart;
    crates[i].visible=handed;
    return n+Number(mountedPart);
   },0);
@@ -355,9 +396,11 @@ export async function createRainWorksYard(){
    toolMark.material.color.setHex(centered(projectedTool,marker,12)?0x99efaa:0xffecd1);
   }
   supply.visible=stage===6;feed.scale.y=stage===3&&mounted?1+4*p:1;
-  const center=stage===1?[115,24,56]:stage===2?[-97,19,-28]:stage===3?[-102,24,-80]:
-    stage===4?id==='receive'?[58,28,-113]:[18,30,-17]:stage===6?[-53,17,60]:stage===5?[0,26,-40]:[-50,24,-21];
-  if(marker&&machineState&&[1,2,6].includes(stage)){
+  const showWaterway=stage===6&&['pour','recover'].includes(id);
+   const castingPart=stage===4&&['aim','pour','finish'].includes(id)?castings.find(cast=>cast.feedBatch===batch):null;
+   const center=stage===1?[115,24,56]:stage===2?[-97,19,-28]:stage===3?[-102,24,-80]:
+    stage===4?id==='receive'?[58,28,-113]:['aim','pour','finish'].includes(id)?[supportX[batch]*1.3,23,3]:[0,24,-16]:stage===6?(showWaterway?[-48,18,43]:[-53,17,60]):stage===5?[0,26,-40]:[-50,24,-21];
+  if(marker&&machineState&&[1,2,6].includes(stage)&&!showWaterway){
    center[0]=mix(machineState.x,marker[0],.44);
    center[2]=mix(machineState.z,marker[2],.44);
   }
@@ -379,7 +422,10 @@ export async function createRainWorksYard(){
    const marginX=Math.max(.35,1-76/width);
    const marginY=Math.max(.16,(bottom-top-54)/height);
    camera.updateMatrixWorld();
-   for(const point of [workPoint,[machineState.x,0,machineState.z],[machineState.x,stage===0?105:55,machineState.z]]){
+   const points=[workPoint,[machineState.x,0,machineState.z],[machineState.x,stage===0?105:55,machineState.z]];
+    if(showWaterway)points.push(channel[0],[75,5,30]);
+    if(castingPart)points.push(castingPart.part.position.toArray());
+    for(const point of points){
     screenPoint.fromArray(point).project(camera);
     camera.zoom=Math.min(camera.zoom,marginX/Math.max(.001,Math.abs(screenPoint.x)),
      marginY/Math.max(.001,Math.abs(screenPoint.y)));
@@ -871,7 +917,7 @@ function rainWorksMaterialStatus(job,machine,water){
  if(water){
   const format=litres=>litres.toFixed(1)+' L';
   if(water.spill)return '漏れ '+format(water.spill);
-  return ['給水槽 '+format(water.source+water.returned),'車載 '+format(water.truck),'受け槽 '+format(water.catchTank)].join('　');
+  return ['接続部 2つ','給水槽 '+format(water.source+water.returned),'車載 '+format(water.truck),'受け槽 '+format(water.catchTank)].join('　');
  }
  if(stage===3){
   const delivered=batch+Number(id==='transfer'&&p===1),percent=Math.floor(p*100);
@@ -881,14 +927,14 @@ function rainWorksMaterialStatus(job,machine,water){
   const total=RAIN_WORKS_CONCRETE_BATCHES;
   if(id==='receive')return 'ミキサー車から届いた生コン '+total+'型枠分　受け取り '+Math.floor(p*100)+'％';
   if(id==='retract')return 'ホースの収納 '+Math.floor(p*100)+'％';
-  if(id==='stow')return 'ホース収納済み　支持脚の収納 '+Math.floor((1-machine.deployment)*100)+'％';
+  if(id==='stow')return '上流用・下流用の接続部が完成　支持脚の収納 '+Math.floor((1-machine.deployment)*100)+'％';
   const filled=batch+Number(id==='finish'&&p===1);
   const form= id==='pour'?Math.floor(p*80):id==='finish'?80+Math.floor(p*20):0;
-  return '型枠 '+filled+' / '+total+' 施工済み'+(id==='pour'||id==='finish'?'　この型枠 '+form+'％':'')+(id==='finish'?'　ならした範囲 '+machine.sweep.size+' / 3':'');
+  return '型枠 '+filled+' / '+total+' 施工済み'+(id==='pour'||id==='finish'?'　'+job.area+' '+form+'％':'')+(id==='finish'?'　ならした範囲 '+machine.sweep.size+' / 3':'');
  }
  if(stage===5){
   if(id==='stow')return '接続部 2 / 2 据え付け済み';
-  return machine.holding?'吊り上げ中　フックの高さ '+Math.round(machine.hookY):'接続部 '+(batch+Number(id==='lower'&&p===1))+' / 2 据え付け済み';
+  return machine.holding?job.area+'を吊り上げ中　フックの高さ '+Math.round(machine.hookY):'接続部 '+(batch+Number(id==='lower'&&p===1))+' / 2 据え付け済み';
  }
  return '';
 }

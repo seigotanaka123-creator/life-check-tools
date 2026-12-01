@@ -39,8 +39,23 @@ function install(root){
  const nonce=new URL(root.location.href).searchParams.get('nonce');if(!/^[A-Za-z0-9_-]{16,80}$/.test(nonce||'')||root.parent===root)return;
  const source=createSource(root.localStorage,root.ImasoraHomeStorageLock.create({indexedDB:root.indexedDB,nativeLocks:root.navigator.locks}));
  root.addEventListener('message',async event=>{
-  const m=event.data;if(event.source!==root.parent||!allowedOrigin(event.origin,root.location.origin)||m?.scope!==scope||m.nonce!==nonce||!Number.isSafeInteger(m.id)||!['preview','take'].includes(m.action))return;
-  try{const data=m.action==='preview'?source.preview(m.profileId):await source.take(m.profileId,m.openingReceipts,m.eventId);event.source.postMessage({scope,nonce,id:m.id,data},event.origin);}
+  const m=event.data;if(event.source!==root.parent||!allowedOrigin(event.origin,root.location.origin)||m?.scope!==scope||m.nonce!==nonce||!Number.isSafeInteger(m.id))return;
+  try{
+   let data;
+   if(m.action==='preview')data=source.preview(m.profileId);
+   else if(m.action==='take')data=await source.take(m.profileId,m.openingReceipts,m.eventId);
+   else if(m.action==='read-town-travel'){
+    // Only the existing local two-server preview needs a cross-origin read.
+    const here=new URL(root.location.href),parent=new URL(event.origin);
+    if(!local(here.hostname)||here.protocol!=='http:'||!['8765','8766'].includes(here.port)||parent.port!=='8877')return;
+    const {rainArcadeProgress}=await import('./imasora-world-startup.mjs?v=121nc-town-arrival');
+    const saved=access.readState(root.localStorage,key);
+    const town={townBuildings:saved?.townBuildings,rainStoryRoomV1:saved?.rainStoryRoomV1};
+    if(saved&&Object.hasOwn(saved,'inheritedCoastBridgeRoute'))town.inheritedCoastBridgeRoute=saved.inheritedCoastBridgeRoute;
+    data={town,progress:rainArcadeProgress(root.localStorage)};
+   }else return;
+   event.source.postMessage({scope,nonce,id:m.id,data},event.origin);
+  }
   catch(error){event.source.postMessage({scope,nonce,id:m.id,error:error.homeSaveBlocked?'街のセーブを読み込めません。記録はそのまま残しています。':error.message},event.origin);}
  });
  root.parent.postMessage({scope,nonce,ready:true},'*');

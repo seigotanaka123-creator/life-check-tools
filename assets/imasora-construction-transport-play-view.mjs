@@ -1299,6 +1299,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
   }
  }
  return {autosave,autoSaveReady,retrySave,get saveNeedsRetry(){return saveFailed;},get autosaving(){return play.savingAutomatically;},
+  missionDock:panel.querySelector('.transport-note'),
   get groundRevision(){return session.state.frame.soil;},
   openKeyboardMenu(){if(disposed||!play.active)return false;if(el('sheet').open){if(!el('resume').disabled)el('resume').click();}else menu();return true;},
   get renderQualityIdle(){
@@ -1310,7 +1311,22 @@ export function createWorldTransportPlayController({service,session,state,scene,
   const framing=view.cycle({externalOnly:true});
   if(framing){status('視点：'+framing);buttons();}
  },
- get resumePoint(){return play.active?{kind:'transport',revision:session.state.revision,view:0}:null;},resumeSaved(point){if(!point||point.kind!=='transport'||point.revision!==session.state.revision||play.active||play.busy)return false;const p=transportWorldPose(play.record);setHostPose(p);play.begin(p);initialLanding=false;owns(true);view.attachActor();view.setYaw(constructionCameraBaseYaw(session.state));play.resume();buttons();return true;},get jumpMotion(){return play.active&&session.state.mode==='foot'?{owner:'transport',stage:jump.count,velocity:jump.velocity,height:jump.height,airborne:jump.airborne,handsFree:!session.state.frame.soil.containers.shovel.amount}:null;},get active(){return !disposed&&play.active;},get aboard(){return !disposed&&play.active&&session.state.mode!=='foot';},get dirty(){return !disposed&&play.dirty;},begin:()=>el('begin').click(),save:()=>write('セーブできたよ！'),leave,look(dx,dy,sensitivity){if(!enabled())return;const yaw=view.look(dx,dy,sensitivity);if(session.state.mode==='foot')play.move('turnBucketWalker',yaw);},
+ get resumePoint(){return play.active?{kind:'transport',revision:session.state.revision,view:0}:null;},
+ resumeSaved(point){
+  if(!point||point.kind!=='transport'||point.revision!==session.state.revision||play.active||play.busy)return false;
+  const pose=transportWorldPose(play.record);
+  setHostPose(pose);
+  play.begin(pose);
+  initialLanding=false;
+  owns(true);
+  view.attachActor();
+  view.setYaw(constructionCameraBaseYaw(session.state));
+  play.resume();
+  status('');
+  buttons();
+  return true;
+ },
+ get jumpMotion(){return play.active&&session.state.mode==='foot'?{owner:'transport',stage:jump.count,velocity:jump.velocity,height:jump.height,airborne:jump.airborne,handsFree:!session.state.frame.soil.containers.shovel.amount}:null;},get active(){return !disposed&&play.active;},get aboard(){return !disposed&&play.active&&session.state.mode!=='foot';},get dirty(){return !disposed&&play.dirty;},begin:()=>el('begin').click(),save:()=>write('セーブできたよ！'),leave,look(dx,dy,sensitivity){if(!enabled())return;const yaw=view.look(dx,dy,sensitivity);if(session.state.mode==='foot')play.move('turnBucketWalker',yaw);},
  doorSpots(id){
   if(disposed||!root||blocked||state.map!=='construction')return [];
   const o=transportSiteOrigin(play.record);

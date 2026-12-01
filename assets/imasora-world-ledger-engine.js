@@ -41,6 +41,9 @@ import {interplanetaryRoute} from './imasora-ufo-interplanetary-route.js';
 import {constructionCourse,constructionMission,CONSTRUCTION_MISSIONS,advanceConstructionCourse,courseChapterStep,timedMissionComplete,validRainWorksPose,validRainWorksResult,constructionWorkshopJob,validPumpCheckpoints} from './imasora-construction-guide-data.mjs?v=121gv';
 import {completeSummitMission,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,RAIN_WORKS_WATER_TESTS,RAIN_WORKS_CUT_CELLS,advanceRainWorksExcavation,completeRainConstructionTrial,rainWorksCutOrder,rainWorksWater,rainWorksDumpCompleted,RAIN_WORKS_HAUL_STEP,RAIN_WORKS_FOUNDATION_STEP,RAIN_WORKS_MIXER_STEP} from './imasora-construction-guide-data.mjs?v=121ew';
 
+import {AMANE_EXCAVATION_STAGES,AMANE_EXCAVATION_STEPS,AMANE_EXCAVATION_AREA_LIST,AMANE_EXCAVATION_TOOL_SHED,AMANE_TOOL_REPAIR_STAGES,
+  amaneExcavationState,atAmaneExcavation,atAmaneToolShedSideDoor} from './imasora-world-startup.mjs?v=121mr';
+
 // Story scenes record these checkpoints after their actions complete.
 const RAIN_STORY_V1 = Object.freeze([
   'first-visit-return',
@@ -144,6 +147,13 @@ function validateWorld(world){
     const stage=RAIN_SKY_STAGES.indexOf(world.rainSkyV1);
     ok(stage>=0&&(stage<2||world.rainStoryV1?.includes('first-visit-return')),'雲の観測記録が不正です。');
   }
+  if(world.amaneExcavationV1!==undefined){
+    ok(isRainStoryCleared(world)&&AMANE_EXCAVATION_STAGES.includes(world.amaneExcavationV1),'観測所の発掘記録が不正です。');
+  }
+  if(world.amaneToolShedRepairV1!==undefined){
+    ok(amaneExcavationState(world.amaneExcavationV1,'tools')==='recorded'
+      &&AMANE_TOOL_REPAIR_STAGES.includes(world.amaneToolShedRepairV1),'道具庫の修繕記録が不正です。');
+  }
   if(world.rainAmaneV1!==undefined){
     const stage=RAIN_AMANE_STAGES.indexOf(world.rainAmaneV1);
     ok(stage>=0&&RAIN_SKY_STAGES.indexOf(world.rainSkyV1)>=1
@@ -190,6 +200,11 @@ function validateWorld(world){
         canonical(job.cargo.tests)===canonical(RAIN_WORKS_WATER_TESTS),'水路の積み荷の記録が不正です。');
     }
   }
+  if(world.rainRepairTransitV1!==undefined){
+    const {id,progress}=world.rainRepairTransitV1??{};
+    ok(['upstream','downstream'].includes(id)&&typeof progress==='number'&&progress>=0&&progress<=1,
+      '取水路の運搬台車の記録が不正です。');
+  }
   if(world.rainRepairV1!==undefined){
     const stage=RAIN_REPAIR_STAGES.indexOf(world.rainRepairV1);
     ok(stage>=0&&world.rainWorksV1?.cargo?.status==='loaded'&&
@@ -224,6 +239,9 @@ function validateLedger(s,priorTransportWorld,checkedTransport=null){
   ok([1,2,3,4].includes(s.schemaVersion)&&s.scope===LINK_SCOPE,'接続保存の版・区分が不正です。');
   keys(s.source,['kind','fingerprint','world']);ok(kinds.includes(s.source.kind),'複製元の区分が不正です。');
   validateWorld(s.source.world);validateWorld(s.world);ok(fingerprint(s.source.world)===s.source.fingerprint,'複製元の記録が変わっています。');
+  // Only the merged ledger has the authoritative repair stage.
+  const freight=s.world.rainRepairTransitV1;
+  if(freight)ok(s.world.rainRepairV1==='carrying-'+freight.id,'運搬台車が今の工程と一致しません。');
   ok(s.source.world.constructionPackTrialLedger===undefined,'複製元の材料の受取記録は新しい保存へ持ち込めません。');
   if(s.world.constructionPackTrialLedger!==undefined)PACK_TRANSFER.validateTrialLedger(s.world.constructionPackTrialLedger,s.source.fingerprint);
   if(s.world.constructionProfileProject!==undefined)assertProfileProject(s.world.constructionProfileProject,s.world.constructionPackTrialLedger);
@@ -359,6 +377,9 @@ function recordRainRepairStage(s,stage,draft){
     s.world.rainWorksV1?.cargo?.status==='loaded','接続部をアマネ星に運び、現地で作業を順に進めてね。');
   const next=saveLinkedWorldDraft(s,draft);
   next.world.rainRepairV1=stage;
+  if(stage==='carrying-upstream'||stage==='carrying-downstream')
+    next.world.rainRepairTransitV1={id:stage.slice('carrying-'.length),progress:0};
+  else delete next.world.rainRepairTransitV1;
   if(stage==='parcel-received')next.world.rainStoryV1=[...s.world.rainStoryV1,'amane-water-restored'];
   validateWorldPurchaseLedger(next);
   return next;
@@ -432,6 +453,37 @@ function recordRainWorks(s,action,draft=s.world){
   }
   const n=saveLinkedWorldDraft(s,draft);n.world.rainWorksV1=next;
   validateWorldPurchaseLedger(n);return n;
+}
+function recordAmaneExcavation(s,stage,draft){
+  const index=AMANE_EXCAVATION_STAGES.indexOf(stage),current=AMANE_EXCAVATION_STAGES.indexOf(s.world.amaneExcavationV1);
+  ok(index>=0,'発掘記録が不正です。');
+  const {areaIndex,site}=AMANE_EXCAVATION_STEPS[index];
+  const [,area]=AMANE_EXCAVATION_AREA_LIST[areaIndex];
+  const point=draft.position;
+  ok(isRainStoryCleared(s.world)&&s.world.map==='mars'&&draft.map==='mars'
+    &&point&&atAmaneExcavation(point.x,point.z,site,point.y),'クリア後に'+area.find.location+'で調べてね。');
+  const previous=AMANE_EXCAVATION_AREA_LIST[areaIndex-1]?.[1].find.name;
+  ok(index<=current+1,previous?'「'+previous+'」を記録し、次の出土品を順に調べてね。':'出土品を見つけてから記録してね。');
+  if(index<=current)return s;
+  const next=saveLinkedWorldDraft(s,draft);
+  next.world.amaneExcavationV1=stage;
+  validateWorldPurchaseLedger(next);
+  return next;
+}
+function recordAmaneToolShedRepair(s,stage,draft){
+  const index=AMANE_TOOL_REPAIR_STAGES.indexOf(stage),current=AMANE_TOOL_REPAIR_STAGES.indexOf(s.world.amaneToolShedRepairV1);
+  const position=draft.position;
+  ok(index>=0&&amaneExcavationState(s.world.amaneExcavationV1,'tools')==='recorded'
+    &&s.world.map==='mars'&&draft.map==='mars'&&position,'道具庫の記録を残してから修繕してね。');
+  const {x,z}=position;
+  const atWork=index===0?atAmaneExcavation(x,z,AMANE_EXCAVATION_TOOL_SHED.workbench):atAmaneToolShedSideDoor(x,z);
+  ok(atWork,index===0?'道具庫の作業台で部材を持っていこう。':'道具庫の中から脇戸へ近づいてね。');
+  ok(index<=current+1,'作業台で受け板を作ってから取り付けてね。');
+  if(index<=current)return s;
+  const next=saveLinkedWorldDraft(s,draft);
+  next.world.amaneToolShedRepairV1=stage;
+  validateWorldPurchaseLedger(next);
+  return next;
 }
 function recordRainAmaneStage(s,stage,draft){
   const current=RAIN_AMANE_STAGES.indexOf(s.world.rainAmaneV1);
@@ -509,6 +561,10 @@ function buildLinkedWorldDraft(s,draft,craft=false,transportRecord=undefined){
   else delete n.world.rainStoryV1;
   if(s.world.rainSkyV1!==undefined)n.world.rainSkyV1=s.world.rainSkyV1;
   else delete n.world.rainSkyV1;
+  if(s.world.amaneExcavationV1!==undefined)n.world.amaneExcavationV1=s.world.amaneExcavationV1;
+  else delete n.world.amaneExcavationV1;
+  if(s.world.amaneToolShedRepairV1!==undefined)n.world.amaneToolShedRepairV1=s.world.amaneToolShedRepairV1;
+  else delete n.world.amaneToolShedRepairV1;
   if(s.world.rainAmaneV1!==undefined)n.world.rainAmaneV1=s.world.rainAmaneV1;
   else delete n.world.rainAmaneV1;
   if(s.world.rainDeliveryV1!==undefined)n.world.rainDeliveryV1=s.world.rainDeliveryV1;
@@ -519,6 +575,11 @@ function buildLinkedWorldDraft(s,draft,craft=false,transportRecord=undefined){
   else delete n.world.rainWorksV1;
   if(s.world.rainRepairV1!==undefined)n.world.rainRepairV1=s.world.rainRepairV1;
   else delete n.world.rainRepairV1;
+  const freight=s.world.rainRepairTransitV1,nextFreight=n.world.rainRepairTransitV1;
+  if(freight&&(!nextFreight||nextFreight.id!==freight.id||nextFreight.progress<freight.progress))
+    n.world.rainRepairTransitV1=clone(freight);
+  if(n.world.rainRepairTransitV1&&n.world.rainRepairV1!=='carrying-'+n.world.rainRepairTransitV1.id)
+    delete n.world.rainRepairTransitV1;
   if(draft.coastSnorkel!==undefined)assertSnorkelContinuation(s.world.coastSnorkel,draft.coastSnorkel);
   if(s.world.coastToys&&draft.coastToys){
     ok(draft.coastToys.edit>=s.world.coastToys.edit,'古い海辺の仕掛けで上書きせず停止しました。');
@@ -942,5 +1003,5 @@ function packConstructionTransportCandidate(s,record,draft,expectedRevision,rain
  return encodeCheckedLedger(prepareConstructionTransportCandidate(s,record,draft,expectedRevision,rainTrial));
 }
 function unpackWorldPurchaseLedger(raw){ok(typeof raw==='string'&&raw.length<=20000000,'接続保存が不正です。');if(immutablePackets&&verifiedPackets.has(raw)){const state=verifiedPackets.get(raw);rememberPacket(raw,state);return state;}const p=immutablePackets?parseCapturedConstructionJson(raw):JSON.parse(raw);if(verifiedPackets.has(raw)){rememberPacket(raw);return p.state;}keys(p,['format','checksum','state']);ok(p.format===LINK_SCOPE&&p.checksum===fingerprint(p.state),'接続保存の整合性を確認できません。');validateWorldPurchaseLedger(p.state);rememberPacket(raw,immutablePackets?p.state:true);return p.state;}
-return {isRainStoryCleared,recordRainStoryMilestone,recordRainSkyStage,recordRainAmaneStage,recordRainDeliveryStage,recordRainWorks,recordRainRepairStage,savePostStoryUfoArrival,applyCoastPebbleFind,applyCoastFruit,applyCoastVisit,recordCoastExploration,applyCoastArrival,receiveSailingAwards,applyCoastRig,projectCoastForage,applyCoastForage,transferConstructionKit,applyConstructionHighBuild,prepareSharedConstruction,migrateTransportParking,migrateConcreteParking,migrateConstructionParking,LINK_SCOPE,LINK_PRICES,LINK_OFFERS,fingerprint,readWorldSource,quoteLinkedOrder,createWorldPurchaseLedger,validateWorldPurchaseLedger,prepareLinkedOrder,settleLinkedOrder,awardLinkedFlightReward,saveLinkedWorldDraft,saveConstructionWaterDraft,saveConstructionSoilDraft,saveConstructionTimberDraft,allocateConstructionExcavation,saveConstructionExcavationDraft,enableConstructionTransport,applyConstructionTransportCommand,enableConstructionTransportWork,saveConstructionTransportWork,prepareConstructionTransportWork,prepareConstructionTransportCandidate,packConstructionTransportCandidate,projectLinkedShop,projectConstructionStock,projectConstructionPackTrial,receiveConstructionMaterial,receiveConstructionPackTrial,projectConstructionProfileProject,projectConstructionProfileStock,applyConstructionProfileProject,saveConstructionWorkPlatform,packWorldPurchaseLedger,unpackWorldPurchaseLedger};
+return {isRainStoryCleared,recordAmaneExcavation,recordAmaneToolShedRepair,recordRainStoryMilestone,recordRainSkyStage,recordRainAmaneStage,recordRainDeliveryStage,recordRainWorks,recordRainRepairStage,savePostStoryUfoArrival,applyCoastPebbleFind,applyCoastFruit,applyCoastVisit,recordCoastExploration,applyCoastArrival,receiveSailingAwards,applyCoastRig,projectCoastForage,applyCoastForage,transferConstructionKit,applyConstructionHighBuild,prepareSharedConstruction,migrateTransportParking,migrateConcreteParking,migrateConstructionParking,LINK_SCOPE,LINK_PRICES,LINK_OFFERS,fingerprint,readWorldSource,quoteLinkedOrder,createWorldPurchaseLedger,validateWorldPurchaseLedger,prepareLinkedOrder,settleLinkedOrder,awardLinkedFlightReward,saveLinkedWorldDraft,saveConstructionWaterDraft,saveConstructionSoilDraft,saveConstructionTimberDraft,allocateConstructionExcavation,saveConstructionExcavationDraft,enableConstructionTransport,applyConstructionTransportCommand,enableConstructionTransportWork,saveConstructionTransportWork,prepareConstructionTransportWork,prepareConstructionTransportCandidate,packConstructionTransportCandidate,projectLinkedShop,projectConstructionStock,projectConstructionPackTrial,receiveConstructionMaterial,receiveConstructionPackTrial,projectConstructionProfileProject,projectConstructionProfileStock,applyConstructionProfileProject,saveConstructionWorkPlatform,packWorldPurchaseLedger,unpackWorldPurchaseLedger};
 }

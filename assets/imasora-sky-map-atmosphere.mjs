@@ -5,9 +5,11 @@ import {eveningLight,createLightHalos,WARM_LIGHT} from './imasora-evening-light.
 
 const colourKeys=['top','horizon','sun'];
 const lookoutPoint=Object.freeze({x:-10,z:-177});
+const lookoutPhotoKey='imasora.wind-lookout-photo.v1';
 
-function createDriftingClouds() {
- const canvas=document.createElement('canvas');
+export function createDriftingCloudTexture() {
+ const canvas=globalThis.document?.createElement('canvas');
+ if(!canvas)return null;
  canvas.width=384;
  canvas.height=112;
  const brush=canvas.getContext('2d');
@@ -47,6 +49,10 @@ function createDriftingClouds() {
  brush.putImageData(image,0,0);
  const texture=new T.CanvasTexture(canvas);
  texture.colorSpace=T.SRGBColorSpace;
+ return texture;
+}
+function createDriftingClouds() {
+ const texture=createDriftingCloudTexture();
  const group=new T.Group();
  group.name='観測台から見える雲';
  const puffs=[0,235,432].map((offset,i)=>{
@@ -59,15 +65,29 @@ function createDriftingClouds() {
  let travel=0,previousTime=null;
  return {
   group,
-  update(t,night,changedWind) {
+  update(t,night,changedWind,railPlatform=null) {
    const elapsed=previousTime===null?0:Math.min(.25,Math.max(0,t-previousTime));
    previousTime=t;
    travel=(travel+(changedWind?39:-39)*elapsed+690)%690;
    for (const [i,{sprite,material,offset}] of puffs.entries()) {
-    const x=(travel+offset)%690-345;
-    sprite.position.set(x,116+i*8+2*Math.sin(t*.7+i),325+i*34);
+    const x=(travel+(railPlatform?i*142:offset))%690-345;
+    const towardSea=T.MathUtils.smoothstep(x,-173,280);
+    const bend=changedWind?148*towardSea*towardSea:0;
+    const height=116+i*5+2*Math.sin(t*.7+i);
+    if(railPlatform){
+     const side=-312-bend*.53,along=-x;
+     const cs=Math.cos(railPlatform.rotation),sn=Math.sin(railPlatform.rotation);
+     sprite.scale.set(278+i*20,91+i*4,1);
+     sprite.position.set(railPlatform.x+side*cs+along*sn-lookoutPoint.x,height,
+       railPlatform.z-side*sn+along*cs-lookoutPoint.z);
+    }else{
+     sprite.scale.set(150+i*18,44+i*5,1);
+     sprite.position.set(x,height+i*3,325+i*34+bend);
+    }
     material.opacity=(1-T.MathUtils.smoothstep(Math.abs(x),245,338))*.89;
-    material.color.setScalar(1-night*.43);
+    if(railPlatform)material.color.setRGB(.62,.75,.9).multiplyScalar(1-night*.43);
+    else if(changedWind)material.color.setRGB(.88,.93,1).multiplyScalar(1-night*.43);
+    else material.color.setScalar(1-night*.43);
    }
   },
   dispose() {texture.dispose();for (const {material} of puffs)material.dispose();}
@@ -122,7 +142,7 @@ function createWindLookout() {
  root.add(name);
  const clouds=createDriftingClouds();
  root.add(clouds.group);
- function update(time,night,actor,changedWind,observingWind) {
+ function update(time,night,actor,changedWind,observingWind,returnGust) {
   const near=observingWind||actor&&Math.hypot(actor.x-lookoutPoint.x,actor.z-lookoutPoint.z)<360;
   clouds.group.visible=!!near;
   if(!near)return;
@@ -130,11 +150,19 @@ function createWindLookout() {
   for(let i=0;i<vertices.count;i++){
    const u=uv.getX(i),v=uv.getY(i)-.5;
    const wave=Math.sin(t*7-u*8)*u;
-   vertices.setXYZ(i,-30*u,v*7*(1-u*.63)+wave*1.4,wave*3.5+v*1.4);
+   const clothY=v*7*(1-u*.63),flutterX=-30*u,flutterY=clothY+wave*1.4,flutterZ=wave*3.5+v*1.4;
+   if(returnGust!==null){
+    const cycle=(returnGust.time+1.18)%2.57;
+    const curl=T.MathUtils.smoothstep(cycle,.34,.86)*(1-T.MathUtils.smoothstep(cycle,1.31,2.24));
+    const naturalRadius=Math.max(1.66,Math.hypot(flutterX-.7,flutterZ));
+    const turn=Math.PI-Math.atan2(flutterZ,.7-flutterX)+u*8.1*curl;
+    const radius=T.MathUtils.lerp(naturalRadius,1.66+u*3.16,curl);
+    vertices.setXYZ(i,.7+radius*Math.cos(turn),T.MathUtils.lerp(flutterY,clothY*.67-5.3*u,curl),Math.sin(turn)*radius);
+   }else vertices.setXYZ(i,flutterX,flutterY,flutterZ);
   }
   vertices.needsUpdate=true;
   flag.computeVertexNormals();
-  clouds.update(t,night,changedWind);
+  clouds.update(t,night,changedWind,returnGust?.platform);
  }
  return {
   root,clouds:clouds.group,flag:flagMesh,
@@ -155,6 +183,7 @@ function createLookoutPerformance(model) {
  const regularMouth=model.getObjectByName('base-expression-mouth');
  const original={position:model.position.clone(),rotation:model.rotation.clone(),visible:model.visible,
   eyeScales:eyes.map(eye=>eye.scale.y),mouthVisible:regularMouth?.visible};
+ const hands=(model.userData.hands??[]).map(hand=>({hand,rest:hand.position.clone()}));
  const lookPoint=new T.Vector3(),face=new T.Vector3(),limbFoot=model.userData.feet??[];
  let mouth=null;
 
@@ -183,6 +212,7 @@ function createLookoutPerformance(model) {
   if(regularMouth)regularMouth.visible=original.mouthVisible;
   if(mouth)mouth.visible=false;
   eyes.forEach((eye,i)=>{eye.scale.y=original.eyeScales[i];});
+  for(const {hand,rest} of hands)hand.position.copy(rest);
   model.updateMatrixWorld(true);
  }
  function soleHeight(){
@@ -196,30 +226,89 @@ function createLookoutPerformance(model) {
  }
  const ground=soleHeight();
  return {
-  pose(target,focused) {
+  pose(target,focused,stand=null) {
    model.visible=true;
    model.position.copy(original.position);
    if(regularMouth)regularMouth.visible=false;
    if(mouth)mouth.visible=true;
    eyes.forEach((eye,i)=>{eye.scale.y=original.eyeScales[i]*(focused ? .91 : 1);});
-   lookPoint.copy(target).sub(original.position);
+   if(stand){model.position.x=stand.x;model.position.z=stand.z;}
+   lookPoint.copy(target).sub(model.position);
    const yaw=Math.atan2(lookPoint.x,lookPoint.z);
    const eyeHeight=eyes.length?(eyes[0].position.y+eyes.at(-1).position.y)*.5*model.scale.y:18;
    const pitch=-T.MathUtils.clamp(Math.atan2(lookPoint.y-eyeHeight,Math.hypot(lookPoint.x,lookPoint.z)),-.18,.21);
    model.rotation.set(pitch,yaw,0,'YXZ');
    const bottom=soleHeight();
-   if(Number.isFinite(bottom)&&Number.isFinite(ground))model.position.y+=ground-bottom;
+   const support=stand?.y??ground;
+   if(Number.isFinite(bottom)&&Number.isFinite(support))model.position.y+=support-bottom;
    model.updateMatrixWorld(true);
    face.copy(model.position);
    face.y+=eyeHeight*.96;
    return {face,yaw};
+  },
+  hold(paper,turn=0){
+   const left=new T.Vector3(),right=new T.Vector3();
+   for(const {hand,rest} of hands)hand.position.copy(rest);
+   if(!paper||hands.length<2)return;
+   hands[0].hand.getWorldPosition(left);hands[1].hand.getWorldPosition(right);
+   const rightward=right.clone().sub(left).normalize();
+   // Preserve both original hands and keep the sheet clear of the chest.
+   const forward=new T.Vector3(0,0,1).transformDirection(model.matrixWorld);
+   forward.y=0;forward.normalize();
+   paper.position.copy(left).lerp(right,.5).addScaledVector(forward,8.2);
+   paper.position.y+=1.2;
+   const normal=forward.clone().negate();normal.y=.62;normal.normalize();
+   const rightOfPaper=new T.Vector3().crossVectors(new T.Vector3(0,1,0),normal).normalize();
+   paper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(
+    rightOfPaper,new T.Vector3().crossVectors(normal,rightOfPaper).normalize(),normal));
+   if(turn){paper.rotateZ(turn);rightOfPaper.set(1,0,0).applyQuaternion(paper.quaternion);}
+   hands.forEach(({hand},i)=>{
+    const edge=paper.position.clone().addScaledVector(rightOfPaper,(i===0?-1:1)*Math.sign(rightOfPaper.dot(rightward))*8.75);
+    edge.y-=1.6;
+    hand.position.lerp(hand.parent.worldToLocal(edge),.87);
+   });
   },
   restorePose,
   dispose(){restorePose();if(mouth){mouth.removeFromParent();mouth.geometry.dispose();}}
  };
 }
 
-export function createSkyWindObservation({host,view,actor,context,clearInput,knowsDiagram,progress,record,onError}) {
+function createLookoutSheets(root,diagram){
+ const photo=document.createElement('canvas');photo.width=480;photo.height=300;
+ const pen=photo.getContext('2d');
+ const sky=pen.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#9abbd2');sky.addColorStop(1,'#e8ecf2');
+ pen.fillStyle='#ede6d0';pen.fillRect(0,0,480,300);
+ pen.fillStyle=sky;pen.fillRect(15,15,450,253);
+ pen.save();pen.translate(480,0);pen.scale(-1,1);
+ pen.fillStyle='#81766a';pen.fillRect(305,73,12,195);pen.fillRect(183,83,128,6);
+ pen.fillStyle='#ae5338';pen.beginPath();pen.moveTo(302,94);pen.quadraticCurveTo(248,95,181,111);
+ pen.quadraticCurveTo(231,131,302,137);pen.fill();
+ pen.fillStyle='#e0b570';pen.beginPath();pen.arc(310,70,9,0,Math.PI*2);pen.fill();
+ pen.restore();
+ const textures=[photo,diagram].map(canvas=>{
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;
+ });
+ try{
+  const recorded=localStorage.getItem(lookoutPhotoKey);
+  if(recorded?.startsWith('data:image/jpeg;base64,')&&recorded.length<120000){
+   const image=new Image();
+   image.onload=()=>{
+    pen.drawImage(image,15,15,450,253);
+    textures[0].needsUpdate=true;
+   };
+   image.src=recorded;
+  }
+ }catch{}
+ const geometry=new T.PlaneGeometry(17.3,10.7);
+ const sheet=new T.Mesh(geometry,new T.MeshBasicMaterial({map:textures[0],side:T.DoubleSide,toneMapped:false}));
+ sheet.name='風見の記録と洞窟の図';sheet.visible=false;
+ root.parent.add(sheet);
+ return {sheet,show(i){sheet.material.map=textures[i];sheet.visible=true;},dispose(){
+  sheet.removeFromParent();sheet.material.dispose();geometry.dispose();textures.forEach(texture=>texture.dispose());
+ }};
+}
+
+export function createSkyWindObservation({host,view,actor,context,clearInput,knowsDiagram,diagram,progress,record,onError}) {
  const film=document.createElement('dialog');
  film.className='sky-wind-film';
  film.setAttribute('aria-label','雲の観測台');
@@ -233,6 +322,7 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
  host.append(film);
  film.addEventListener('cancel',event=>event.preventDefault());
  const frameEye=new T.Vector3(),frameTarget=new T.Vector3(),lookTarget=new T.Vector3();
+ const stand=new T.Vector3(lookoutPoint.x-18,.83,lookoutPoint.z-23);
  let scene=null,cameraHome=null,saving=false,failed=false;
 
  function start(changed,replayEnd=null) {
@@ -245,7 +335,10 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
   const model=actor();
   const performance=model?createLookoutPerformance(model):null;
   const cloud=lookout.clouds.children.reduce((nearest,puff)=>Math.abs(puff.position.x)<Math.abs(nearest.position.x)?puff:nearest);
-  scene={lookout,cloud,performance,changed,replayEnd,elapsed:0,duration:changed?7.7:4.25};
+  const drawing=changed&&diagram?.();
+  const sheets=drawing&&performance?createLookoutSheets(lookout.root,drawing):null;
+  film.dataset.shot='';
+  scene={lookout,cloud,performance,sheets,changed,replayEnd,elapsed:0,duration:changed?13.1:4.25};
   film.showModal();
   return true;
  }
@@ -254,6 +347,7 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
   const current=scene;
   scene=null;
   current.performance?.dispose();
+  current.sheets?.dispose();
   if(cameraHome) {
    const {camera,eye,rotation,fov}=cameraHome;
    camera.position.copy(eye);
@@ -267,7 +361,11 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
   if(current.replayEnd)current.replayEnd();
   else if(completed){
    saving=true;
-   record(current.changed?'diagram-matched':'baseline').catch(error=>{
+   record(current.changed?'diagram-matched':'baseline').then(()=>{
+    if(!current.changed&&current.photo){
+     try{localStorage.setItem(lookoutPhotoKey,current.photo);}catch{}
+    }
+   }).catch(error=>{
     failed=true;
     onError(error);
    }).finally(()=>{saving=false;});
@@ -275,20 +373,31 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
  }
 
  return {
-  showReplay:onEnd=>start(true,onEnd),
+  showReplay:(onEnd,changed=true)=>start(changed,onEnd),
   get open(){return scene!==null;},
-  get changedWind(){return scene?.changed===true||(!progress().restored&&progress().observed);},
+  get changedWind(){return scene?scene.changed:(!progress().restored&&progress().observed);},
+  captureBaseline(canvas){
+   if(!scene||scene.replayEnd||scene.changed||scene.photoCaptured||scene.elapsed<2.36||scene.elapsed>3.52)return;
+   scene.photoCaptured=true;
+   try{
+    const copy=document.createElement('canvas');copy.width=450;copy.height=253;
+    const width=canvas.width,height=canvas.height;
+    if(!width||!height)return;
+    const cropWidth=Math.min(width,height*450/253),cropHeight=Math.min(height,width*253/450);
+    const pen=copy.getContext('2d');
+    pen.drawImage(canvas,(width-cropWidth)/2,(height-cropHeight)/2,cropWidth,cropHeight,0,0,450,253);
+    if(pen.getImageData(225,100,1,1).data[3]>0)scene.photo=copy.toDataURL('image/jpeg',.79);
+   }catch{}
+  },
   update(delta) {
    const c=context();
    if(scene){
     if(c.map!=='sky'||scene.lookout!==view()){finish(false);return;}
     if(document.hidden)return;
     scene.elapsed+=delta;
-    const {elapsed,duration,changed,replayEnd}=scene;
+    const {elapsed,duration,changed}=scene;
     if(elapsed>=duration){finish(true);return;}
-    const compare=changed&&elapsed>=4.65&&elapsed<7.22&&(!replayEnd||progress().matched);
-    const line=compare?'この印……洞窟で見た図と同じだ。':
-     changed&&elapsed>=2.3&&elapsed<4.25?'風は同じ向きなのに……雲だけ、逆に流れてる。':'';
+    const line=changed&&elapsed>=4.4&&elapsed<8.55?'風の向きは前と同じなのに、雲だけ海のほうへ曲がってる':'';
     if(subtitle.textContent!==line)subtitle.textContent=line;
     subtitle.hidden=!line;
     return;
@@ -302,29 +411,74 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
   cameraFrame(camera) {
    if(!scene)return false;
    cameraHome??={camera,eye:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};
-   const {elapsed,duration,changed,replayEnd}=scene;
+   const {elapsed,duration,changed}=scene;
    const portrait=camera.aspect<1.1;
-   const {smoothstep,lerp}=T.MathUtils;
+   const {smoothstep}=T.MathUtils;
    const cut=elapsed>=.28&&elapsed<duration-.28;
-   const matched=changed&&(!replayEnd||progress().matched);
-   const showingMark=matched&&elapsed>=4.3;
-   const actorShot=!!scene.performance&&(elapsed<1.55||showingMark&&elapsed>=5.28);
-   const closer=showingMark?1:0;
+   if(changed&&cut){
+    const phase=elapsed<2.75?'photo':elapsed<8.58?'compare':'diagram';
+    film.dataset.shot=phase;
+    const mark=lookTarget.set(lookoutPoint.x+9,32,lookoutPoint.z-2.1);
+    if(phase==='compare'){
+     if(scene.sheets)scene.sheets.sheet.visible=false;
+     scene.performance?.hold(null);
+     scene.cloud.getWorldPosition(lookTarget);
+     scene.performance?.pose(lookTarget,true,stand);
+     if(elapsed<5.35){
+      frameEye.set(lookoutPoint.x-42,31,lookoutPoint.z-(portrait?138:104));
+      frameTarget.set(lookoutPoint.x+41,44,lookoutPoint.z+18);
+     }else{
+      // Rise above the station and follow the shallow bend of the same bank.
+      const tracking=smoothstep(elapsed,5.35,8.58);
+      frameEye.set(196,149,-43);
+      frameTarget.set(183+56*tracking,111,247+52*tracking);
+     }
+    }else if(phase==='diagram'&&elapsed<9.44){
+     if(scene.sheets)scene.sheets.sheet.visible=false;
+     scene.performance?.hold(null);
+     scene.performance?.pose(mark,true,stand);
+     frameTarget.copy(mark);
+     frameEye.set(mark.x-5,32,mark.z-26);
+    }else{
+     const comparing=phase==='diagram';
+     const aim=comparing?mark:lookTarget.set(stand.x+10,12.8,stand.z+13);
+     const pose=scene.performance?.pose(aim,true,stand);
+     const sheet=scene.sheets?.sheet;
+     if(sheet&&pose){
+      scene.sheets.show(comparing?1:0);
+      scene.performance.hold(sheet,comparing?.27*(1-smoothstep(elapsed,9.44,10.64)):0);
+      frameTarget.copy(sheet.position);
+      const side=new T.Vector3(1,0,0).applyQuaternion(sheet.quaternion);
+      frameEye.copy(sheet.position).addScaledVector(side,portrait?33:26);
+      frameEye.y+=portrait?43:29;
+      frameEye.z-=17;
+     }else{
+      frameEye.set(stand.x-18,38,stand.z-51);frameTarget.copy(aim);
+     }
+    }
+    const fov=phase==='compare'&&elapsed>=5.35?(portrait?45:35):portrait?54:43;
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
+    camera.position.copy(frameEye);camera.lookAt(frameTarget);
+    fade.style.opacity=1-smoothstep(elapsed,.28,.6)+smoothstep(elapsed,duration-.6,duration-.28);
+    film.style.setProperty('--lookout-matte',1);
+    return true;
+   }
+   if(scene.sheets)scene.sheets.sheet.visible=false;
+   const actorShot=!!scene.performance&&elapsed<1.55;
    const obscured=elapsed<.6
     ? Math.min(smoothstep(elapsed,0,.28),1-smoothstep(elapsed,.28,.6))
     : Math.min(smoothstep(elapsed,duration-.6,duration-.28),1-smoothstep(elapsed,duration-.28,duration));
    fade.style.opacity=obscured;
    if(cut){
-    if(showingMark)lookTarget.set(lookoutPoint.x+9,32,lookoutPoint.z-2.1);
-    else scene.cloud.getWorldPosition(lookTarget);
-    const pose=scene.performance?.pose(lookTarget,changed&&elapsed>=.95);
+    scene.cloud.getWorldPosition(lookTarget);
+    const pose=scene.performance?.pose(lookTarget,false);
     if(actorShot){
      const angle=pose.yaw-.96,distance=portrait?74:67;
      frameTarget.copy(pose.face);
      frameEye.copy(pose.face).add(new T.Vector3(Math.sin(angle)*distance,5,Math.cos(angle)*distance));
     }else{
-     frameEye.set(lookoutPoint.x+lerp(-12,8,closer),lerp(36,33,closer),lookoutPoint.z-lerp(portrait?95:73,43,closer));
-     frameTarget.set(lookoutPoint.x+lerp(-12,9,closer),lerp(56,32,closer),lookoutPoint.z);
+     frameEye.set(lookoutPoint.x-12,36,lookoutPoint.z-(portrait?95:73));
+     frameTarget.set(lookoutPoint.x-12,56,lookoutPoint.z);
     }
     camera.position.copy(frameEye);
     camera.lookAt(frameTarget);
@@ -333,7 +487,7 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
     camera.position.copy(cameraHome.eye);
     camera.quaternion.copy(cameraHome.rotation);
    }
-   const fov=cut?(actorShot?(portrait?54:41):lerp(portrait?62:47,portrait?52:40,closer)):cameraHome.fov;
+   const fov=cut?(actorShot?(portrait?54:41):(portrait?62:47)):cameraHome.fov;
    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
    film.style.setProperty('--lookout-matte',cut?1:0);
    return true;
@@ -368,10 +522,10 @@ export function createSkyMapAtmosphere({cloudSea=true,lightWorld=false}={}){
   group.add(lookout.root);
   return lookout;
  }
- function update({scene,camera,sun,hemi,actor,changedWind=false,observingWind=false,time=performance.now(),date=new Date()}){
+ function update({scene,camera,sun,hemi,actor,changedWind=false,observingWind=false,returnGust=null,time=performance.now(),date=new Date()}){
   if(disposed)return;
   backdrop.update(camera,time);
-  lookout?.update(time,uniforms.night.value,actor,changedWind,observingWind);
+  lookout?.update(time,uniforms.night.value,actor,changedWind,observingWind,returnGust);
   // Clouds move cheaply every frame. Lighting only changes when the actual clock does.
   // Absolute difference also catches clock adjustments and a resumed background tab.
   if(Math.abs(+date-lastDate)<10000)return;

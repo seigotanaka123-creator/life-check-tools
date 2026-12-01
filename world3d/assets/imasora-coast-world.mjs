@@ -1,4 +1,4 @@
-import {createTideCaveView} from './imasora-coast-tide-cave-view.mjs?v=121il-story-guide';
+import {createTideCaveView} from './imasora-coast-tide-cave-view.mjs?v=121n2';
 import {createCoastWildlife} from './imasora-coast-wildlife-view.mjs?v=120oe';
 import {coastSurfaceTexture,coastTree,coastRidgeGeometry,coastTownHouse} from './imasora-coast-scenery-detail.mjs?v=120mt';
 import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
@@ -22,9 +22,9 @@ const coastRumors = [
  {id:'shore', name:'海を眺める住民', art:'hero-young-seed-leaf-walk-cute', x:-223, z:155,
   line:'地図に載ってない島があるって、聞いたことある？'},
  {id:'sailor', name:'航海に詳しい住民', art:'hero-young-seed-river-walk-cute', x:113, z:255,
-  line:'よく晴れた日は、風に乗った雲の下に、沖の島影が見えるよ。'},
+  line:'地図には載ってないけど、沖の岩の向こうに島が見える日があるんだよ'},
  {id:'elder', name:'昔の話に詳しい住民', art:'hero-young-seed-walk-walk-cool-b', x:241, z:182,
-  line:'あの島の洞窟には、空の図が残っているそうだよ。'}
+  line:'昔、あの島で空を調べてた人がいたそうだよ。潮が引くと、洞窟の入り口が見えるんだって。島まで行ったことはないけどね'}
 ];
 
 function createCoastRumorResidents(parent) {

@@ -4,7 +4,7 @@ import {homeJapanTime,homeClockSky} from './imasora-home-time.mjs';
 import {homeSpeechInk} from './imasora-home-speech.mjs';
 import './imasora-home-decor.js';
 import {createHomeCapsuleRooms} from './imasora-home-capsule-3d.mjs';
-import {homeAfterRainFrame,createHomeAfterRainScene,openHomeAfterRainOverlay} from './imasora-home-after-rain.mjs';
+import {homeAfterRainFrame,createHomeAfterRainScene,openHomeAfterRainOverlay} from './imasora-home-after-rain.mjs?v=121mu-story-clearance';
 export const HOME_NEIGHBORHOOD_LAYOUT=Object.freeze({
  road:Object.freeze({z:-10,width:6.4,length:100,top:-1.895}),
  walkway:Object.freeze({nearZ:-5.5,farZ:-14.5,width:2.2,top:-1.735}),
@@ -611,7 +611,7 @@ export function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTar
  return{scene,camera,update,fit,orbit,reset,select,frameAt,actorAnchors,render,dispose,beginAfterRain,frameAfterRain,finishAfterRain,restoreHomeAfterScene,get actorIds(){return actors.map(a=>a.model.userData.characterId);},get focusedName(){return focusName;}};
 }
 
-export function installHomeRoom3D({documentTarget=document,windowTarget=window,loadResources,buildCharacter,makeScene=createHomeRoomScene,onNavigate=null,onAfterRainStart,onAfterRainUnavailable}={}){
+export function installHomeRoom3D({documentTarget=document,windowTarget=window,loadResources,buildCharacter,makeScene=createHomeRoomScene,onNavigate=null,onAfterRainStart,onAfterRainUnavailable,onAfterRainFinished}={}){
  const doc=documentTarget,win=windowTarget;let renderer=null,world=null,host=null,resize=null,intersection=null,inView=true,frame=0,last=0,generation=0,loading=false,closed=false,observer=null,pointer=null,viewWidth=0,viewHeight=0;
  const reduce=win.matchMedia('(prefers-reduced-motion: reduce)');
  let arrivalPending=new URLSearchParams(win.location?.search||'').get('arrival')==='rain-story-ending',audioPending=false,epilogue=null,drawWidth=0,drawHeight=0;
@@ -688,6 +688,7 @@ export function installHomeRoom3D({documentTarget=document,windowTarget=window,l
      world.finishAfterRain();renderer.domElement.style.animation='none';
      host.prepend(renderer.domElement);play.overlay.close();epilogue=null;clearArrival();
      fit();world.render(renderer);positionLabels();doc.body.dataset.homeAfterRain='complete';
+     if(play.archiveView)onAfterRainFinished?.(play.archiveView);
     }
    }else{
     world.frameAt(time,reduce.matches);if(world.render)world.render(renderer);else renderer.render(world.scene,world.camera);
@@ -709,7 +710,9 @@ export function installHomeRoom3D({documentTarget=document,windowTarget=window,l
   const canvas=renderer.domElement;
   try{
    world.beginAfterRain();
-   epilogue={overlay:openHomeAfterRainOverlay(doc,win,canvas),time:0,revealed:false,bgmStarted:false};
+   const arrival=new URLSearchParams(win.location?.search||'');
+   const archiveView=arrival.get('arrival')==='rain-story-ending'&&!arrival.has('preview')?{...data(host),seenAt:Date.now()}:null;
+   epilogue={overlay:openHomeAfterRainOverlay(doc,win,canvas),time:0,revealed:false,bgmStarted:false,archiveView};
   }catch{
    world.finishAfterRain();clearArrival();onAfterRainUnavailable?.();host.prepend(canvas);fit();
   }

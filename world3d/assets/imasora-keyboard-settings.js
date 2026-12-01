@@ -147,6 +147,8 @@
       }
       return;
     }
+    if((context==='ufo'||context==='ufo-flight')&&physical==='KeyK')return;
+    if(context==='ufo-flight'&&/^(?:Key[IJL]|Comma)$/.test(physical))return;
     if(runtime.camera&&physical===cameraKey()){
       consume(e);swallowed.add(physical);
       if(!e.repeat)runtime.camera();
@@ -159,15 +161,21 @@
       if(physical!==menuKey){rewrite(e,menuKey);e.preventDefault();}
       return;
     }
-    const active=actions.filter(a=>!a.menu&&(!a.contexts||a.contexts.includes(context)));
+    const marsWalk=context==='mars-walk';
+    const fixedJump=marsWalk&&physical==='KeyJ';
+    const bindingContext=context==='ufo-flight'?'ufo':marsWalk?'walk':context;
+    const active=actions.filter(a=>!a.menu&&(!a.contexts||a.contexts.includes(bindingContext))&&!(marsWalk&&a.id==='jump'));
     const action=active.find(a=>!a.confirm&&bindings[a.id].includes(physical));
     const original=active.some(a=>a.keys.includes(physical));
-    if(!action&&!confirm){if(original){consume(e);swallowed.add(physical);}return;}
+    if(marsWalk&&confirm&&physical!=='Enter'&&!fixedJump&&e.target?.closest?.('[data-game-action="fixed-jump"]')){
+      consume(e);swallowed.add(physical);return;
+    }
+    if(!action&&!confirm&&!fixedJump){if(original){consume(e);swallowed.add(physical);}return;}
     const previous=held.get(physical);
     if(e.repeat&&!previous){consume(e);return;}
     const slot=action?bindings[action.id].indexOf(physical):-1;
-    const code=previous?.code||(action?action.keys[slot]??action.keys.find(Boolean):'Enter');
-    const confirmPress=confirm&&action?.id!=='jump';
+    const code=previous?.code||(fixedJump?'KeyJ':action?action.keys[slot]??action.keys.find(Boolean):'Enter');
+    const confirmPress=confirm&&!fixedJump&&action?.id!=='jump';
     held.set(physical,{code,confirm:confirmPress});rewrite(e,code,confirmPress);
     if(code!==physical)e.preventDefault();
   }
@@ -183,7 +191,7 @@
   global.addEventListener('storage',e=>{if(e.key!==storageKey)return;const next=e.newValue===null?defaults():read(e.newValue);if(!next)return;releaseAll();bindings=next;changed();});
   function createPanel({clearInput=()=>{}}={}) {
     const panel=doc.createElement('section');panel.className='keyboard-settings';panel.dataset.popSkip='';
-    panel.innerHTML='<div class="keyboard-settings-intro"><span aria-hidden="true">⌨</span><div><h3>キーボード</h3><p>変えたいキーを選んで、好きなキーを押そう。</p></div></div><p class="keyboard-settings-note">すべての冒険マップで共通。設定は自動で保存されるよ。</p><p class="keyboard-settings-note" data-camera-key-help data-keyboard-only></p><p class="keyboard-settings-status" role="status" aria-live="polite"></p><div data-keyboard-groups></div><footer><button type="button" data-keyboard-reset>初期設定に戻す</button><button type="button" data-keyboard-cancel hidden>キー変更を取り消す</button><p>文字の入力中は、ゲームの操作は動かないよ。</p></footer>';
+    panel.innerHTML='<div class="keyboard-settings-intro"><span aria-hidden="true">⌨</span><div><h3>キーボード</h3><p>変えたいキーを選んで、好きなキーを押そう。</p></div></div><p class="keyboard-settings-note">設定は自動で保存されるよ。アマネ星で歩くときのジャンプはJキー。</p><p class="keyboard-settings-note" data-camera-key-help data-keyboard-only></p><p class="keyboard-settings-status" role="status" aria-live="polite"></p><div data-keyboard-groups></div><footer><button type="button" data-keyboard-reset>初期設定に戻す</button><button type="button" data-keyboard-cancel hidden>キー変更を取り消す</button><p>文字の入力中は、ゲームの操作は動かないよ。</p></footer>';
     const status=panel.querySelector('[role="status"]'),rows=[];
     for(const group of new Set(actions.map(a=>a.group))){
       const section=doc.createElement('section');section.className='keyboard-settings-group';const heading=doc.createElement('h4');heading.textContent=group;section.append(heading);
@@ -266,7 +274,7 @@
  }
  function explicitKeys(b){
   return (b.getAttribute('aria-keyshortcuts')??'').trim().split(/\s+/).filter(Boolean)
-   .map(k=>/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():/^[0-9]$/.test(k)?'Digit'+k:k);
+   .map(k=>k==='<'?'Comma':/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():/^[0-9]$/.test(k)?'Digit'+k:k);
  }
  function keysFor(b,e){
   const api=global.IMASORA_KEYS,bindings=api?.bindings??{},canonical=Object.prototype.hasOwnProperty.call(e,'imasoraConfirm');
@@ -420,7 +428,7 @@
   if(b.matches(directionSelector)){
    const key=keysFor(b,{}).find(Boolean);
    b.hidden=!key;
-   const name=key?keyName(key):'';
+   const name=key?(b.dataset.directionKeyLabel||keyName(key)):'';
    if(b.firstElementChild.textContent!==name)b.firstElementChild.textContent=name;
    return;
   }
@@ -581,11 +589,15 @@
    releaseKeyboard();
    current=rows;
    guide.setAttribute('aria-label',label);
-   guide.replaceChildren(...rows.map(([action,name,slot])=>{
+   guide.replaceChildren(...rows.map(([action,name,slot,shortcut])=>{
     const row=doc.createElement('span'),key=doc.createElement('kbd'),caption=doc.createElement('span');
     row.dataset.keyDirection='';
-    row.dataset.gameAction=action;
+    if(action)row.dataset.gameAction=action;
     if(slot!==undefined)row.dataset.directionSlot=slot;
+    if(shortcut){
+     row.setAttribute('aria-keyshortcuts',shortcut);
+     row.dataset.directionKeyLabel=shortcut;
+    }
     caption.textContent=name;
     row.append(key,caption);
     return row;

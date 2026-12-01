@@ -1899,3 +1899,124 @@ function applyMonsterExpression360(THREE,model,id,{surfaceZ}={}){
 export function applyMonsterEyeAppearance(model,options={}){return applyMonsterEyeAppearance360(THREE,model,options);}
 export function applyMonsterBaseExpression(model,id,options={}){return applyMonsterExpression360(THREE,model,id,options);}
 /* END MONSTER BASE EXPRESSION 3D */
+
+// Scene-authored movement is measured in the parent scene's coordinates.
+const storyGaitClamp=value=>Math.min(1,Math.max(0,value));
+const storyGaitEase=value=>{const t=storyGaitClamp(value);return t*t*(3-2*t);};
+
+export function storyWalk(progress,dx,dz,{running=false}={}){
+  if(!(progress>0&&progress<1)||!(Math.hypot(dx,dz)>.001))return null;
+  return {progress,dx,dz,running};
+}
+
+export function storyWalkFacing(yaw,walk,weight=1){
+  if(!walk)return yaw;
+  const angle=Math.atan2(walk.dx,walk.dz)-yaw;
+  const blend=storyGaitEase(walk.progress/.10)*storyGaitEase((1-walk.progress)/.12)*weight;
+  return yaw+Math.atan2(Math.sin(angle),Math.cos(angle))*blend;
+}
+
+export function storyWalkCurve(progress,curve,options){
+  if(!(progress>0&&progress<1))return null;
+  const lengths=curve.getLengths(),last=lengths.length-1,at=progress*last,first=Math.floor(at);
+  const distance=lengths[first]+(lengths[first+1]-lengths[first])*(at-first);
+  const total=lengths[last],tangent=curve.getTangent(progress);
+  const horizontal=Math.hypot(tangent.x,tangent.z);
+  if(!total||!horizontal)return null;
+  return storyWalk(distance/total,total*tangent.x/horizontal,total*tangent.z/horizontal,options);
+}
+
+export function storyFootStep(walk,height,side){
+  if(!walk||!(height>0))return {forward:0,lift:0,tip:0};
+  const distance=Math.hypot(walk.dx,walk.dz);
+  const cycle=distance/Math.max(1,Math.round(distance/(height*(walk.running?.98:.69))));
+  const travelled=distance*walk.progress;
+  const phase=(travelled/cycle+side*.5)%1;
+  const planted=walk.running?.53:.61;
+  const swing=storyGaitEase((phase-planted)/(1-planted));
+  const settle=storyGaitEase(travelled/(cycle*.29))*storyGaitEase((distance-travelled)/(cycle*.29));
+  return {
+    forward:cycle*(planted*.5-Math.min(phase,planted)+planted*swing)*settle,
+    lift:height*(walk.running?.146:.093)*Math.sin(Math.PI*swing)*settle,
+    tip:(walk.running?.21:.14)*Math.sin(Math.PI*2*swing)*settle,
+  };
+}
+
+const storyPalmPoint=new THREE.Vector3();
+const storyBodyInverse=new THREE.Matrix4();
+
+// Cutscene palms follow the body surface even when pointing or carrying.
+export function keepStoryPalmClose(model,hand){
+  const body=model.userData.body;
+  if(!body?.geometry||hand.parent!==body.parent)return;
+  const {geometry}=body,positions=geometry.attributes.position;
+  // The mature bodies are drawn as horizontal 72-vertex rings between two
+  // single end points. The little nursery bodies use round geometry.
+  const ringSize=geometry.type==='BufferGeometry'&&(positions.count-2)%72===0?72:0;
+  geometry.boundingBox??=new THREE.Box3().setFromBufferAttribute(positions);
+  const {min,max}=geometry.boundingBox;
+  const radius=.84*Math.min(hand.scale.x,hand.scale.z)/Math.max(body.scale.x,body.scale.z);
+  body.updateMatrix();
+  storyPalmPoint.copy(hand.position).applyMatrix4(storyBodyInverse.copy(body.matrix).invert());
+  const y=THREE.MathUtils.clamp(storyPalmPoint.y,min.y+(max.y-min.y)*.09,max.y-(max.y-min.y)*.09);
+  let cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,edge=Infinity;
+  if(ringSize){
+    const last=positions.count-1;
+    let upper=0,lower=1;
+    while(lower<last&&y<positions.getY(lower)){
+      upper=lower;
+      lower=Math.min(last,lower+ringSize);
+    }
+    const span=Math.max(.0001,positions.getY(upper)-positions.getY(lower));
+    const blend=THREE.MathUtils.clamp((positions.getY(upper)-y)/span,0,1);
+    const index=(start,k)=>start===0||start===last?start:start+k;
+    const x=k=>THREE.MathUtils.lerp(positions.getX(index(upper,k)),positions.getX(index(lower,k)),blend);
+    const z=k=>THREE.MathUtils.lerp(positions.getZ(index(upper,k)),positions.getZ(index(lower,k)),blend);
+    cx=(x(ringSize/4)+x(ringSize*3/4))/2;
+    cz=(z(0)+z(ringSize/2))/2;
+    const dx=storyPalmPoint.x-cx,dz=storyPalmPoint.z-cz,length=Math.hypot(dx,dz);
+    if(length<=.0001)return;
+    let ax=x(ringSize-1)-cx,az=z(ringSize-1)-cz;
+    for(let k=0;k<ringSize;k++){
+      const bx=x(k)-cx,bz=z(k)-cz,ex=bx-ax,ez=bz-az;
+      const determinant=dx*ez-dz*ex;
+      if(Math.abs(determinant)>.00001){
+        const fraction=(ax*dz-az*dx)/determinant;
+        const distance=(ax*ez-az*ex)/determinant;
+        if(fraction>=0&&fraction<=1&&distance>=0)edge=Math.min(edge,distance*length);
+      }
+      ax=bx;az=bz;
+    }
+  }else{
+    const dy=(2*y-max.y-min.y)/(max.y-min.y);
+    const rx=(max.x-min.x)/2,rz=(max.z-min.z)/2;
+    const direction=Math.atan2(storyPalmPoint.x-cx,storyPalmPoint.z-cz);
+    edge=Math.sqrt(Math.max(0,1-dy*dy))/Math.hypot(Math.sin(direction)/rx,Math.cos(direction)/rz);
+  }
+  const dx=storyPalmPoint.x-cx,dz=storyPalmPoint.z-cz;
+  const scale=Math.min(1,(edge+radius)/Math.max(.0001,Math.hypot(dx,dz)));
+  storyPalmPoint.set(cx+dx*scale,y,cz+dz*scale).applyMatrix4(body.matrix);
+  hand.position.copy(storyPalmPoint);
+}
+
+export function keepStoryPalmsClose(model){
+  for(const hand of model.userData.hands??[])keepStoryPalmClose(model,hand);
+}
+
+// The support foot travels backwards relative to the moving torso at the same
+// rate that the torso moves forward. Only the other foot lifts and swings.
+export function createStoryFootPlacement(THREE){
+  const inverse=new THREE.Quaternion(),offset=new THREE.Vector3();
+  return (model,feet,walk,height,bob=0)=>{
+    if(!walk)return;
+    const length=Math.hypot(walk.dx,walk.dz);
+    const x=walk.dx/length,z=walk.dz/length;
+    inverse.copy(model.quaternion).invert();
+    feet.forEach(({part,position,x:restX},i)=>{
+      const step=storyFootStep(walk,height,i%2);
+      offset.set(x*step.forward,step.lift-bob,z*step.forward).applyQuaternion(inverse).divide(model.scale);
+      part.position.copy(position).add(offset);
+      part.rotation.x=restX+step.tip;
+    });
+  };
+}
