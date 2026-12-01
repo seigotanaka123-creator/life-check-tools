@@ -62,19 +62,47 @@ jobs:
             const homeDetails=await home.evaluate(()=>({title:document.title,firstScreen:document.body.innerText.slice(0,450)}));
             console.log('Published home rendered:', JSON.stringify(homeDetails), 'page errors:',JSON.stringify(pageErrors));
             assert.deepEqual(pageErrors,[],'Unexpected page errors on the published home');
-            await home.close();
+            const startButton=home.locator('#newOpeningStartBtn');
+          await startButton.waitFor({state:'visible',timeout:45000});
+          await startButton.click();
+          await startButton.waitFor({state:'hidden',timeout:45000});
+          console.log('Published opening accepted the Start button.');
+          const saved=await home.evaluate(async ()=>{
+            const asset=file=>new URL('./world3d/assets/'+file,location.href).href;
+            const [{WorldAuthorityStore},{WORLD_LEDGER},{IMASORA_WORLD_SCHEMA_VERSION}]=await Promise.all([
+              import(asset('imasora-world-save-service.js')),
+              import(asset('imasora-world-live-ledger.js')),
+              import(asset('imasora-world-map-schema.js'))
+            ]);
+            // This browser has no player data. Create a normal-format test save on the path to the stand.
+            const heading=-Math.PI/2;
+            const draft={version:3,mapSchemaVersion:IMASORA_WORLD_SCHEMA_VERSION,physicsRevision:12,
+              map:'mars',position:{x:-540,y:0,z:238},heading,playCamera:{mode:'third',heading,pitch:.08},
+              autoSaveVersion:1,labels:true,builtByMap:{},ufoResources:{},ufoEquipment:{},updatedAt:Date.now()};
+            const ledger=WORLD_LEDGER.createWorldPurchaseLedger(JSON.stringify(draft),'new-world');
+            const store=new WorldAuthorityStore('live');
+            const current=await store.read();
+            if(current)throw Error('The cloud browser must begin with a new world storage');
+            await store.commit(null,WORLD_LEDGER.packWorldPurchaseLedger(ledger));
+            return WORLD_LEDGER.unpackWorldPurchaseLedger((await store.read()).current).world.position;
+          });
+          assert.deepEqual(saved,{x:-540,y:0,z:238});
+          console.log('Normal-format test save created in the isolated browser:',saved);
+          await home.close();
           
             const world=await context.newPage();
             const worldErrors=[];
             world.on('pageerror',error=>worldErrors.push(error.message));
             world.on('console',msg=>{if(msg.type()==='error')console.log('Browser console:',msg.text().slice(0,240));});
             try {
-              const arrival=await world.goto(site+'/world3d/imasora-world-3d-dev.html?v=121rf&glideStandPreview=1',{waitUntil:'domcontentloaded',timeout:45000});
+              const arrival=await world.goto(site+'/world3d/imasora-world-3d-dev.html?v=121rf',{waitUntil:'domcontentloaded',timeout:45000});
               assert.equal(arrival.status(),200);
               await world.locator('.world-direction-guide [data-key-direction]').first().waitFor({state:'visible',timeout:90000});
               await world.waitForFunction(()=>!document.querySelector('main')?.inert);
               const invite=world.locator('#glideInvitation'),dialog=world.locator('#amaneGlideDialog');
-              console.log('Path to the Amane stand:',await world.locator('#coords').innerText());
+              const startPosition=await world.locator('#coords').innerText();
+          assert.match(startPosition,/X\s+-540(?:\.0)?\s*\/\s*Z\s+238/);
+          console.log('Path to the Amane stand:',startPosition);
               if (!await invite.isVisible()) {
                 await world.keyboard.down('w');
                 try { await invite.waitFor({state:'visible',timeout:45000}); }
