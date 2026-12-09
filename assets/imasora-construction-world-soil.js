@@ -1,6 +1,6 @@
 import {constructionMission,RAIN_WORKS_FOUNDATION_STEP,RAIN_WORKS_JOBS,rainWorksDepositRecorded,rainFoundationPad,RAIN_FOUNDATION_LOAD,RAIN_FOUNDATION_NAMES} from './imasora-construction-guide-data.mjs?v=121fc';
 import {nativeStorageBin} from './imasora-construction-transport-field.mjs?v=120ov';
-import {gardenEarthReserved} from './imasora-construction-garden.mjs?v=120ps';
+import {gardenEarthReserved} from './imasora-construction-garden.mjs?v=121rh';
 
 import {assertWorkField,inWorkArea} from './imasora-construction-field-area.mjs?v=120ov';
 // Received soil in the authoritative world. No purchase-copy import or storage API.
@@ -34,8 +34,17 @@ export function enterWorldSoil(s,position,received){
 }
 export function worldSoilMaterialObstacles(loader,external=[],heightAt=null){
   const v=loader?.vehicle;if(!v||!Array.isArray(external))return[];
-  const base=v.field&&loader.mode==='foot'&&typeof heightAt==='function'?(heightAt(loader.player.x,loader.player.z)??0):0;
-  return external.filter(b=>b&&!(v.field&&typeof heightAt==='function'&&b.y+b.h<=(heightAt(b.x,b.z)??-Infinity)+.05)&&b&&[b.x,b.y,b.z,b.w,b.h,b.d,b.angle??0].every(Number.isFinite)&&b.w>0&&b.h>0&&b.d>0&&(v.field?b.y+b.h>0:b.y<44&&b.y+b.h>8)&&[v,...(v.field?[loader.player]:[])].some(p=>Math.abs(b.x-p.x)<175+Math.hypot(b.w,b.d)/2&&Math.abs(b.z-p.z)<175+Math.hypot(b.w,b.d)/2))
+  const readGround=v.field&&typeof heightAt==='function';
+  const base=readGround&&loader.mode==='foot'?(heightAt(loader.player.x,loader.player.z)??0):0;
+  const nearbyActors=v.field?[v,loader.player]:[v];
+  return external.filter(b=>{
+    if(!b||![b.x,b.y,b.z,b.w,b.h,b.d,b.angle??0].every(Number.isFinite)||b.w<=0||b.h<=0||b.d<=0)return false;
+    const top=b.y+b.h;
+    if(v.field?top<=0:b.y>=44||top<=8)return false;
+    const reach=175+Math.hypot(b.w,b.d)/2;
+    if(!nearbyActors.some(p=>Math.abs(b.x-p.x)<reach&&Math.abs(b.z-p.z)<reach))return false;
+    return !readGround||!(top<=(heightAt(b.x,b.z)??-Infinity)+.05);
+  })
     .map(b=>({id:b.name||b.id||'建材',supportSurface:!!b.supportSurface,heightOffset:base,actorGround:loader.mode==='foot'?base:v.groundY??0,x:b.x,z:b.z,width:b.w,depth:b.d,height:b.y+b.h-base,minY:b.y-base,angle:b.angle||0}));
 }
 export function worldSoilAction(s,action,id,received,external=[],heightAt=null){s=syncWorldSoil(s,received);const obstacles=worldSoilMaterialObstacles(s.work.loader,external,heightAt),w=purchasedSoilAction(s.work,action,id,obstacles,heightAt);if(w===s.work)return s;return validateWorldSoil({...s,revision:s.revision+1,work:w},received);}

@@ -1,4 +1,4 @@
-import {highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {upperTileHeight,upperCastingHeight} from './imasora-construction-concrete/high-casting-shape.mjs?v=120hb';
 // A short forward section leaves the hand, then the jointed pole rises above all cells.
 // The last vertical section ends on the chosen actual surface without crossing its neighbours.

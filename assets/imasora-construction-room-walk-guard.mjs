@@ -1,6 +1,6 @@
 import{assertRoomMotion}from'./imasora-construction-room-motion.mjs?v=120pv';
 import{roomWalkPose,walkRoomPath}from'./imasora-construction-room-walk.mjs?v=120pv';
-import{highSelected,highProjects,highLocalPoint}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highSelected,highProjects,highLocalPoint}from'./imasora-construction-high-world.mjs?v=121rh';
 import{upperCastingGeometry}from'./imasora-construction-high-casting.mjs?v=120pv';
 import{TIMBER_YARDS}from'./imasora-construction-yard-origins.mjs?v=120gb';
 export function roomWalkWorldBoxes(world,r){const t=world.constructionTimber,o=TIMBER_YARDS[t?.siteIndex],raw=(o?(t.work?.parts??[]).map(b=>({...b,x:o[0]+b.x,y:b.y+b.h/2,z:o[1]+b.z,angle:b.angle??0})):[]).concat(upperCastingGeometry(world));return raw.map(b=>({...b,...highLocalPoint(r.site,b),angle:(b.angle??0)-r.site.turn*Math.PI/2}));}

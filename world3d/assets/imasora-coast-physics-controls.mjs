@@ -2,10 +2,11 @@ import {coastFallRescuePlan,coastRescuePort,coastShoreBoatRecovery} from './imas
 import {coastReturnBoat} from './imasora-coast-wayfinding.mjs?v=120mx';
 import {migrateCoastChart} from './imasora-coast-chart-migration.mjs?v=120mx';
 import {coastOceanTime} from './imasora-coast-tidal-finds.mjs?v=120mx';
+import {coastSeaState} from './imasora-coast-waves.mjs?v=120mx';
 import {coastRowingHands,coastFloatingRescuePose} from './imasora-coast-crew-character.mjs?v=120oc';
 import {rigProfile} from './imasora-coast-fitting.mjs?v=120js';
 import {coastAdventureStart} from './imasora-coast-beach-start.mjs?v=120nz';
-import {COAST_PULL_REACH,COAST_PULL_RELEASE,coastInDeepWater,coastShoreRecovery} from './imasora-coast-shore-access.mjs?v=120mx';
+import {COAST_PULL_REACH,COAST_PULL_RELEASE,coastInDeepWater,coastShoreRecovery} from './imasora-coast-shore-access.mjs?v=121sp-pier-footing';
 import {COAST_HOME_PORT,coastNearbyPort,islandPortSurface,islandPortRecovery,islandPortWalkHeight,islandPortStep} from './imasora-coast-island-harbors.mjs?v=120lr';
 import {createCoastRaftDanger} from './imasora-coast-sea-reading.mjs?v=120kv';
 import {coastPushForce} from './imasora-coast-sailing.mjs?v=120jf';
@@ -18,7 +19,7 @@ import {createCoastGangwayView} from './imasora-coast-gangway-view.mjs?v=120nz';
 import {coastMountChoice,coastMountPreview} from './imasora-coast-boat-fit.mjs?v=120nz';
 import {createCoastBoatBookHUD} from './imasora-coast-boat-book-ui.mjs?v=120nz';
 import {createCoastWinchHUD} from './imasora-coast-winch.mjs?v=120od';
-import {coastIslandStep,coastSteeringOars,coastNearbyPart,coastBoatInWater,coastRaftAground,coastCanHelm,coastSavedPilot,coastSavedCrew,coastSavedDeck,createCoastDirectHUD} from './imasora-coast-direct-play.mjs?v=121fy';
+import {coastIslandStep,coastSteeringOars,coastNearbyPart,coastBoatInWater,coastRaftAground,coastCanHelm,coastSavedPilot,coastSavedCrew,coastSavedDeck,createCoastDirectHUD} from './imasora-coast-direct-play.mjs?v=121se-coast-anchor-speed';
 import * as T from './three.module.min.js';
 import {createCoastActivityEntry,coastActivityApproach} from './imasora-coast-activity-entry.mjs?v=120ny';
 import {coastHarborTimber,coastHarborSolids,coastStopWorkAlignment,coastIsLoadingRamp,coastSalvageSolids,coastUnloadOwner,coastWinchLines,COAST_SHORE_GOAL,initialCoastPlay,validateCoastPlay,editCoastPlay,stepCoastPlay,coastSupport,coastReadout,coastBodyPartContact,coastAssembly,coastConnections,coastConnectionFocus,coastOarsForTurns,coastPlayGuide,createCoastContactField,coastShoreMooring,coastRecovery,coastVoyageRetryPlan,coastVoyageReboard,recordCoastDryLand,coastLooseParts,coastMountFocus,coastMountRange,loadDeck,coastCrewSeats,canCoastMount,coastMountPoint,seaFloor,SEA_PARTS,SEA_PLAY,worldPoint,localPoint,rotate,add,mul,sub,length} from './imasora-coast-physics.mjs?v=120nz';
@@ -178,7 +179,7 @@ export function createCoastPlayController({host,getScene,getCharacter,camera:cam
  function keyDown(e){if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;if(e.repeat||dock.hidden||!keyOars[e.code]||!steering()||!enabled||readDrive().blocked||state.map!=='coast'||paddle.hidden||service.blocked||document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;e.preventDefault();held.set(e.code,keyOars[e.code]);paintHeld();}
  function keyUp(e){if(held.delete(e.code)){e.preventDefault();paintHeld();}}
  window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);
- const lost=()=>{objectTouch?.cancel();crewHUD?.cancel();unloading?.cancel();loading?.cancel();winch?.cancel();release();grab=null;down=null;};window.addEventListener('blur',lost);document.addEventListener('visibilitychange',lost);window.addEventListener('pagehide',lost);
+ const lost=()=>{objectTouch?.cancel();crewHUD?.cancel();unloading?.cancel();loading?.cancel();winch?.cancel();release();grab=null;down=null;};window.addEventListener('blur',lost);document.addEventListener('visibilitychange',lost);window.addEventListener('pagehide',lost);canvas.addEventListener('webglcontextlost',lost);
  function tapDown(e){if(state.map!=='coast'||loading?.pending||unloading?.pending||uiOverlay||document.querySelector('dialog[open]'))return;down={id:e.pointerId,x:e.clientX,y:e.clientY,direct:!enabled};}
  function tapUp(e){if((!enabled&&!down?.direct)||state.map!=='coast'){down=null;return;}if(!down||down.id!==e.pointerId)return;const start=down;down=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>9||!view||dialog.open||help.open)return;
   if(crewHUD?.walking)return;
@@ -220,9 +221,20 @@ export function createCoastPlayController({host,getScene,getCharacter,camera:cam
   dangerValue=dangerReading.update(info?{id:boat.id,tilt:info.tilt,load:info.mass/info.capacity,rollRate:Math.hypot(boat.w[0],boat.w[2])}:null,now);
   return dangerValue;
  }
- const sailingEnd=document.createElement('section');sailingEnd.className='sea-sailing-end';sailingEnd.hidden=true;sailingEnd.innerHTML='<strong>落水からの救助</strong><span>浮き輪で無事を確認！<br>救助先を探しています。</span><button type="button" data-retry-sail>少し前から再挑戦</button>';host.append(sailingEnd);
+ const sailingEnd=document.createElement('section');sailingEnd.className='sea-sailing-end';sailingEnd.hidden=true;sailingEnd.innerHTML='<strong>落水からの救助</strong><span>浮き輪で無事を確認！<br>救助先を探しています。</span><span class="sea-retry-wave" role="status" hidden></span><button type="button" data-retry-sail>少し前から再挑戦</button>';host.append(sailingEnd);
  let retryOffer=null,retryOfferEdit=-1;
  const rescueSafety=()=> '浮き輪で無事を確認！';
+ function showRetryWaves(node,plan){
+  const reading=node.querySelector('.sea-retry-wave');
+  const shore=!node.hidden?plan?.shore:null;
+  if(reading.hidden===!!shore)reading.hidden=!shore;
+  if(!shore)return;
+  const {level}=coastSeaState(shore.x,shore.z,Math.floor(coastOceanTime()));
+  const high=level>=7;
+  const condition=high?'高い':level>=5?'やや高い':'穏やか';
+  reading.classList.toggle('is-rough',high);
+  set(reading,'再開地点の波は'+condition+'です。'+(high?'\n浮き輪で波が弱まるのを待てます。':''));
+ }
  function rescueDestination(p){return p.retry==='voyage'?(p.legacy?'近くの海上から再開します。':'約'+p.seconds+'秒前から再開します。'):p.retry==='reboard'?'自分のいかだに戻ります。':p.retry==='cave'?'洞窟の入口から再開します。':p.name+'へ戻ります。';}
  function rescueBrief(p){return rescueSafety()+'\n救助後、'+rescueDestination(p)+(p.rerouted?'\n空いている安全な場所へ戻ります。':'')+'\n素材・装備はそのまま。';}
  function rescueComplete(p){return '救助されました！\n'+rescueDestination(p);}
@@ -241,7 +253,7 @@ export function createCoastPlayController({host,getScene,getCharacter,camera:cam
   crewHUD?.cancel();if(at.walking)crewHUD?.releaseFocus?.();state.position.set(at.x,at.y,at.z);state.groundY=at.y;state.jumpY=state.jumpVelocity=state.jumpCount=0;state.falling=false;
   state.heading=state.viewHeading=at.yaw;rider={id:p.board,y:at.y};lastBoat=selected=p.board;deckWalking=!!at.walking;helmReady=false;enabled=true;dismissed=null;clearInput();release();gangways.update(s);scheduleSave();return true;
  }
- const fallNotice=document.createElement('section');fallNotice.className='sea-sailing-end sea-fall-rescue';fallNotice.hidden=true;fallNotice.setAttribute('role','alertdialog');fallNotice.setAttribute('aria-label','海からの救助');fallNotice.innerHTML='<strong>落水からの救助</strong><span data-fall-message></span><button type="button" data-fall-return>戻る場所をたしかめる</button>';host.append(fallNotice);
+ const fallNotice=document.createElement('section');fallNotice.className='sea-sailing-end sea-fall-rescue';fallNotice.hidden=true;fallNotice.setAttribute('role','alertdialog');fallNotice.setAttribute('aria-label','海からの救助');fallNotice.innerHTML='<strong>落水からの救助</strong><span data-fall-message></span><span class="sea-retry-wave" role="status" hidden></span><button type="button" data-fall-return>戻る場所をたしかめる</button>';host.append(fallNotice);
  function describeFall(){
   if(!fallRescue)return;
   const label=fallNotice.querySelector('[data-fall-message]'),go=fallNotice.querySelector('[data-fall-return]');
@@ -384,7 +396,8 @@ if(s.goals.sail&&!notifiedSail){notifiedSail=true;toast('★ はじめての船�
   fallNotice.hidden=state.map!=='coast'||!fallRescue||uiOverlay;
   const ended=state.map==='coast'&&s.sailing?.phase==='capsized';if(ended&&retryOfferEdit!==s.edit)describeSailingRetry();sailingEnd.hidden=!ended||!!fallRescue||uiOverlay;
   if(fallRescue||ended){const disabled=!rescueActionAllowed();fallNotice.querySelector('[data-fall-return]').disabled=disabled;sailingEnd.querySelector('[data-retry-sail]').disabled=disabled;}
-  if(ended)direct.show({visible:false,helm:false});
+  if(ended){direct.show({visible:false,helm:false});showRetryWaves(sailingEnd,retryOffer);}
+  if(fallRescue)showRetryWaves(fallNotice,fallRescue.plan?.retry==='voyage'?fallRescue.plan:null);
  if(mounting)refreshFit();if(!gangwayView&&getScene())gangwayView=createCoastGangwayView(getScene());if(gangwayView){gangwayView.root.visible=state.map==='coast';gangwayView.update(s,gangways.plans);}let sockets=[];if(mounting){const key=[selected,mountType,mountSource,s.edit,s.tick,state.position.x,state.position.z,state.groundY,state.jumpY,rider?.id].join('|'),now=performance.now();if(!socketPreview||socketPreview.state!==s||socketPreview.key!==key||now-socketPreview.time>=100)socketPreview={state:s,key,time:now,values:[0,1,2,3].map(side=>mountAllowed(selected,mountType,side))};sockets=socketPreview.values;}else socketPreview=null;
   // Socket colors are advisory. tapUp and edit still run a fresh full check.
   view.update(s,{floatingRescue:floatingRescuePose(),rowingHands:!state.jumpY&&!state.jumpVelocity&&(steering()||crewHUD?.role==='helm'&&!crewHUD?.walking)?coastRowingHands(getCharacter?.()):null,seaTime:coastOceanTime(),rig:service.ledger?.world.coastRig,rigLevel:service.ledger?.world.coastRig?.equipped??0,crewRole:crewHUD?.role,crewWalking:crewHUD?.walking,crewBoard:rider?.id,harborPreview:harborHUD?.preview,winch:winch?.target,selection:selected,detachments:detaching?coastConnections(s,selected):null,detachLink:detaching?detachLink:null,mounting:mounting?selected:null,mountType,mountSource:mounting?mountSource:null,mountAllowed:side=>sockets[side],preview:unloading?.preview??loading?.preview??(mounting?fitPreview:placement?{part:placement.type,point:placement.point,rotation:placement.rotation,valid:placement.valid}:null),recovery:rescue.open?recoveryPlan:null,design:rescue.open||mounting||detaching||placement?null:book?.preview,hand:grab?[state.position.x,state.groundY+16,state.position.z]:null,handLocal:grab?.local,paddling,oars:oars(),rider,actor:{x:state.position.x,y:state.groundY,z:state.position.z,heading:state.viewHeading}});}
@@ -420,7 +433,7 @@ if(s.goals.sail&&!notifiedSail){notifiedSail=true;toast('★ はじめての船�
   deckWalk(fromX,fromZ,x,z){if(state.map!=='coast')return false;if(islandPortStep({x:fromX,z:fromZ},{x,z},state.groundY,coastHeight))return true;if(coastIslandStep(s,{x:fromX,z:fromZ},{x,z},state.groundY))return true;if(coastGangwayStep(gangways.plans,{x:fromX,z:fromZ},{x,z},gangwayGround))return true;const a=coastSupport(s,fromX,fromZ,state.groundY),b=coastSupport(s,x,z,state.groundY);return !!a&&!!b&&coastAssembly(s,a.id)?.ids.has(b.id)&&Math.abs(a.y-b.y)<=Math.hypot(x-fromX,z-fromZ)*1.4+.03;},
   floorPassageAt(item,fromX,fromZ,x,z){return state.map==='coast'&&!swimming()&&!state.falling&&!state.jumpY&&!state.jumpVelocity&&coastGangwayFloorPassage(gangways.plans,item,{x:fromX,z:fromZ},{x,z},state.groundY,gangwayGround);},
   blockedAt(x,z,fromX,fromZ,actorY,contact,body=null,heading=0){const plank=coastGangwayWalkContact(gangways.plans,{x:fromX,z:fromZ},{x,z},gangwayGround,body&&state.map==='coast'&&!state.falling&&!state.jumpY&&!state.jumpVelocity&&!swimming()?body:null,heading,actorY),crossing=plank&&(plank.approach||coastGangwayStep(gangways.plans,{x:fromX,z:fromZ},{x,z},gangwayGround));for(const o of [...coastVoyageSolids(s),...coastHarborSolids(s),...coastSalvageSolids(s),...coastIslandPropSolids(s)]){if(actorY>=o.maxY)continue;const a=contact(fromX,fromZ,o),b=contact(x,z,o);if(b.intersects&&(!a.intersects||b.penetration>a.penetration+.001))return true;}for(const p of s.parts){if(crossing&&plank.id===p.id&&actorY>=plank.y-4)continue;if(Math.hypot(x-p.p[0],z-p.p[2])>85)continue;const [w,h,d]=SEA_PARTS[p.type].size,up=rotate(p.q,[0,1,0]),top=p.type==='board'?coastSupport(s,x,z)?.y:undefined;if(top!==undefined&&actorY>=top-.5)continue;if(p.id===s.islandBoard?.id&&up[1]>.98&&Number.isFinite(islandPathSurface(fromX,fromZ))&&actorY>=worldPoint(p,[0,3,0])[1]-6.5)continue;if(body){const a=coastBodyPartContact(p,body,{x:fromX,y:actorY,z:fromZ},heading),b=coastBodyPartContact(p,body,{x,y:actorY,z},heading);if(a&&b){if(b.intersects&&(!a.intersects||b.penetration>a.penetration+.001))return true;continue;}}const yaw=Math.atan2(rotate(p.q,[0,0,1])[0],rotate(p.q,[0,0,1])[2]),c={x:p.p[0],z:p.p[2],rotation:yaw,localHalfX:w/2,localHalfZ:d/2,halfX:(w+d)/2,halfZ:(w+d)/2,minY:p.p[1]-h/2,maxY:p.p[1]+h/2,obstacleHeight:p.p[1]+h/2};const a=contact(fromX,fromZ,c),b=contact(x,z,c);if(b.intersects&&(!a.intersects||b.penetration>a.penetration+.001))return true;}return false;},
-  dispose(){if(disposed)return;disposed=true;clearTimeout(saveTimer);pushInput?.dispose();dangerReading.reset();sailingEnd.remove();fallNotice.remove();objectTouch?.dispose();lost();crewHUD?.dispose();harborHUD?.dispose();salvageHUD?.dispose();unloading?.dispose();loading?.dispose();winch?.dispose();book?.dispose();direct.dispose();activityEntry.dispose();gangways.dispose();gangwayView?.dispose();view?.dispose();dock.remove();dialog.remove();help.remove();rescue.remove();button.remove();canvas.removeEventListener('pointerdown',tapDown);canvas.removeEventListener('pointerup',tapUp);canvas.removeEventListener('pointercancel',tapCancel);oarHolds.forEach(h=>h.input.dispose());window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',lost);document.removeEventListener('visibilitychange',lost);window.removeEventListener('pagehide',lost);document.body.classList.remove('coast-physics-active');}};
+  dispose(){if(disposed)return;disposed=true;clearTimeout(saveTimer);pushInput?.dispose();dangerReading.reset();sailingEnd.remove();fallNotice.remove();objectTouch?.dispose();lost();crewHUD?.dispose();harborHUD?.dispose();salvageHUD?.dispose();unloading?.dispose();loading?.dispose();winch?.dispose();book?.dispose();direct.dispose();activityEntry.dispose();gangways.dispose();gangwayView?.dispose();view?.dispose();dock.remove();dialog.remove();help.remove();rescue.remove();button.remove();canvas.removeEventListener('pointerdown',tapDown);canvas.removeEventListener('pointerup',tapUp);canvas.removeEventListener('pointercancel',tapCancel);oarHolds.forEach(h=>h.input.dispose());window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',lost);document.removeEventListener('visibilitychange',lost);window.removeEventListener('pagehide',lost);canvas.removeEventListener('webglcontextlost',lost);document.body.classList.remove('coast-physics-active');}};
 }
 
 

@@ -1082,6 +1082,8 @@ export async function openRainWorksControls({panel,renderer,read,save,leave,alre
  win.addEventListener('keyup',e=>held.delete(e.code),options);
  function clearHeld(){held.clear();pointers.clear();pressedAction=false;excavationCommand=null;}
  win.addEventListener('blur',clearHeld,options);
+ renderer.domElement.addEventListener('webglcontextlost',clearHeld,options);
+ renderer.domElement.addEventListener('webglcontextrestored',clearHeld,options);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearHeld();},options);
  function readControls(){
   const pad=!doc.hidden&&doc.hasFocus()?worksGamepad(win):null;

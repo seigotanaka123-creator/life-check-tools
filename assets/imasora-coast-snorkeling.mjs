@@ -1,7 +1,8 @@
 import {SNORKEL_NET,snorkelNetContact,snorkelNetAim} from './imasora-coast-snorkel-net.mjs?v=120ob';
-import {COAST_ISLANDS} from './imasora-coast-geography.mjs?v=120li';
-import {coastWalkingHeight as ground} from './imasora-coast-layout.mjs?v=120mx';
-import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
+import {COAST_ISLANDS,smooth} from './imasora-coast-geography.mjs?v=120li';
+import {SNORKEL_SHELF,snorkelShelfCenterX} from './imasora-coast-sea-regions.mjs?v=121rg';
+import {COAST_WATER_Y,coastWalkingHeight as ground} from './imasora-coast-layout.mjs?v=121rg';
+import {coastWave} from './imasora-coast-waves.mjs?v=121rg';
 const island=COAST_ISLANDS.find(i=>i.id==='tide-island');
 export const SNORKEL=Object.freeze({island:island.id,x:island.x+650,z:island.landingZ,rx:650,rz:390,entry:Object.freeze({x:island.x+137,z:island.landingZ}),slots:16,air:90,maxDepth:480});
 export const SNORKEL_SURFACE_SPOTS=Object.freeze([-155,155].map(z=>Object.freeze({x:SNORKEL.x-170,z:SNORKEL.z+z})));
@@ -16,14 +17,28 @@ const coveRadius=(x,z,margin=0)=>Math.hypot((x-SNORKEL.x)/(SNORKEL.rx-margin),(z
 export const snorkelInside=(x,z,margin=0)=>coveRadius(x,z,margin)<=1;
 export const snorkelEntryNear=p=>snorkelInside(p.x,p.z)&&Math.hypot(p.x-SNORKEL.entry.x,p.z-SNORKEL.entry.z)<=68;
 export function snorkelFloor(x,z,radius=32){let y=ground(x,z);for(let n=0;n<8;n++){const a=n*Math.PI/4;y=Math.max(y,ground(x+Math.sin(a)*radius,z+Math.cos(a)*radius));}return y+2;}
-export function snorkelCurrent(x,z,depth,clock){
+export const snorkelTide = clock => Math.cos(clock * Math.PI / 84);
+function reefShelter(x, z, sampleY, tide) {
+ const shelf = SNORKEL_SHELF;
+ const along = Math.abs(z - shelf.z);
+ if (along >= shelf.tipHalfLength || sampleY >= shelf.crestY) return 0;
+ const crestX = snorkelShelfCenterX(z);
+ const downstream = (x - crestX) * Math.sign(tide);
+ if (downstream <= 0 || downstream >= shelf.baseHalfWidth * 2.5) return 0;
+ // Only the down-current water below the local crest sits in its wake.
+ const belowCrest = ground(crestX, z) - sampleY;
+ const wake = smooth(0, shelf.baseHalfWidth * .75, downstream)
+   * (1 - smooth(shelf.baseHalfWidth, shelf.baseHalfWidth * 2.5, downstream));
+ return wake * smooth(0, 55, belowCrest) * (1 - smooth(shelf.fullHalfLength, shelf.tipHalfLength, along));
+}
+export function snorkelCurrent(x,z,depth,clock,surfaceY=COAST_WATER_Y){
  const middle=Math.exp(-(((z-SNORKEL.z)/126)**2));
  const channel=clamp((x-SNORKEL.x+440)/190,0,1);
  const distance=Math.min(...SNORKEL_SURFACE_SPOTS.map(spot=>Math.hypot(x-spot.x,z-spot.z)));
  const shelter=clamp(distance/85,0,1);
- const tide=Math.cos(clock*Math.PI/84);
+ const tide=snorkelTide(clock);
  const strength=13*channel*(.16+.84*middle)*(.42+.58*clamp(depth/145,0,1));
- return strength*tide*(.35+.65*shelter);
+ return strength*tide*(.35+.65*shelter)*(1-.72*reefShelter(x,z,surfaceY-depth,tide));
 }
 export function emptySnorkel(){return{version:2,edit:0,clock:0,active:false,diving:false,air:SNORKEL.air,position:{x:SNORKEL.entry.x,y:ground(SNORKEL.entry.x,SNORKEL.entry.z),z:SNORKEL.entry.z},catches:REEF_FISH.map(f=>({id:f.id,count:0,best:0})),generation:Array(16).fill(0),availableAt:Array(16).fill(0)};}
 export function validateSnorkel(s){
@@ -51,7 +66,7 @@ export function createSnorkelSimulation(saved){
   const under=swimming&&p.y+32<w.height-3;
   if(under){record.air=Math.max(0,record.air-dt);if(record.air===0&&!autoSurface){autoSurface=true;surfaced=true;}}else{record.air=Math.min(SNORKEL.air,record.air+dt*24);if(record.air>5)autoSurface=false;}
   const speed=fast?65:46,len=Math.hypot(x,z);if(len>1){x/=len;z/=len;}const drag=1-Math.exp(-dt*7);
-  const current=swimming?snorkelCurrent(p.x,p.z,w.height-p.y,record.clock):0;
+  const current=swimming?snorkelCurrent(p.x,p.z,w.height-p.y,record.clock,w.height):0;
   vx+=(x*speed+(swimming?w.vx*.28:0)+current-vx)*drag;vz+=(z*speed+(swimming?w.vz*.28:0)-vz)*drag;
   // Stop against the actual shore/rocks, with small swept steps. The cove
   // boundary also bounds currents; it never grants swimming in the open sea.

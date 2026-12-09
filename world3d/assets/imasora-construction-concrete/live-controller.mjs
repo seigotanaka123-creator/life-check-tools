@@ -1,21 +1,21 @@
 import {toolkitSummary,toolkitDetails} from '../imasora-construction-toolkit.mjs?v=120ho';
 import {holdDashButtonTemplate} from '../imasora-hold-dash.mjs?v=120od';
-import {createFreeBuildController} from './free-build-controller.mjs?v=121gf';
+import {createFreeBuildController} from './free-build-controller.mjs?v=121uz-map-output';
 import {createEmbeddedSiteView} from './site-view.mjs?v=120ov';
 import {installWorkshopFence} from './workshop-fence.mjs?v=120ov';
 import {constructionMovePadTemplate} from './move-pad.mjs?v=119bf';
 import {onFinishedSurface} from './c2-3d-physics.mjs';
-import {concreteLocation,nextFloorProblem,moveConcreteFloorProblem,concreteBuildOverlap,completedConcreteGeometry,MAX_CONCRETE_FLOORS} from './projects.mjs?v=120pv';
+import {concreteLocation,nextFloorProblem,moveConcreteFloorProblem,concreteBuildOverlap,createConcreteBuildProbe,completedConcreteGeometry,MAX_CONCRETE_FLOORS} from './projects.mjs?v=121uj-concrete-contact-cache';
 import {floorMask,floorPanels,floorPanelsProblem,partCount} from './floor-parts.mjs?v=120hb';
 import {createFloorEditor} from './floor-editor.mjs?v=120hb';
 import {createCompletedFloors} from './completed-floors.mjs?v=120pv';
 import {createProfileSiteController} from '../imasora-construction-profile-site-controller.js?v=120pv';
-import {LIVE_WORLD_DB} from '../imasora-world-save-service.js?v=120pv';
+import {LIVE_WORLD_DB} from '../imasora-world-save-service.js?v=121rh';
 import {availableMixCells,MIX_DURATION_MS,CURE_DURATION_MS} from './mixing.mjs';
 
 // This controller uses only received materials in the world's existing save.
 // Loan stock, test seeding and legacy C1/C2 databases have no entry here.
-export function createLiveConcreteController({service,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onLayoutChange=()=>{},onError}){
+export function createLiveConcreteController({service,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onLayoutChange=()=>{},onError,attachVideoOutput=null}){
  if(service.mode!=='live'||!service.excavationLive||service.store?.name!==LIVE_WORLD_DB)throw Error('通常の工事現場保存が必要です。');
  const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./world-site.css?v=121d1',import.meta.url).href;document.head.append(style);
  const launcher=document.createElement('section');launcher.className='concrete-launcher';
@@ -39,10 +39,17 @@ export function createLiveConcreteController({service,state,scene,camera,charact
  panel.insertAdjacentHTML('beforeend',holdDashButtonTemplate());
  canvas.parentElement.append(panel);panel.addEventListener('pointerdown',e=>e.stopPropagation());
  let active=false,busy=false,clockSaving=false,installed=false,paused=false,issue='',tool='hands',moving=false,work=null,note='',uiElapsed=0,confirmation=null;
- let cachedProject=null,cachedLedger=null,mixId=null,cureId=null,mixMs=0,cureMs=0;
+ let cachedProject=null,cachedLedger=null,siteContact=null,mixId=null,cureId=null,mixMs=0,cureMs=0;
  const inert=new Map(),button=id=>panel.querySelector(`[data-action="${id}"]`);
  panel.querySelector('footer').append(button('placefloor'),button('cancelplace'));
- const project=()=>{if(cachedLedger!==service.ledger){cachedProject=service.constructionConcreteProject;cachedLedger=service.ledger;}return cachedProject;};
+ const project=()=>{
+  if(cachedLedger!==service.ledger){
+   cachedProject=service.constructionConcreteProject;cachedLedger=service.ledger;
+   siteContact=createConcreteBuildProbe(cachedProject);
+  }
+  return cachedProject;
+ };
+ const overlapsBuild=(p,size,options)=>{project();return siteContact(p,size,options);};
  const origin={...concreteLocation(project())},completed=createCompletedFloors(scene);let planning=null,checkBlocked=()=>true,layoutKey=JSON.stringify([origin,project().completedFloors??[]]),completedMenuKey='',lastLayoutProject=null;
  const entry=()=>state.map==='construction'&&!state.ufoBoarded&&Math.abs(state.groundY+state.jumpY)<.5&&Math.hypot(state.position.x-origin.x-32,state.position.z-origin.z-125)<45;
  const canMove=()=>active&&!paused&&!busy&&!clockSaving&&!service.blocked&&!controller.pending&&!confirmation&&!planning;
@@ -218,10 +225,10 @@ export function createLiveConcreteController({service,state,scene,camera,charact
  const shifts={west:[-64,0],east:[64,0],north:[0,-64],south:[0,64]};
  for(const b of panel.querySelectorAll('[data-shift]'))b.onclick=()=>{if(!planning)return;const [x,z]=shifts[b.dataset.shift];planning={...planning,x:(Number.isFinite(planning.x)?planning.x:origin.x)+x,z:(Number.isFinite(planning.z)?planning.z:origin.z)+z};for(const axis of ['x','z'])panel.querySelector(`[data-place="${axis}"]`).value=planning[axis];updatePlanner();};
  const suspend=()=>{confirmation=null;planning=null;view.setPlacementPreview(null);view.cancel();clearInput();if(active){paused=true;if(view.working)view.cancelAction();void flushClocks(true);refresh();}};
- window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});window.addEventListener('pagehide',suspend);
+ window.addEventListener('blur',suspend);canvas.addEventListener('webglcontextlost',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});window.addEventListener('pagehide',suspend);
  sync();
- const free=createFreeBuildController({service,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onLayoutChange,onError,launcher,canEnter:()=>!active&&!busy&&!clockSaving&&!service.blocked});
- return{switchCamera(){if(free.active)free.switchCamera();},get resumePoint(){return free.resumePoint;},resumeSaved:point=>free.resumeSaved(point),autosave:options=>free.active?free.autosave(options):save(),autoSaveReady:reason=>!free.active||free.autoSaveReady(reason),get autosaving(){return free.autosaving;},get jumpMotion(){return free.active?free.jumpMotion:view.jumpMotion??null;},get active(){return active||free.active;},get missionDriver(){return free.missionDriver;},get aboard(){return free.aboard;},get renderQualityIdle(){return free.renderQualityIdle;},get busy(){return busy||clockSaving||free.busy;},doorSpots:name=>free.doorSpots(name),doorTargets:name=>!active&&!busy&&!clockSaving?free.doorTargets(name):[],doorTarget:name=>!active&&!busy&&!clockSaving?free.doorTarget(name):null,enterAtDoor:(name,options)=>!active&&!busy&&!clockSaving?free.enterAtDoor(name,options):false,enterFromOverview:name=>!active&&!busy&&!clockSaving?free.enterFromOverview(name):false,pedestrianBlockedAt:(x,z)=>free.pedestrianBlockedAt(x,z),leave:(...args)=>free.active?free.leave(...args):leave(...args),save:()=>free.active?free.save():save(),toEntrance,install,contactGeometry:()=>({floors:completedConcreteGeometry(project()),walls:free.contactGeometry().walls}),overlapsVehicle:(p,size)=>state.map==='construction'&&free.overlapsVehicle(p,size),overlapsBuild:(p,size)=>state.map==='construction'&&concreteBuildOverlap(project(),p,size),handleKey:e=>free.active?free.handleKey(e):view.handleKey(e),look:(...args)=>free.active?free.look(...args):view.look(...args),update(delta){
+ const free=createFreeBuildController({service,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onLayoutChange,onError,launcher,attachVideoOutput,canEnter:()=>!active&&!busy&&!clockSaving&&!service.blocked});
+ return{switchCamera(){if(free.active)free.switchCamera();},get resumePoint(){return free.resumePoint;},resumeSaved:point=>free.resumeSaved(point),autosave:options=>free.active?free.autosave(options):save(),autoSaveReady:reason=>!free.active||free.autoSaveReady(reason),get autosaving(){return free.autosaving;},get jumpMotion(){return free.active?free.jumpMotion:view.jumpMotion??null;},get active(){return active||free.active;},get missionDriver(){return free.missionDriver;},get aboard(){return free.aboard;},get renderQualityIdle(){return free.renderQualityIdle;},get busy(){return busy||clockSaving||free.busy;},doorSpots:name=>free.doorSpots(name),doorTargets:name=>!active&&!busy&&!clockSaving?free.doorTargets(name):[],doorTarget:name=>!active&&!busy&&!clockSaving?free.doorTarget(name):null,enterAtDoor:(name,options)=>!active&&!busy&&!clockSaving?free.enterAtDoor(name,options):false,enterFromOverview:name=>!active&&!busy&&!clockSaving?free.enterFromOverview(name):false,pedestrianBlockedAt:(x,z)=>free.pedestrianBlockedAt(x,z),leave:(...args)=>free.active?free.leave(...args):leave(...args),save:()=>free.active?free.save():save(),toEntrance,install,contactGeometry:()=>({floors:completedConcreteGeometry(project()),walls:free.contactGeometry().walls}),overlapsVehicle:(p,size)=>state.map==='construction'&&free.overlapsVehicle(p,size),overlapsBuild:(p,size,options)=>state.map==='construction'&&overlapsBuild(p,size,options),handleKey:e=>free.active?free.handleKey(e):view.handleKey(e),look:(...args)=>free.active?free.look(...args):view.look(...args),update(delta){
   if(free.update(delta))return true;
   if(active&&!paused&&!document.hidden){view.tick(delta);if(!busy&&!clockSaving&&!service.blocked&&!controller.pending&&!confirmation){const p=project(),dt=Math.max(0,Math.min(.05,delta))*1000;if(p.mixer?.pending)mixMs=Math.min(MIX_DURATION_MS-p.mixer.pending.elapsedMs,mixMs+dt);if(p.site.stage==='curing'&&p.cureElapsedMs!=null)cureMs=Math.min(CURE_DURATION_MS-p.cureElapsedMs,cureMs+dt);void flushClocks();}}
   uiElapsed+=delta;if(uiElapsed>.12){uiElapsed=0;refresh();}return active;

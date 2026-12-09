@@ -1,12 +1,13 @@
 import{makePipeLink,transferPipeLink,connectedPipe,makePipeBranch,transferPipeNetwork}from'./imasora-construction-pipe-links.mjs?v=120pl';
 import{girders,girderWood}from'./imasora-construction-girder-shape.mjs?v=120pl';
 import{floorParts}from'./imasora-construction-reel-stairs.mjs?v=120pi';
-import{repeatLevels,levelProblem,LEVEL_MAX_Y}from'./imasora-construction-reel-levels.mjs?v=120pm';
+import{repeatLevels,levelProblem,LEVEL_MAX_Y}from'./imasora-construction-reel-levels.mjs?v=121tq-upper-roads';
 // Shared bounded geometry/gesture model. Persistence belongs to each caller.
-import{roomStructureProblem,editStructure,wallParts,structureParts}from'./imasora-construction-reel-structure.mjs?v=120pm';
+import{roomStructureProblem,editStructure,wallParts,structureParts}from'./imasora-construction-reel-structure.mjs?v=121tq-upper-roads';
 import{REPEAT_TYPES,repeatRooms}from'./imasora-construction-reel-repeat.mjs?v=120pm';
-import{editReelBook,placeReelBook,validateReelBook}from'./imasora-construction-reel-book.mjs?v=120ps';
+import{editReelBook,importReelWord,placeReelBook,validateReelBook}from'./imasora-construction-reel-book.mjs?v=121to-reel-share';
 import{railRun}from'./imasora-construction-reel-rails.mjs?v=120pi';
+import{curveProblem,curveParts,curveOverlap}from'./imasora-construction-reel-curves.mjs?v=121rh';
 export const REEL_KEY='imasora-construction-reel-preview-v1';
 export const REEL={grid:8,min:16,max:256,bound:240,height:128,rooms:16,history:10};
 export const REEL_SIDES=['north','east','south','west'];
@@ -26,6 +27,22 @@ export function reelRoomProblem(room,others=[],bounds={minX:-240,maxX:240,minZ:-
  return roomStructureProblem(room);
 }
 export function reelDraft(state,action,bounds){
+ if(action?.type==='CURVE_REMOVE'){
+  if(!state.curves?.some(c=>c.id===action.id))return {problem:'片付ける曲線を選ぼう。'};
+  return {rooms:state.rooms,selected:state.selected,nextId:state.nextId,curves:state.curves.filter(c=>c.id!==action.id),problem:''};
+ }
+ if(action?.type==='CURVE'){
+  const curves=state.curves??[],index=curves.findIndex(c=>c.id===action.id);
+  if(action.id!==0&&index<0)return {problem:'引き直す曲線を選ぼう。'};
+  if(index<0&&curves.length>=8)return {problem:'曲線は現場に8本までだよ。'};
+  const curve={id:action.id||state.nextId,kind:action.kind,baseY:action.baseY,points:action.points};
+  if(index>=0&&(curves[index].baseY!==curve.baseY||curves[index].kind!==curve.kind))return {problem:'同じ曲線の持ち手を引こう。'};
+  const problem=curveProblem(curve,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240});
+  if(problem)return {problem};
+  const parts=curveParts(curve),others=reelParts(state.rooms).concat(curves.filter(c=>c.id!==curve.id).flatMap(curveParts));
+  const next=index<0?[...curves,curve]:curves.map(c=>c.id===curve.id?curve:c);
+  return {rooms:state.rooms,selected:state.selected,curves:next,curve,parts,nextId:state.nextId+(index<0?1:0),problem:parts.some(p=>others.some(b=>curveOverlap(p,b)))?'ほかの作品と重なるよ。少し離して描こう。':''};
+ }
  if(!action||action.type==='FLOOR'&&![action.start?.x,action.start?.z,action.end?.x,action.end?.z].every(finite))return{problem:'床の場所をえらび直そう'};
  const rooms=copy(state.rooms);let selected=state.selected,nextId=state.nextId,room;
  if(action.type==='FLOOR'){
@@ -39,7 +56,7 @@ export function reelDraft(state,action,bounds){
   else room[({north:'z0',east:'x1',south:'z1',west:'x0'})[action.side]]=snap(action.coordinate);
  }else if(action.type==='LEVEL_COPY'){const draft=repeatLevels(rooms,action,nextId);if(draft.problem)return draft;for(const r of rooms){const problem=reelRoomProblem(r,rooms,bounds);if(problem)return{...draft,problem};}const problem=levelProblem(rooms);return{...draft,problem};}
  else if(action.type==='RAIL_RUN'){const draft=railRun(rooms,action,nextId);if(draft.problem)return draft;for(const r of rooms){const problem=reelRoomProblem(r,rooms,bounds);if(problem)return{...draft,problem};}return{...draft,problem:levelProblem(draft.rooms)};}
- else if(action.type==='BOOK_PLACE'){const draft=placeReelBook(state,action);if(draft.problem)return draft;for(const r of draft.previewRooms){const problem=reelRoomProblem(r,draft.rooms,bounds);if(problem)return{...draft,problem};}return{...draft,problem:levelProblem(draft.rooms)};}
+ else if(action.type==='BOOK_PLACE'){const draft=placeReelBook(state,action);if(draft.problem)return draft;for(const c of draft.placedCurves??[]){const issue=curveProblem(c,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240});if(issue)return{...draft,problem:issue};}for(const r of draft.previewRooms){const problem=reelRoomProblem(r,draft.rooms,bounds);if(problem)return{...draft,problem};}return{...draft,problem:levelProblem(draft.rooms)};}
  else if(REPEAT_TYPES.includes(action.type)){const draft=repeatRooms(rooms,action,nextId);if(draft.problem)return draft;for(const r of rooms){const problem=reelRoomProblem(r,rooms,bounds);if(problem)return{...draft,problem};}return{...draft,problem:levelProblem(draft.rooms)};}
  else if(action.type==='PIPE_BRANCH'||action.type==='PIPE_NETWORK_SEND'){room=rooms.find(r=>r.id===action.id);if(!room)return{problem:'床をえらぼう。'};try{if(action.type==='PIPE_BRANCH'){const item=makePipeBranch(rooms,room.id,action.parentId,action.segment,action.side,action.toRoom,action.to),problem=editStructure(room,{type:'DETAIL',item});if(problem)throw Error(problem);}else transferPipeNetwork(rooms,action);}catch(e){return{problem:e.message,room};}selected=room.id;}
  else if(action.type==='PIPE_LINK'||action.type==='PIPE_SEND'){room=rooms.find(r=>r.id===action.id);if(!room)return{problem:'床をえらぼう。'};try{if(action.type==='PIPE_LINK'){if(connectedPipe(rooms,room.id,action.from)||connectedPipe(rooms,action.toRoom,action.to))throw Error('この出口には配管があるよ。先に外そう。');const item=makePipeLink(rooms,room.id,action.from,action.toRoom,action.to,action.side),problem=editStructure(room,{type:'DETAIL',item});if(problem)throw Error(problem);}else transferPipeLink(rooms,room,action);}catch(e){return{problem:e.message,room};}selected=room.id;}
@@ -48,13 +65,20 @@ export function reelDraft(state,action,bounds){
  return{rooms,selected,nextId,room,problem:''};
 }
 export function commitReel(state,action,bounds){
+ if(action?.type==='BOOK_IMPORT'){
+  try{
+   const next=importReelWord(state,action,reelRoomProblem,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240});
+   return {state:next,changed:true,problem:''};
+  }catch(error){return {state,changed:false,problem:error.message};}
+ }
  if(action?.type==='BOOK_SAVE'||action?.type==='BOOK_REMOVE'){try{const next=editReelBook(state,action);return{state:next,changed:JSON.stringify(next)!==JSON.stringify(state),problem:''};}catch(e){return{state,changed:false,problem:e.message};}}
  const draft=reelDraft(state,action,bounds);draft.problem ||= draft.rooms?levelProblem(draft.rooms):'';if(draft.problem)return{state,changed:false,problem:draft.problem};
- if(JSON.stringify(draft.rooms)===JSON.stringify(state.rooms))return{state,changed:false,problem:''};
- const past=[...state.past,{rooms:copy(state.rooms),selected:state.selected}].slice(-REEL.history);
+ if(JSON.stringify(draft.rooms)===JSON.stringify(state.rooms)&&(!draft.curves||JSON.stringify(draft.curves)===JSON.stringify(state.curves)))return{state,changed:false,problem:''};
+ const past=[...state.past,{rooms:copy(state.rooms),selected:state.selected,...(state.curves?{curves:copy(state.curves)}:{})}].slice(-REEL.history);
+ if(draft.curves||state.curves)return {state:{...state,version:7,book:state.book??{nextId:1,entries:[]},rooms:draft.rooms,curves:copy(draft.curves??state.curves),selected:draft.selected,nextId:draft.nextId,past},changed:true,problem:''};
  return{state:{version:state.version===6?6:state.version===5||draft.rooms.some(r=>r.floorMaterial)?5:action.type==='LEVEL_COPY'||state.version===4?4:state.version===3?3:state.version===2||draft.rooms.some(r=>r.structure)?2:1,nextId:draft.nextId,selected:draft.selected,rooms:draft.rooms,past,...(state.book?{book:state.book}:action.type==='LEVEL_COPY'||draft.rooms.some(r=>r.floorMaterial)?{book:{nextId:1,entries:[]}}:{})},changed:true,problem:''};
 }
-export function undoReel(state){if(!state.past.length)return state;const last=state.past.at(-1),rooms=copy(last.rooms);for(const r of rooms){const s=state.rooms.find(p=>p.id===r.id)?.structure;if(s){r.structure??={version:1,nextId:1,items:[]};r.structure.nextId=Math.max(r.structure.nextId,s.nextId);}}return{...state,rooms,selected:last.selected,past:state.past.slice(0,-1)};}
+export function undoReel(state){if(!state.past.length)return state;const last=state.past.at(-1),rooms=copy(last.rooms);for(const r of rooms){const s=state.rooms.find(p=>p.id===r.id)?.structure;if(s){r.structure??={version:1,nextId:1,items:[]};r.structure.nextId=Math.max(r.structure.nextId,s.nextId);}}return{...state,rooms,...(state.curves?{curves:copy(last.curves??[])}:{}),selected:last.selected,past:state.past.slice(0,-1)};}
 export function reelParts(rooms){
  const parts=[];for(const r of rooms){const w=r.x1-r.x0,d=r.z1-r.z0,x=(r.x0+r.x1)/2,z=(r.z0+r.z1)/2;
   parts.push(...floorParts(r));
@@ -69,8 +93,15 @@ export function reelEstimate(rooms){return reelVolume(rooms)/768;}
 export function readReel(raw,bounds){
  try{
   if(typeof raw!=='string'||raw.length>1000000)return null;const s=JSON.parse(raw);
-  if(![1,2,3,4,5,6].includes(s?.version)||!Number.isSafeInteger(s.nextId)||s.nextId<1||s.nextId>1e8||!Array.isArray(s.rooms)||!Array.isArray(s.past)||s.past.length>10||!validateReelBook(s,reelRoomProblem,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240}))return null;
+  if(![1,2,3,4,5,6,7].includes(s?.version)||!Number.isSafeInteger(s.nextId)||s.nextId<1||s.nextId>1e8||!Array.isArray(s.rooms)||!Array.isArray(s.past)||s.past.length>10||!validateReelBook(s,reelRoomProblem,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240}))return null;
   function valid(rooms,selected){if(!Array.isArray(rooms)||rooms.length>16)return false;const ids=new Set();for(const r of rooms){if(!Number.isInteger(r.id)||r.id<1||r.id>=s.nextId||ids.has(r.id)||r.floorMaterial!==undefined&&s.version<5||!r.walls||Object.keys(r.walls).length!==4||reelRoomProblem(r,rooms,bounds)||r.y!==undefined&&(!finite(r.y)||r.y< -32||r.y>(s.version>=4?LEVEL_MAX_Y:48)))return false;ids.add(r.id);}return !levelProblem(rooms)&&(selected===null||ids.has(selected));}
-  return valid(s.rooms,s.selected)&&s.past.every(p=>valid(p.rooms,p.selected))?s:null;
+  function validCurves(rooms,curves){
+   if(curves===undefined)return true;
+   if(s.version!==7||!Array.isArray(curves)||curves.length>8)return false;
+   const ids=new Set(rooms.map(r=>r.id));
+   for(const curve of curves){if(curveProblem(curve,bounds??{minX:-240,maxX:240,minZ:-240,maxZ:240})||ids.has(curve.id)||curve.id>=s.nextId)return false;ids.add(curve.id);}
+   return true;
+  }
+  return (s.version!==7||Array.isArray(s.curves))&&valid(s.rooms,s.selected)&&validCurves(s.rooms,s.curves)&&s.past.every(p=>valid(p.rooms,p.selected)&&validCurves(p.rooms,p.curves))?s:null;
  }catch{return null;}
 }

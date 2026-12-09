@@ -3,8 +3,117 @@ import {createVehicleSelector} from './imasora-construction-vehicle-select.mjs?v
 import {installPopMenus} from './imasora-pop-menu.mjs?v=120dm';
 import {LESSONS,SHOVEL_ICON} from './imasora-construction-guide-data.mjs?v=121d3';
 import {createTouchLayoutSettings} from './imasora-touch-layout.mjs?v=120og';
+
+const videoMapNames=new Map([
+ ['coast','海岸'],
+ ['construction','工事現場'],
+ ['sky','空マップ'],
+ ['space','宇宙'],
+ ['mars','アマネ星'],
+]);
+function createMapVideoOutput({canvas,getMap,canStart,redraw}){
+ const panels=new Set();
+ let createOutput=null,loading=false,view=null,noticeText='',guideNumber=0;
+ let photo=null,photoNotice='',loadingPhoto=false;
+ function refresh(){
+  const supported=videoMapNames.has(getMap());
+  const ready=supported&&canStart();
+  const disabled=!view&&(!createOutput||!ready);
+  const label=view?'配信用画面を閉じる':'配信用画面を開く';
+  for(const {section,button,notice,photoButton,photoStatus} of panels){
+   section.hidden=!supported;
+   button.disabled=disabled;
+   button.textContent=label;
+   notice.textContent=noticeText;
+   notice.hidden=!noticeText;
+   photoButton.disabled=!ready||!photo||photo.pending;
+   photoStatus.textContent=photoNotice;
+   photoStatus.hidden=!photoNotice;
+  }
+ }
+ function message(text){noticeText=text;refresh();}
+ function close(text=''){
+  view?.output.close();
+  view=null;
+  message(text);
+ }
+ async function prepareVideo(){
+  refresh();
+  if(!videoMapNames.has(getMap())||loading||createOutput)return;
+  if(typeof canvas.captureStream!=='function'){
+   message('このブラウザでは配信用画面を開けません。');
+   return;
+  }
+  loading=true;
+  message('配信用画面を準備しています。');
+  try{
+   ({createLiveOutput:createOutput}=await import('./imasora-live-broadcast-output.mjs?v=121uz-map-output'));
+   message('');
+  }catch{message('配信用画面を読み込めませんでした。メニューを開き直してください。');}
+  finally{loading=false;refresh();}
+ }
+ async function preparePhoto(){
+  if(!videoMapNames.has(getMap())||loadingPhoto||photo)return;
+  loadingPhoto=true;
+  try{
+   const {createGamePhotoOutput}=await import('./imasora-game-photo-output.mjs?v=121uz-map-output');
+   photo=createGamePhotoOutput({canvas,getScene:()=>canStart()?videoMapNames.get(getMap()):null,onChange(text){photoNotice=text;refresh();}});
+   photoNotice='';
+  }catch{photoNotice='画像を準備できませんでした。メニューを開き直してください。';}
+  finally{loadingPhoto=false;refresh();}
+ }
+ function prepare(){void prepareVideo();void preparePhoto();}
+ function toggle(afterOpen){
+  if(view){close('配信用画面を閉じました。');return;}
+  const map=getMap(),gameName=videoMapNames.get(map);
+  if(!createOutput||!gameName||!canStart())return;
+  const output=createOutput({canvas,gameName,videoOnly:true,onLost(){
+   if(view?.output!==output)return;
+   view=null;message('配信用画面を終了しました。');
+  }});
+  try{output.open();}
+  catch(error){message(error.message);return;}
+  view={output,map};
+  message('');
+  afterOpen();
+  redraw();
+ }
+ function attach(mount,afterOpen=()=>{}){
+  const section=document.createElement('section'),guideId='world-video-output-guide-'+(++guideNumber);
+  section.className='world-video-output';
+  section.innerHTML=`<h3>ゲームの映像・写真</h3>
+    <p>3Dの映像だけを別ウィンドウで表示したり、いまの1枚を画像に保存できます。マップを移動すると配信用画面は閉じます。</p>
+    <div class="world-video-actions">
+      <button type="button" data-world-video-toggle disabled>配信用画面を開く</button>
+      <button type="button" data-world-photo-save disabled>画像で保存</button>
+    </div>
+    <p data-world-video-notice role="status" hidden></p>
+    <p data-world-photo-notice role="status" hidden></p>`;
+  section.querySelector('p').id=guideId;
+  const button=section.querySelector('[data-world-video-toggle]'),photoButton=section.querySelector('[data-world-photo-save]');
+  button.setAttribute('aria-describedby',guideId);
+  photoButton.setAttribute('aria-describedby',guideId);
+  button.onclick=()=>toggle(afterOpen);
+  photoButton.onclick=()=>photo?.request();
+  const binding={section,button,photoButton,notice:section.querySelector('[data-world-video-notice]'),photoStatus:section.querySelector('[data-world-photo-notice]')};
+  panels.add(binding);
+  mount.prepend(section);
+  refresh();
+  return{prepare,dispose(){panels.delete(binding);section.remove();}};
+ }
+ function leave(){
+  photo?.cancel();
+  photoNotice='';
+  close();
+ }
+ window.addEventListener('pagehide',leave);
+ return{attach,refresh,capturePhotoFrame(){photo?.captureFrame();},keepMap(map){
+  if(map!==getMap()||view&&view.map!==map)leave();
+ },leave,status(text){view?.output.update(text);}};
+}
+
 // Existing action elements keep their handlers, save guards and entry checks.
-export function createWorldPlayerUI({clearInput=()=>{},getMap=()=>'',onReturnTown=null,onRace=null,onWalkVehicle=null,canWalkVehicle=()=>false,onEarthBuild=null}={}){
+export function createWorldPlayerUI({clearInput=()=>{},getMap=()=>'',onReturnTown=null,onWalkVehicle=null,canWalkVehicle=()=>false,onEarthBuild=null,videoCapture=null}={}){
  if(new URLSearchParams(location.search).get('developer')==='1'){document.body.classList.remove('world-player-game');return{get open(){return false;}};}
  const q=s=>document.querySelector(s),header=q('.world-header'),toolbar=q('.world-toolbar'),card=q('.control-card');
  card.querySelector('.panel-section')?.setAttribute('data-player-debug','');
@@ -15,6 +124,8 @@ export function createWorldPlayerUI({clearInput=()=>{},getMap=()=>'',onReturnTow
  const settingsNav=document.createElement('button');settingsNav.type='button';settingsNav.dataset.playerNav='settings';settingsNav.textContent='設定';settingsNav.setAttribute('aria-pressed','false');menu.querySelector('.world-menu-tabs').append(settingsNav);
  const touchLayout=createTouchLayoutSettings({clearInput});
  const settings=document.createElement('div');settings.dataset.playerPane='settings';settings.hidden=true;settings.append(touchLayout.panel);const keyboardPanel=keyboard?.createPanel({clearInput});if(keyboardPanel)settings.append(keyboardPanel);menu.querySelector('.world-player-menu-scroll').append(settings);
+ const mapOutput=videoCapture&&createMapVideoOutput({...videoCapture,getMap});
+ const outputSettings=mapOutput?.attach(settings,()=>close());
  const keyboardHelp=menu.querySelector('.world-player-help p:nth-of-type(2)');
  const status=bar.querySelector('[data-player-status]');status.append(q('#sceneTitle'),q('#saveState'));const cameras=document.createElement('div');cameras.className='world-camera-controls camera-distance-control';cameras.setAttribute('role','group');cameras.setAttribute('aria-label','カメラ');const distance=q('#cameraDistanceButton'),mode=q('#cameraModeButton');distance.before(cameras);mode.classList.add('camera-distance-control');cameras.append(q('#emergencyEscapeButton'),distance,mode);cameras.addEventListener('pointerdown',event=>event.stopPropagation());
  menu.querySelector('[data-player-maps]').append(q('#mapTabs'));const tools=menu.querySelector('[data-player-tools]');for(const id of ['materialGuideButton','constructionDeliveryButton','saveButton','resetButton','labelsButton']){const el=q('#'+id);if(el)tools.append(el);}
@@ -22,7 +133,6 @@ export function createWorldPlayerUI({clearInput=()=>{},getMap=()=>'',onReturnTow
  const townNote=document.createElement('p');townNote.setAttribute('role','status');townNote.style.cssText='font-size:13px;margin:6px 0 0';townNote.textContent='現場をセーブして、街へ戻るよ。';
  menu.querySelector('[data-player-maps]').after(town,townNote);let returning=false;
  town.onclick=async()=>{if(returning||!onReturnTown)return;returning=true;clearInput();town.disabled=true;menu.inert=true;town.textContent='セーブして街へ…';townNote.textContent='現場のセーブをたしかめているよ。';try{if(await onReturnTown()===false)townNote.textContent='セーブをたしかめてから、もう一度押してね。';}catch{townNote.textContent='セーブできなかったよ。現場に残って、セーブをたしかめてね。';}finally{returning=false;menu.inert=false;town.disabled=false;town.textContent='🏘️ 街へ戻る';}};
- const raceSection=document.createElement('section'),raceTitle=document.createElement('h3'),raceButton=document.createElement('button'),raceNote=document.createElement('p');raceButton.type='button';raceButton.dataset.playerRace='';raceSection.className='world-amane-race';raceNote.setAttribute('role','status');raceSection.append(raceTitle,raceButton,raceNote);menu.querySelector('[data-player-pane="home"]').prepend(raceSection);let enteringRace=false;raceButton.onclick=async()=>{if(enteringRace||!onRace)return;enteringRace=true;clearInput();raceButton.disabled=true;raceNote.textContent='今いる場所をセーブしているよ。';try{if(await onRace()===false)raceNote.textContent='安全に立ち止まり、ほかの操作を終えてから出発しよう。';}catch{raceNote.textContent='セーブできなかったよ。今のマップに残っているので、もう一度たしかめてね。';}finally{enteringRace=false;raceButton.disabled=false;}};
  const backup=q('.status-stack a');if(backup){backup.textContent='セーブのヘルプ';tools.append(backup);}const delivery=tools.querySelector('#constructionDeliveryButton')??q('#constructionDeliveryButton');if(delivery){const place=document.createElement('section');place.dataset.playerDelivery='';place.className='world-yard-delivery';place.innerHTML='<h3>建材受取所</h3><p>街の材料を受け取り、生コンの材料を工房へ運べるよ。海辺で開けた分は受取済みだよ。</p>';place.append(delivery);menu.querySelector('[data-player-facilities]').append(place);}menu.querySelector('[data-player-facilities]').append(card);
  const amaneFacility=document.createElement('section');
  amaneFacility.className='world-amane-facility';
@@ -59,19 +169,19 @@ export function createWorldPlayerUI({clearInput=()=>{},getMap=()=>'',onReturnTow
  for(const group of ['はじめに','働く車','手作業']){const h=document.createElement('h4');h.textContent=group;const grid=document.createElement('div');grid.className='world-lesson-grid';for(const l of LESSONS.filter(x=>x.group===group)){const b=document.createElement('button');b.type='button';b.dataset.playerLesson=l.id;b.innerHTML='<span aria-hidden="true"></span><strong></strong><small></small>';if(l.id==='shovel')b.querySelector('span').innerHTML=SHOVEL_ICON;else b.querySelector('span').textContent=l.icon;b.querySelector('strong').textContent=l.name;b.querySelector('small').textContent=l.summary;b.onclick=()=>openGuide(l.id);grid.append(b);}menu.querySelector('[data-player-lessons]').append(h,grid);}
  header.append(bar);document.body.append(menu);toolbar.hidden=true;
  const openButton=bar.querySelector('[data-player-menu]'),closeButton=menu.querySelector('[data-player-close]');
- function pane(name){keyboard?.cancelCapture();menu.classList.toggle('keyboard-settings-open',name==='settings');menu.querySelectorAll('[data-player-pane]').forEach(el=>el.hidden=el.dataset.playerPane!==name);menu.querySelectorAll('[data-player-nav]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.playerNav===name)));menu.querySelector('.world-player-menu-scroll').scrollTop=0;}
+ function pane(name){keyboard?.cancelCapture();menu.classList.toggle('keyboard-settings-open',name==='settings');menu.querySelectorAll('[data-player-pane]').forEach(el=>el.hidden=el.dataset.playerPane!==name);menu.querySelectorAll('[data-player-nav]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.playerNav===name)));menu.querySelector('.world-player-menu-scroll').scrollTop=0;if(name==='settings')void outputSettings?.prepare();}
  const close=()=>{if(touchLayout.open){touchLayout.close();return;}keyboard?.cancelCapture();clearInput();if(guide.open)closeGuide();if(menu.open)menu.close();openButton.setAttribute('aria-expanded','false');};
  const openMenu=(name='home')=>{clearInput();sync();pane(name);if(!menu.open)menu.showModal();openButton.setAttribute('aria-expanded','true');closeButton.focus();};
  openButton.onclick=()=>openMenu();closeButton.onclick=close;menu.querySelectorAll('[data-player-nav]').forEach(b=>b.onclick=()=>pane(b.dataset.playerNav));
  bar.querySelector('[data-player-facility-shortcut]').onclick=()=>openMenu('facilities');bar.querySelector('[data-player-help-shortcut]').onclick=()=>openMenu('help');buildShortcut.onclick=()=>{if(onEarthBuild){openEarth();return;}clearInput();if(start&&!start.disabled&&!start.hidden)start.click();};
  menu.addEventListener('close',()=>{keyboard?.cancelCapture();clearInput();openButton.setAttribute('aria-expanded','false');});menu.addEventListener('cancel',e=>{keyboard?.cancelCapture();clearInput();if(returning)e.preventDefault();});
- menu.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('.touch-layout-settings,.keyboard-settings,.pop-choices,.pop-subpage,.pop-nav-card,.pop-check-choice')&&!b.matches('[data-player-close],[data-player-nav],[data-player-lesson],[data-player-town],[data-player-race],[data-player-fleet],[data-player-parking]'))close();},true);
+ menu.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('.touch-layout-settings,.keyboard-settings,.world-video-output,.pop-choices,.pop-subpage,.pop-nav-card,.pop-check-choice')&&!b.matches('[data-player-close],[data-player-nav],[data-player-lesson],[data-player-town],[data-player-fleet],[data-player-parking]'))close();},true);
  let backdropStart=false;
  const outside=e=>{const r=menu.getBoundingClientRect();return e.target===menu&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);};
  menu.addEventListener('pointerdown',e=>{backdropStart=outside(e);});
- menu.addEventListener('click',e=>{if(backdropStart&&outside(e)&&!returning&&!enteringRace)close();backdropStart=false;});
+ menu.addEventListener('click',e=>{if(backdropStart&&outside(e)&&!returning)close();backdropStart=false;});
  menu.addEventListener('keydown',e=>e.stopPropagation());menu.addEventListener('keyup',e=>e.stopPropagation());
- function sync(){connectStart();const map=getMap(),amane=map==='mars';amaneFacility.hidden=!amane;raceSection.hidden=!amane||!onRace;raceTitle.textContent='アマネ星であそぶ';raceButton.textContent='🚙 アマネ星のレース';if(!enteringRace)raceNote.textContent='車を調整して、クレーターのラリーへ。';const construction=map==='construction';town.hidden=townNote.hidden=!['construction','coast'].includes(getMap())||typeof onReturnTown!=='function';menu.classList.toggle('world-play-menu',construction);if(backup)backup.hidden=true;const lateCatalog=card.querySelector('#buildCatalogButton');if(lateCatalog){if(lateCatalog.textContent!=='建物をえらぶ')lateCatalog.textContent='建物をえらぶ';const section=lateCatalog.closest('section'),heading=section?.querySelector('h2'),copy=section?.querySelector('.muted');if(heading&&heading.textContent!=='建物を建てる')heading.textContent='建物を建てる';if(copy&&copy.textContent!=='建てたい物をえらび、緑色の枠を見てから置こう。')copy.textContent='建てたい物をえらび、緑色の枠を見てから置こう。';}menu.querySelector('#world-player-menu-title').textContent=construction?'工事メニュー':amane?'アマネ星メニュー':'冒険メニュー';const notice=card.querySelector('#world-save-version-notice'),noticeText='セーブを新しい仕組みに引き継いだよ。前のセーブも大切に残しているよ。古い画面で遊んでいるときは、先にセーブしてから開きなおしてね。';if(notice&&notice.textContent!==noticeText)notice.textContent=noticeText;const intro=card.querySelector('.concrete-launcher>p');if(intro&&intro.textContent!=='材料を受け取り、床や壁をつくる工房だよ。')intro.textContent='材料を受け取り、床や壁をつくる工房だよ。';bar.querySelector('.world-construction-shortcuts').hidden=!construction;buildShortcut.hidden=!start&&!onEarthBuild;buildShortcut.disabled=!onEarthBuild&&(!start||start.disabled||start.hidden);menu.querySelector('.world-construction-start').hidden=!construction||!start&&!onEarthBuild;menu.querySelector('[data-player-yard-list]').hidden=!construction;const deliveryPane=menu.querySelector('[data-player-delivery]');if(deliveryPane)deliveryPane.hidden=!construction;menu.querySelector('[data-player-lessons]').hidden=!construction;menu.querySelector('[data-player-pane="help"]>h3').textContent=construction?'見て覚えよう！':'遊び方';menu.querySelector('[data-player-pane="help"]>p').hidden=!construction;menu.querySelector('.world-facilities-intro').hidden=!construction;document.body.classList.toggle('world-construction-menu',construction);updateKeyboardHelp();}
+ function sync(){connectStart();const map=getMap(),amane=map==='mars';amaneFacility.hidden=!amane;const construction=map==='construction';town.hidden=townNote.hidden=!['construction','coast'].includes(getMap())||typeof onReturnTown!=='function';menu.classList.toggle('world-play-menu',construction);if(backup)backup.hidden=true;const lateCatalog=card.querySelector('#buildCatalogButton');if(lateCatalog){if(lateCatalog.textContent!=='建物をえらぶ')lateCatalog.textContent='建物をえらぶ';const section=lateCatalog.closest('section'),heading=section?.querySelector('h2'),copy=section?.querySelector('.muted');if(heading&&heading.textContent!=='建物を建てる')heading.textContent='建物を建てる';if(copy&&copy.textContent!=='建てたい物をえらび、緑色の枠を見てから置こう。')copy.textContent='建てたい物をえらび、緑色の枠を見てから置こう。';}menu.querySelector('#world-player-menu-title').textContent=construction?'工事メニュー':amane?'アマネ星メニュー':'冒険メニュー';const notice=card.querySelector('#world-save-version-notice'),noticeText='セーブを新しい仕組みに引き継いだよ。前のセーブも大切に残しているよ。古い画面で遊んでいるときは、先にセーブしてから開きなおしてね。';if(notice&&notice.textContent!==noticeText)notice.textContent=noticeText;const intro=card.querySelector('.concrete-launcher>p');if(intro&&intro.textContent!=='材料を受け取り、床や壁をつくる工房だよ。')intro.textContent='材料を受け取り、床や壁をつくる工房だよ。';bar.querySelector('.world-construction-shortcuts').hidden=!construction;buildShortcut.hidden=!start&&!onEarthBuild;buildShortcut.disabled=!onEarthBuild&&(!start||start.disabled||start.hidden);menu.querySelector('.world-construction-start').hidden=!construction||!start&&!onEarthBuild;menu.querySelector('[data-player-yard-list]').hidden=!construction;const deliveryPane=menu.querySelector('[data-player-delivery]');if(deliveryPane)deliveryPane.hidden=!construction;menu.querySelector('[data-player-lessons]').hidden=!construction;menu.querySelector('[data-player-pane="help"]>h3').textContent=construction?'見て覚えよう！':'遊び方';menu.querySelector('[data-player-pane="help"]>p').hidden=!construction;menu.querySelector('.world-facilities-intro').hidden=!construction;document.body.classList.toggle('world-construction-menu',construction);updateKeyboardHelp();}
  const watch=new MutationObserver(sync);watch.observe(q('#sceneTitle'),{childList:true,subtree:true});watch.observe(card,{childList:true,subtree:true});sync();installPopMenus({onPeekStart:clearInput});
- return{get open(){return menu.open||guide.open||touchLayout.open||fleetSelector.open;},get guideOpen(){return guide.open;},close,show:openMenu,showFleet:()=>fleetSelector.show()};
+ return{get open(){return menu.open||guide.open||touchLayout.open||fleetSelector.open;},get guideOpen(){return guide.open;},close,show:openMenu,showFleet:()=>fleetSelector.show(),videoOutput:mapOutput};
 }

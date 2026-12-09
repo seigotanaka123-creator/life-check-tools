@@ -1,16 +1,37 @@
 // Only device input and interruption cleanup are shared. No race state or physics.
-export function bindRaceActions({root,bindings,paused,pause,canvas,events=window,doc=document}){
- const keys=new Set(),touches=new Map(),listeners=[];let axis={x:0,z:0},padId=null;const pad=root.querySelector('[data-pad]'),nub=pad?.querySelector('i');
+export const SKY_RACE_BINDINGS=Object.freeze({
+ KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back',
+ KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
+ KeyJ:'jump',KeyK:'dash',Space:'jump',KeyB:'jump',ShiftLeft:'dash',ShiftRight:'dash',
+});
+export const SKY_RACE_KEY_HINTS=Object.freeze({jump:'KeyJ',dash:'KeyK'});
+
+export function isRaceCommandEvent(event){
+ return !event.isComposing&&event.keyCode!==229&&event.key!=='Process'&&
+  !event.ctrlKey&&!event.metaKey&&!event.altKey&&
+  !event.target?.closest?.('input,textarea,select,[contenteditable],[role="textbox"]');
+}
+export function bindRaceActions({root,bindings,keyHints={},paused,pause,canvas,events=window,doc=document}){
+ const keys=new Set(),touches=new Map(),listeners=[],hintedButtons=new Map();let axis={x:0,z:0},padId=null;const pad=root.querySelector('[data-pad]'),nub=pad?.querySelector('i');
  const guide=pad&&globalThis.IMASORA_BUTTON_FEEDBACK?.createDirections(root,'race-direction-guide');
  guide?.show([['forward','前へ'],['left','左へ'],['back','後ろへ'],['right','右へ']]);
  const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);listeners.push(()=>el.removeEventListener(type,fn,options));};
- function clear(){keys.clear();axis={x:0,z:0};const previousPad=padId;padId=null;if(previousPad!==null&&pad?.hasPointerCapture?.(previousPad))try{pad.releasePointerCapture(previousPad);}catch{}if(nub)nub.style.transform='translate(0px,0px)';for(const [el,p]of touches){touches.delete(el);try{if(el.hasPointerCapture?.(p.id))el.releasePointerCapture(p.id);}catch{}}}
- const editable=el=>el?.matches?.('input,textarea,select,[contenteditable=true]');
- on(events,'keydown',e=>{if(editable(e.target))return;if(e.code==='F8'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)pause();return;}if(bindings[e.code]){e.preventDefault();if(!paused())keys.add(e.code);}},{capture:true});
- on(events,'keyup',e=>{if(bindings[e.code]){keys.delete(e.code);if(!editable(e.target))e.preventDefault();}},{capture:true});
+ function paintKeys(action){
+  const button=hintedButtons.get(action);
+  if(!button)return;
+  if([...keys].some(code=>bindings[code]===action))button.dataset.keyHeld="true";
+  else delete button.dataset.keyHeld;
+ }
+ function clear(){keys.clear();for(const action of hintedButtons.keys())paintKeys(action);axis={x:0,z:0};const previousPad=padId;padId=null;if(previousPad!==null&&pad?.hasPointerCapture?.(previousPad))try{pad.releasePointerCapture(previousPad);}catch{}if(nub)nub.style.transform='translate(0px,0px)';for(const [el,p]of touches){touches.delete(el);try{if(el.hasPointerCapture?.(p.id))el.releasePointerCapture(p.id);}catch{}}}
+ on(events,'keydown',e=>{if(!isRaceCommandEvent(e))return;if(e.code==='F8'){e.preventDefault();if(!e.repeat)pause();return;}if(bindings[e.code]){e.preventDefault();if(!paused()&&!e.repeat){keys.add(e.code);paintKeys(bindings[e.code]);}}},{capture:true});
+ on(events,'keyup',e=>{if(bindings[e.code]){keys.delete(e.code);paintKeys(bindings[e.code]);if(isRaceCommandEvent(e))e.preventDefault();}},{capture:true});
  for(const button of root.querySelectorAll('[data-action]')){
   const shortcuts=Object.keys(bindings).filter(key=>bindings[key]===button.dataset.action);
-  if(shortcuts.length)button.setAttribute?.('aria-keyshortcuts',shortcuts.join(' '));
+  const hint=keyHints[button.dataset.action];
+  if(hint&&shortcuts.includes(hint)){
+   button.setAttribute?.('aria-keyshortcuts',hint.replace(/^Key/,''));
+   hintedButtons.set(button.dataset.action,button);
+  }else if(shortcuts.length)button.setAttribute?.('aria-keyshortcuts',shortcuts.join(' '));
   on(button,'pointerdown',e=>{if(paused()||touches.has(button))return;e.preventDefault();touches.set(button,{id:e.pointerId,action:button.dataset.action});try{button.setPointerCapture(e.pointerId);}catch{touches.delete(button);}canvas.focus({preventScroll:true});});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])on(button,type,e=>{if(touches.get(button)?.id===e.pointerId){touches.delete(button);try{button.releasePointerCapture(e.pointerId);}catch{}}});
  }

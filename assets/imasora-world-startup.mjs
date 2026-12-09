@@ -130,6 +130,11 @@ export function rainFirstDepartureSeen(world, storage) {
     storage.getItem(prefix + 'scene.first-departure') === '1'));
 }
 
+export function rainIntakeSurveySeen(world, storage) {
+  return Boolean(world?.rainRepairV1 && world.rainRepairV1 !== 'landed' &&
+    (world.rainIntakeSurveyV1 === true || storage.getItem(prefix + 'scene.amane-intake-survey') === '1'));
+}
+
 export function skyInspectionAccess(world, progress) {
   if (world?.rainStoryV1?.at(-1) !== 'water-delivery-return') return null;
   if (!progress?.originBriefed) return 'arcade';

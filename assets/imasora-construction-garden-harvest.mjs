@@ -4,7 +4,7 @@ import{projectCoastForage,applyCoastEvent}from'./imasora-coast-forage.mjs?v=120p
 export function stampGardenAction(s,a,now=Date.now()){
  const n=structuredClone(a);if(n.type!=='GARDEN_EDIT'||!['harvest','water'].includes(n.edit?.op))return n;const last=projectCoastForage(s.events,s.source.fingerprint).lastAt;
  if(n.type==='GARDEN_EDIT'&&n.edit?.op==='harvest')Object.assign(n.edit,{at:Math.max(now,last+1),receiptId:'garden-petal-'+s.source.fingerprint+'-'+s.revision});
- if(n.type==='GARDEN_EDIT'&&n.edit?.op==='water')n.edit.at=Math.max(now,last+1);
+ if(n.type==='GARDEN_EDIT'&&n.edit?.op==='water'){n.edit.at=Math.max(now,last+1);if(n.edit.source==='truck')n.edit.receiptId='garden-truck-'+s.world.constructionHighBuild.revision;}
  return n;
 }
 export function gardenHarvestEvent(s,a,high,now=Date.now()){

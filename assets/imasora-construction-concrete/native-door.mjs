@@ -1,4 +1,4 @@
-import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=121d1';
+import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=121ui-door-ground';
 import {walkingGroundAt} from './free-walking-ground.mjs?v=120pv';
 
 const valid=(f,name)=>f?.location&&!f.aboard&&['truck','pump'].includes(name);
@@ -7,7 +7,10 @@ export function concreteWorldDoor(f,name,{blockedAt=()=>false,heightAt=()=>0,sid
  const access=resolveBoardingAccess(f,name,blockedAt,heightAt,null,side),v=f[name];
  // The ordinary world's whole-body collider includes the arms. Stop 7.75 units
  // outside the marker, still inside its existing eight-unit boarding zone.
- const offset=access.side*7.75,door={...access.door,x:access.door.x+offset*Math.cos(v.heading),z:access.door.z-offset*Math.sin(v.heading)};
+ const c=Math.cos(v.heading),s=Math.sin(v.heading),{door:landing,anchor}=access;
+ const cross=(landing.x-anchor.x)*c-(landing.z-anchor.z)*s;
+ const offset=access.side*7.75-cross;
+ const door={...landing,x:landing.x+offset*c,z:landing.z-offset*s};
  const support=walkingGroundAt(f,door.x,door.z,heightAt);if(!support)throw Error('ドア前の足元をたしかめてね。');door.y=support.height;
  const issue=freeBoardProblem(f,door,name,blockedAt,heightAt);if(issue)throw Error(issue);
  return{...door,x:door.x+f.location.x,z:door.z+f.location.z,heading:v.heading-access.side*Math.PI/2};

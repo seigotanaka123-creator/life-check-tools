@@ -1,7 +1,8 @@
+import {bindArcadeGraphics} from "../world3d/assets/imasora-arcade-graphics.mjs?v=121t6-arcade-recovery";
 import {celebrateGameEvent} from '../world3d/assets/imasora-construction-guide-data.mjs?v=121gy';
 import {openArcadeCheckpoint,bindCatcherSave} from './imasora-arcade-autosave.mjs?v=121he';
 import * as THREE from "./three.module.min.js";
-import { MonsterNames, buildEarlyMonsterCharacter360, buildFloweringHeroCharacter360, buildMatureStarCharacter360, disposeWhiteMichiModel } from "./imasora-character-360.js?v=121hd";
+import { MonsterNames, buildEarlyMonsterCharacter360, buildFloweringHeroCharacter360, buildMatureStarCharacter360, disposeWhiteMichiModel } from "./imasora-character-360.js?v=121s8-shared-colors";
 import * as CANNON from "./cannon-es.js";
 import { CatcherControlSound } from "./imasora-catcher-control-sound.js?v=20260917-control-sound-v1";
 
@@ -1146,17 +1147,19 @@ class ImasoraCompanionCatcherGame {
     this.boundHandleKeyUp = this.handleHandleKeyUp.bind(this);
     this.boundResize = this.resize.bind(this);
     this.boundControlInterrupted = () => {
+      this.lastTimestamp = 0;
       this.controlSound.stop();
       this.controlSoundKey = null;
       this.releaseActiveHandle(false);
     };
     this.boundControlResumed = () => {
-      if (!this.destroyed && !document.hidden && document.hasFocus() && this.automaticControlSound) {
+      this.lastTimestamp = 0;
+      if (!this.destroyed && !this.graphics?.blocked && !this.gameplayOffscreen() && this.automaticControlSound) {
         this.controlSound.begin("automatic-cycle");
       }
     };
     this.boundControlVisibility = () => {
-      if (document.hidden) this.boundControlInterrupted();
+      if (this.gameplayOffscreen()) this.boundControlInterrupted();
       else this.boundControlResumed();
     };
     this.boundControlCaptureLost = event => {
@@ -1202,6 +1205,11 @@ class ImasoraCompanionCatcherGame {
       this.setupRenderer();
       this.setupPhysics();
       this.setupScene();
+      this.graphics = bindArcadeGraphics({
+        renderer: this.renderer, stage: this.els.viewport,
+        onSuspend: this.boundControlInterrupted, onResume: this.boundControlResumed
+      });
+      this.drawMachine = () => this.renderer.render(this.scene, this.camera);
       this.resetGame();
       bindCatcherSave(this);
       if (window.ResizeObserver) {
@@ -1222,6 +1230,7 @@ class ImasoraCompanionCatcherGame {
     if (this.destroyed) return;
     void this.autoSaver?.flush('exit');this.autoSaver?.dispose();
     this.destroyed = true;
+    this.graphics?.dispose();
     this.automaticControlSound = false;
     cancelAnimationFrame(this.frame);
     clearTimeout(this.calloutTimer);
@@ -3097,12 +3106,7 @@ class ImasoraCompanionCatcherGame {
     }
     model.scale.multiply(fit);
     const bodyMaterial = body.material;
-    if (isSeharune) {
-      // The white fabric needs a shaded side and enough depth to read against the cape.
-      bodyMaterial.color.setHex(0xe4e8ed);
-    } else {
-      bodyMaterial.toneMapped = true;
-    }
+    bodyMaterial.toneMapped = true;
     bodyMaterial.emissiveIntensity = 0;
     model.position.sub(center.multiply(fit));
     model.traverse(mesh => {
@@ -3122,6 +3126,7 @@ class ImasoraCompanionCatcherGame {
   }
 
   handleClick(event) {
+    if (this.graphics?.blocked || this.gameplayOffscreen()) return;
     const fineButton = event.target.closest("[data-icc-fine]");
     if (fineButton && this.root.contains(fineButton)) return;
     const action = event.target.closest("[data-icc-action]");
@@ -3133,7 +3138,7 @@ class ImasoraCompanionCatcherGame {
   }
 
   handleHandleDown(event) {
-    if (event.button !== undefined && event.button !== 0) return;
+    if (this.graphics?.blocked || this.gameplayOffscreen() || event.button !== undefined && event.button !== 0) return;
     const fineButton = event.target.closest("[data-icc-fine]");
     const fineCenter = event.target.closest("[data-icc-fine-center]");
     const fineGroup = fineButton?.closest("[data-icc-fine-group]")
@@ -3272,7 +3277,7 @@ class ImasoraCompanionCatcherGame {
   }
 
   handleHandleKeyDown(event) {
-    if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+    if (this.graphics?.blocked || this.gameplayOffscreen() || event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
     const fineButton = event.target.closest("[data-icc-fine]");
     if (fineButton && this.root.contains(fineButton) && !fineButton.disabled) {
       event.preventDefault();
@@ -6806,9 +6811,23 @@ class ImasoraCompanionCatcherGame {
     this.updateControlHitTargets(true);
   }
 
+  gameplayOffscreen() {
+    return document.hidden || !this.previewOnly && !document.hasFocus();
+  }
+
   loop(timestamp) {
     if (this.destroyed) return;
-    if(document.hidden||document.body.classList.contains('new-opening-active')||document.body.classList.contains('loading-screen-active')||this.autosaveBlocked){this.lastTimestamp=timestamp;this.frame=requestAnimationFrame(this.boundLoop);return;}
+    if (this.gameplayOffscreen() || document.body.classList.contains('new-opening-active') ||
+        document.body.classList.contains('loading-screen-active') || this.autosaveBlocked) {
+      this.lastTimestamp = 0;
+      this.frame = requestAnimationFrame(this.boundLoop);
+      return;
+    }
+    if (!this.graphics.canAdvance(this.drawMachine)) {
+      this.lastTimestamp = timestamp;
+      this.frame = requestAnimationFrame(this.boundLoop);
+      return;
+    }
     this.controlSound.update();
     const previous = this.lastTimestamp || timestamp;
     const delta = clamp((timestamp - previous) / 1000, 0.008, 0.034);
@@ -6869,7 +6888,7 @@ class ImasoraCompanionCatcherGame {
     this.updateCameraView(delta);
     this.updateMachineControlVisuals();
     this.updateControlHitTargets();
-    this.renderer.render(this.scene, this.camera);
+    this.graphics.draw(this.drawMachine);
     this.frame = requestAnimationFrame(this.boundLoop);
   }
 }

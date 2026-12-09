@@ -24,6 +24,7 @@ export const COAST_SHORE_GOAL=Object.freeze({x:12,z:272,radius:43.2,minCenterY:C
 export function coastShoreReached(cargo){if(!cargo)return false;const dx=cargo.p[0]-COAST_SHORE_GOAL.x,dz=cargo.p[2]-COAST_SHORE_GOAL.z;return dx*dx+dz*dz<=COAST_SHORE_GOAL.radius**2&&cargo.p[1]>COAST_SHORE_GOAL.minCenterY;}
 export function coastShoreProgress(s){const cargo=s.parts.find(p=>p.id==='sea-1');if(!cargo)return null;const distance=Math.hypot(cargo.p[0]-COAST_SHORE_GOAL.x,cargo.p[2]-COAST_SHORE_GOAL.z),inside=distance<=COAST_SHORE_GOAL.radius,done=s.goals.shore;return{inside,done,progress:done?1:Math.max(0,Math.min(1,1-Math.max(0,distance-COAST_SHORE_GOAL.radius)/(158-COAST_SHORE_GOAL.radius))),text:done?'★ 浜まで運べた！ 浮きをはずしたり、別の形もためしてみよう。':inside?'箱は輪の中！ 浮きをつけて、水から引き上げよう。':distance<COAST_SHORE_GOAL.radius+35?'あと少し！ 箱の中心を黄色い輪へ入れよう。':'「つかんで引く」で引っぱろう。箱の中心を浜の黄色い輪に入れたらゴール！'};}
 export const COAST_HELM_MARGIN=6;
+export const COAST_ANCHOR_SPEED_LIMIT=8;
 // New loads sit over the hull centre. Saved cargo keeps its exact placement;
 // the solver still uses the real weight and centre of gravity of every part.
 export const COAST_CARGO_FORWARD=0;
@@ -466,7 +467,7 @@ export function editCoastPlay(s,action,options={}){
  else if(action.type==='return'){const p=find(action.id);if(n.sailing?.board===p.id)delete n.sailing;ok(p.id!==n.islandBoard?.id,'島の板は、そのまま橋や船に使えるよ。');ok(p.id!=='sea-1','この資材箱は、浜の旗まで運ぼう。');ok(!n.salvage||![n.salvage.cargo,n.salvage.float].includes(p.id),'海で見つけた部品は、海岸で組みかえて使おう。');ok(!n.links.some(j=>j.a===p.id||j.b===p.id),'つなぎ目をはずしてから返そう。');ok(!n.voyage||n.voyage.done||![n.voyage.board,n.voyage.cargo].includes(p.id),'航路をやめてから道具を返そう。');n.parts=n.parts.filter(k=>k!==p);}
  else if(action.type==='anchor'){
   const board=find(action.id),g=coastAssembly(n,board.id),actor=options.actor;ok(board.type==='board'&&actor&&Math.hypot(actor.x-board.p[0],actor.z-board.p[2])<=85,'船のそばで、いかりを下ろそう。');
-  ok(!n.links.some(j=>j.kind==='moor'&&g.ids.has(j.a)),'もう船をつないでいるよ。');ok(n.links.length<SEA_PLAY.maxLinks,'ロープを一つ片付けよう。');ok(Math.hypot(board.v[0],board.v[2])<8,'まず「止まる」で速度を落とそう。');
+  ok(!n.links.some(j=>j.kind==='moor'&&g.ids.has(j.a)),'もう船をつないでいるよ。');ok(n.links.length<SEA_PLAY.maxLinks,'ロープを一つ片付けよう。');ok(Math.hypot(board.v[0],board.v[2])<COAST_ANCHOR_SPEED_LIMIT,'まず「止まる」で速度を落とそう。');
   const berth=coastShoreMooring(n,board.id);
   if(berth)n.links.push(...berth.moorings);
   else{const floor=coastHeight(board.p[0],board.p[2]);ok(floor<COAST_WATER_Y-4&&floor>COAST_WATER_Y-180,'少し岸に近い、水のある場所で使おう。');

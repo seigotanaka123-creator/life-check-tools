@@ -1,50 +1,49 @@
-// The mountain stand and the flight share the world's display preference.
-export function installFlightDisplay(button) {
-  const store = 'imasora-control-display-v1';
-  let host = null;
+import {isRaceCommandEvent} from '../assets/imasora-race-controls.mjs?v=121sf-race-input';
+
+// A flight launched at the stand follows the parent world's active input.
+export function installFlightDisplay() {
+  let host;
   try {
-    if (window.parent !== window && window.parent.IMASORA_CONTROL_DISPLAY) host = window.parent;
-  } catch { /* Standalone play also works in a cross-origin frame. */ }
+    if (window.parent !== window && window.parent.IMASORA_CONTROL_DISPLAY?.detectInput) host = window.parent;
+  } catch { /* A cross-origin frame behaves like standalone play. */ }
 
-  function savedMode() {
-    try {
-      const saved = localStorage.getItem(store);
-      if (saved === 'keyboard' || saved === 'touch') return saved;
-    } catch {}
-    return matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
-  }
-
+  const root = document.documentElement;
+  const coarsePointer = matchMedia('(pointer: coarse)');
+  const deviceMode = () => coarsePointer.matches ? 'touch' : 'keyboard';
   function display(mode) {
-    const root = document.documentElement;
     if (root.dataset.controlDisplay === mode) return;
     root.dataset.controlDisplay = mode;
-    const label = mode === 'touch' ? 'キーボード操作表示に切り替え' : 'スマホ操作用表示に切り替え';
-    const key = document.createElement('kbd');
-    key.textContent = 'F2';
-    button.replaceChildren(label + ' ', key);
     window.dispatchEvent(new Event('imasora-control-display-change'));
   }
-  const sync = () => display(host?.IMASORA_CONTROL_DISPLAY.mode ?? savedMode());
-  function toggle() {
-    if (host) { host.IMASORA_CONTROL_DISPLAY.toggle(); return; }
-    const mode = document.documentElement.dataset.controlDisplay === 'touch' ? 'keyboard' : 'touch';
-    try { localStorage.setItem(store, mode); } catch {}
-    display(mode);
+
+  const sync = () => display(host.IMASORA_CONTROL_DISPLAY.mode);
+  function detectInput(event) {
+    if (!event.isTrusted) return;
+    if (event.type === 'keydown' && !isRaceCommandEvent(event)) return;
+    if (host) {
+      host.IMASORA_CONTROL_DISPLAY.detectInput(event);
+      return;
+    }
+    if (event.type === 'pointerdown') {
+      if (event.pointerType === 'touch' || event.pointerType === 'pen') display('touch');
+      else if (event.pointerType === 'mouse') display('keyboard');
+      return;
+    }
+    if (/^(?:Key[A-Z]|Digit[0-9]|Numpad\w+|Arrow\w+|Enter|Space|Tab|F8|ShiftLeft|ShiftRight|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Comma|Period|Slash|Backslash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|IntlBackslash|IntlRo|IntlYen)$/.test(event.code)) display('keyboard');
   }
 
-  button.hidden = false;
-  button.addEventListener('click', toggle);
-  window.addEventListener('keydown', event => {
-    if (event.code !== 'F2' || event.ctrlKey || event.altKey || event.metaKey) return;
-    event.preventDefault();
-    if (!event.repeat) toggle();
-  });
-  function connect() {
-    host?.addEventListener('imasora-control-display-change', sync);
-    sync();
+  window.addEventListener('keydown', detectInput, true);
+  window.addEventListener('pointerdown', detectInput, true);
+  if (host) {
+    function connect() {
+      host.addEventListener('imasora-control-display-change', sync);
+      sync();
+    }
+    window.addEventListener('pageshow', connect);
+    window.addEventListener('pagehide', () => host.removeEventListener('imasora-control-display-change', sync));
+    connect();
+  } else {
+    coarsePointer.addEventListener?.('change', () => display(deviceMode()));
+    display(deviceMode());
   }
-  window.addEventListener('pageshow', connect);
-  window.addEventListener('pagehide', () => host?.removeEventListener('imasora-control-display-change', sync));
-  window.addEventListener('storage', event => { if (!host && event.key === store) sync(); });
-  connect();
 }

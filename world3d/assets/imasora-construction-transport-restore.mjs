@@ -1,6 +1,6 @@
 import {capturedJsonInfo,isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
 import {canonical} from './imasora-construction-state.js';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {validateWorldTransport,worldTransportSoil} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {soilTransportTotals} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {validateScoopDumpContinuation} from './imasora-construction-fragment-scoop.mjs?v=120pv';

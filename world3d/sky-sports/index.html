@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>雲の競技場｜イマソラーズウォーク</title>
+  <script>if(new URLSearchParams(location.search).get('from')==='cloud-map')document.documentElement.dataset.cloudMap='';</script>
+  <style>
+    html[data-cloud-map] .games, html:not([data-cloud-map]) .cloud-return,
+    html[data-cloud-map] body:not([data-course-ready]) :is(#intro, .top, .controls) { display:none !important; }
+    #replay-draft { margin-top:6px; }
+    #replay-draft summary { cursor:pointer; width:fit-content; }
+    #replay-text { box-sizing:border-box; width:100%; margin-top:4px; padding:6px; border-radius:6px; font:inherit; color:#fff; background:#17263f; }
+    #load .cloud-return { display:block; width:fit-content; margin:.8em auto 0; }
+    .cloud-return kbd { margin-inline-end:.4em; }
+    .cloud-return { color:white; }
+    html[data-control-display="touch"] body[data-board-actions] .touch { inline-size:min(168px,55vw); }
+    @media (pointer:coarse) { .cloud-return kbd { display:none; } }
+  </style>
+  <link rel="stylesheet" href="./trial.css?v=121w5">
+  <link rel="stylesheet" href="./slope-presentation.css?v=121y2">
+  <link rel="stylesheet" href="./slope-replay.css?v=121xs">
+  <script src="../assets/imasora-game-touch-guard.js?v=121s4-auto-controls"></script>
+</head>
+<body>
+  <canvas id="course" tabindex="0" aria-label="雲の競技場"></canvas>
+  <header class="top">
+    <nav class="games" aria-label="試遊を選ぶ">
+      <a href="?game=petanque&amp;v=121v4" data-game="petanque">① ペタンク</a>
+      <a href="?game=trampoline&amp;v=121v4" data-game="trampoline">③ トランポリン</a>
+      <a href="?game=surf" data-game="surf">② 波乗り</a>
+    </nav>
+    <button id="pause" class="utility" type="button" aria-keyshortcuts="F8" aria-label="ひと休み">Ⅱ</button>
+  </header>
+  <section id="status" class="status" aria-label="競技の状況" hidden>
+    <p id="stage"></p>
+    <div class="scores">
+      <span><small id="label-a"></small><output id="score-a"></output></span>
+      <span><small id="label-b"></small><output id="score-b"></output></span>
+    </div>
+    <p id="feedback"></p>
+    <p id="pair-limit" hidden></p>
+    <div id="land-cue" role="status" aria-atomic="true" hidden><strong></strong><span></span></div>
+    <div id="pair-cue" role="status" hidden><strong></strong><span></span></div>
+    <div id="power" class="meter" hidden><span></span></div>
+  </section>
+  <div id="race-cue" role="status" aria-atomic="true" hidden><b></b></div>
+  <section id="intro" class="brief">
+    <p id="pair-event" hidden>ペア滑走 <span>ジャンプ台3台・最大2分</span></p>
+    <h1 id="title"></h1>
+    <p id="description"></p>
+    <div id="score-format" class="score-format" hidden></div>
+    <p id="start-wind" hidden></p>
+    <p id="solo-start-keys" class="start-keys" hidden><kbd>W</kbd> 加速　<kbd>A / D</kbd> 空中で回転　<kbd>I / O</kbd> グラブ</p>
+    <p id="pair-launch" hidden><span data-keys><kbd>W</kbd> で滑り出す</span><span class="pair-touch-text">左手で「加速」へスライドして滑り出す</span><small class="guide-route">滑走中のガイドは<span data-keys> <kbd>F8</kbd></span><span class="pair-touch-text">右上の「Ⅱ」</span>で開けます。</small></p>
+    <div class="intro-actions">
+      <button id="start" class="primary" aria-keyshortcuts="Enter">試遊を始める</button>
+      <a class="secondary cloud-return" aria-keyshortcuts="R" href="../imasora-world-3d-dev.html?race-return=sky&amp;v=121xs">雲マップに戻る</a>
+    </div>
+    <div id="pair-guide" hidden>
+      <details name="pair-instructions">
+        <summary aria-keyshortcuts="1"><kbd data-keys>1</kbd> 操作と技の出し方</summary>
+        <div class="skill-list">
+          <details class="skill-tip" name="slope-technique">
+            <summary>助走と踏み切り</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="launch" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p><span data-keys><kbd>W</kbd> で加速、<kbd>S</kbd> で減速。<kbd>A / D</kbd> で坂に入る向きを決めます。</span><span class="pair-touch-text">左手を「加速」「減速」へ滑らせ、左右のターンで坂に入る向きを決めます。</span>スピードを乗せて坂の先まで滑ると自然に浮きます。自分で踏み切るときは<span data-keys> <kbd>J</kbd></span><span class="pair-touch-text">「跳ぶ」</span>を押します。</p>
+          </details>
+          <details class="skill-tip" name="slope-technique">
+            <summary>かがむ・回転を追加する</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="tuck" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p><span data-keys><kbd>K</kbd></span><span class="pair-touch-text">「かがむ」</span>を長押しすると、滑る抵抗が小さくなり、助走の速さを保ちやすくなります。空中で回転中に離すと体が開き、回転の後半の勢いを弱められます。</p>
+            <p>高さに余裕があるときは、回転中に<span data-keys><kbd>K</kbd></span><span class="pair-touch-text">「横回転＋180°」</span>を離して押し直すと横に半回転追加できます。前後回転をもう1回足すには、<span data-keys>前回転なら <kbd>W</kbd>、後ろ回転なら <kbd>S</kbd> を押したまま、</span><span class="pair-touch-text">左手を「前を保つ」か「後ろを保つ」の方向に倒したまま、</span><span data-keys><kbd>K</kbd></span><span class="pair-touch-text">右手の「前回転＋1回」か「後ろ回転＋1回」</span>を押し直します。</p>
+          </details>
+          <details class="skill-tip" name="slope-technique">
+            <summary>横回転・前回転・後ろ回転</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="rotations" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p>空中で<span data-keys><kbd>A</kbd> を押すと左、<kbd>D</kbd> を押すと右に回ります。</span><span class="pair-touch-text">左手を「左回転」か「右回転」の方向に入れると、そちらへ回ります。</span>高く飛べたら、かがんで<span data-keys>左右と前後のキーを組み合わせる</span><span class="pair-touch-text">左手を斜めに入れ直す</span>と、横回転に前後回転を重ねられます。</p>
+            <p>最後の台では、かがんで<span data-keys><kbd>W</kbd> で前回転、<kbd>S</kbd> で後ろ回転。</span><span class="pair-touch-text">「前回転」か「後ろ回転」へ滑らせると、縦だけにも回れます。</span>相棒に合わせるなら、相棒が腰を落とすのを見て構え、回り始めをそろえましょう。</p>
+          </details>
+          <details class="skill-tip" name="slope-technique">
+            <summary>右手グラブ・左手グラブ</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="grabs" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p>空中で<span data-keys><kbd>I</kbd>（右手）か <kbd>O</kbd>（左手）</span><span class="pair-touch-text">「右手グラブ」か「左手グラブ」</span>を長押しすると、その手で板をつかみます。指を離すと手を放します。大技を狙うときは、横と縦の回転が重なる間につかみ、空中で放します。</p>
+          </details>
+          <details class="skill-tip" name="slope-technique">
+            <summary>シフティ</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="shifty" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p>空中でグラブを放し、<span data-keys><kbd>L</kbd></span><span class="pair-touch-text">「シフティ」</span>を押すと、体に対して板をひねる小技を出せます。</p>
+          </details>
+          <details class="skill-tip" name="slope-technique">
+            <summary>着地と板の角度</summary>
+            <button class="tutorial-toggle" type="button" data-lesson="landing" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+            <p>回転の終わりに<span data-keys><kbd>K</kbd></span><span class="pair-touch-text">「かがむ」</span>を離すと、体が開いて回転の勢いが弱まります。板の底を斜面に合わせましょう。</p>
+            <p>前後回転から着地する直前、板が水平に近づいたところで<span data-keys><kbd>O</kbd> の左手グラブで板の先、<kbd>I</kbd> の右手グラブで板の後ろ</span><span class="pair-touch-text">左手グラブで板の先、右手グラブで板の後ろ</span>を少し持ち上げられます。</p>
+          </details>
+        </div>
+      </details>
+      <details name="pair-instructions">
+        <summary aria-keyshortcuts="2"><kbd data-keys>2</kbd> 採点の内訳</summary>
+        <button class="tutorial-toggle" type="button" data-lesson="scoring" aria-haspopup="dialog"><span aria-hidden="true">▶</span> ボタンと動きを見る</button>
+        <dl class="start-guide-list score-guide-list">
+          <dt>小技 <b data-pair-score="small"></b></dt><dd>グラブ、シフティ。</dd>
+          <dt>中技 <b data-pair-score="medium"></b></dt><dd>横回転、前回転、後ろ回転。</dd>
+          <dt>大技 <b data-pair-score="big"></b></dt><dd>高いジャンプで横と縦の回転にグラブを重ねる。</dd>
+          <dt>タイミング <b data-pair-score="timing"></b></dt><dd>同じ台で二人が回り始めた時刻の差だけを採点。1・2台目の高い方（最大<span id="early-max"></span>点）と、3台目（最大<span id="final-max"></span>点）の合計。</dd>
+        </dl>
+        <p class="pair-score-note">技の持ち点は一人32.5点。相棒は着地するとその台の持ち点を獲得し、転倒した台は半点になります。</p>
+      </details>
+    </div>
+  </section>
+  <section id="finish" class="brief" aria-labelledby="result" hidden>
+    <p class="goal-call" hidden>ゴール！</p>
+    <h2 id="result"></h2>
+    <p id="result-details"></p>
+    <section id="slope-result" aria-label="採点結果" hidden>
+      <p id="finish-place"></p>
+      <div class="score-breakdown">
+        <span>技 <b id="finish-tech"></b><small> / 70</small></span>
+        <span>タイム <b id="finish-speed"></b><small> / 30</small></span>
+      </div>
+      <p id="section-scores"></p>
+      <p id="finish-best"></p>
+    </section>
+    <div id="pair-result" hidden>
+      <header class="pair-result-heading">
+        <h2 id="pair-result-title">演技結果</h2>
+        <p id="pair-outcome"></p>
+      </header>
+      <div class="pair-result-total">
+        <p class="pair-roster"><small>ペア</small><strong id="pair-roster"></strong></p>
+        <p class="pair-total-number"><small>総合得点</small><strong><output id="pair-total"></output><span> / 100</span></strong></p>
+      </div>
+      <section class="pair-tech-summary" aria-labelledby="pair-tech-title">
+        <h3 id="pair-tech-title">技の合計点 <small id="pair-tech-max"></small></h3>
+        <dl>
+          <div><dt>セハルネ</dt><dd><output id="player-tech-total"></output> 点</dd></div>
+          <div><dt id="partner-tech-name"></dt><dd><output id="partner-tech-total"></output> 点</dd></div>
+        </dl>
+      </section>
+      <section class="pair-sync" aria-labelledby="sync-title">
+        <h3 id="sync-title">大技のタイミング <small id="sync-max"></small></h3>
+        <p class="sync-rule">同じ台で二人が回転を始めた時刻の差だけを採点。1・2台目の高い方に、3台目の点を加えます。</p>
+        <p class="sync-equation"><span id="sync-early-points"></span> <span>＋ <b id="sync-final-points"></b></span> <span>＝ <strong id="sync-total"></strong></span></p>
+        <ul id="sync-jumps" aria-label="ジャンプ台ごとのタイミング点"></ul>
+        <template id="sync-jump">
+          <li><div class="sync-jump-head"><strong></strong><span class="sync-verdict"></span></div>
+            <div class="sync-jump-score"><b></b> <small></small></div><span class="sync-gap"></span></li>
+        </template>
+      </section>
+      <div id="pair-breakdown"></div>
+      <template id="rider-score-card">
+        <table class="rider-score">
+          <caption><span></span><strong></strong> <small>/ 32.5</small></caption>
+          <thead><tr><th scope="col">台</th><th scope="col">小技</th><th scope="col">中技</th><th scope="col">大技</th><th scope="col">合計</th></tr></thead>
+          <tbody></tbody><tfoot></tfoot>
+        </table>
+      </template>
+      <details id="finish-moves"><summary>各台で出した技と着地を見る</summary><div id="finish-move-list"></div></details>
+      <p id="pair-finish-best"></p>
+      <div class="replay-entry" aria-label="演技リプレイ">
+        <button type="button" id="replay-best" disabled>見せ場を再生</button><button type="button" id="replay-run" disabled>演技全体を再生</button>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button id="retry" class="primary" aria-keyshortcuts="Enter">もう一度</button>
+      <a class="secondary cloud-return" aria-keyshortcuts="R" href="../imasora-world-3d-dev.html?race-return=sky&amp;v=121xs"><kbd>R</kbd>雲マップに戻る</a>
+      <a id="next-game" class="secondary" hidden>次の試遊へ</a>
+    </div>
+  </section>
+  <section id="replay-panel" aria-label="演技リプレイ" hidden>
+    <header><strong id="replay-title"></strong><output id="replay-clock"></output></header>
+    <div class="replay-row">
+      <label>再生範囲<select id="replay-section"><option value="-1">演技全体</option><option value="0">一台目</option><option value="1">二台目</option><option value="2">最後の台</option></select></label>
+      <label>カメラ<select id="replay-camera"><option value="pair">二人を見る</option><option value="rider">自分の技を見る</option><option value="partner">相棒の技を見る</option></select></label>
+      <label>画面<select id="replay-format"><option value="wide">横動画</option><option value="tall">縦動画</option></select></label>
+    </div>
+    <div class="replay-row" id="replay-actions"><button id="replay-play">一時停止</button><button id="replay-export">投稿用の動画を作る</button><button id="replay-return">結果に戻る</button></div>
+    <div class="replay-row" id="replay-publish" hidden>
+      <a id="replay-download" download>動画を保存</a>
+      <a id="replay-x" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Xの投稿画面を開く</a>
+      <button id="replay-share" hidden>動画付きで共有</button>
+    </div>
+    <details id="replay-draft" hidden><summary>投稿文を編集</summary>
+      <textarea id="replay-text" rows="3" cols="24" aria-label="Xに載せる投稿文"></textarea>
+    </details>
+    <p id="replay-message" role="status" hidden></p>
+  </section>
+  <output id="replay-caption" hidden></output>
+  <div class="prompt"><button id="next-end" class="primary" aria-keyshortcuts="Enter" hidden>第2エンドへ</button></div>
+  <div class="controls" data-game-gesture-surface>
+    <div class="key-guide" data-keys id="key-guide"></div>
+    <div class="pad" data-pad data-touch aria-label="方向を操作">
+      <i aria-hidden="true"></i>
+      <span class="board-pad-directions">
+        <span class="board-pad-up" id="pad-forward">加速</span><span class="board-pad-down" id="pad-back">減速</span>
+        <span class="board-pad-left" id="pad-left">左ターン</span><span class="board-pad-right" id="pad-right">右ターン</span>
+      </span>
+      <small class="pair-touch-hint pad-hint" id="pad-hint"></small>
+    </div>
+    <div class="touch" data-touch>
+      <button id="jump" data-action="jump">跳ぶ<small class="pair-touch-hint" id="jump-hint"></small></button>
+      <button id="special" data-action="special"><span id="special-name"></span><strong class="pair-touch-hint" id="tuck-action">かがむ</strong><small class="pair-touch-hint" id="tuck-hint"></small></button>
+      <button id="grab" data-action="grab" type="button" hidden>右手グラブ<small class="pair-touch-hint" id="grab-hint"></small></button>
+      <button id="melon" data-action="melon" type="button" hidden>左手グラブ<small class="pair-touch-hint" id="melon-hint"></small></button>
+      <button id="trick" data-action="trick" type="button" hidden>シフティ<small class="pair-touch-hint" id="trick-hint"></small></button>
+      <button id="throw" hidden>長押しで投げる</button>
+    </div>
+  </div>
+  <dialog id="board-lesson" aria-label="スロープスタイルの操作見本"></dialog>
+  <dialog id="rest" aria-labelledby="rest-title">
+    <h2 id="rest-title">ひと休み</h2>
+    <p id="rest-controls"></p>
+    <div id="compare-courses" class="compare-courses" hidden>
+      <button type="button" class="course-option" data-course="halfpipe-wind" aria-keyshortcuts="1">
+        <span class="course-name">波への先回り</span>
+        <span class="course-detail">流れる雲の肩を狙って跳ぶ。</span>
+      </button>
+      <button type="button" class="course-option" data-course="halfpipe-rebound" aria-keyshortcuts="2">
+        <span class="course-name">着地の反発</span>
+        <span class="course-detail">弧を描き、雲の戻りに乗る。</span>
+      </button>
+      <button type="button" class="course-option" data-course="halfpipe-fork" aria-keyshortcuts="3">
+        <span class="course-name">谷の乗り換え</span>
+        <span class="course-detail">広い谷で加速し、深い谷へ。</span>
+      </button>
+    </div>
+    <div id="compare-slopestyle" class="compare-courses" hidden>
+      <button type="button" class="course-option" data-course="slopestyle-lines" aria-keyshortcuts="1">
+        <span class="course-name">元の高い固定波</span>
+        <span class="course-detail">左側にある大きな波へ。左右の肩から飛んで下りへ。</span>
+      </button>
+      <button type="button" class="course-option" data-course="slopestyle-ridges" aria-keyshortcuts="2">
+        <span class="course-name">雲のスロープスタイル</span>
+        <span class="course-detail">正面の急坂から浮いて、8つの波をつなぐ。</span>
+      </button>
+    </div>
+    <div id="rest-actions" class="rest-actions">
+      <button class="primary" id="resume">つづける</button>
+      <button class="secondary" id="restart">最初から</button>
+      <a class="secondary cloud-return" aria-keyshortcuts="R" href="../imasora-world-3d-dev.html?race-return=sky&amp;v=121xs"><kbd>R</kbd>雲マップに戻る</a>
+      <button class="secondary" id="change-wave" hidden>波を変える</button>
+    </div>
+  </dialog>
+  <p class="load" id="load" role="status">雲海を準備しています…</p>
+  <script type="module">
+    import {allowBoard} from './slope-access.mjs?v=121wr';
+    if(new URLSearchParams(location.search).get('game')!=='surf' || allowBoard())import('./trial.mjs?v=121y8').catch(error => {
+      document.getElementById('load').textContent = error.message==='slope-companion-missing' ? '今の相棒のセーブを読み込めませんでした。' : '競技場を開けませんでした。ページを開き直してください。';
+      if(document.documentElement.hasAttribute('data-cloud-map')) {
+        const back=document.querySelector('#intro .cloud-return');
+        document.getElementById('load').append(back);
+        back.focus();
+        window.addEventListener('keydown',event=>{
+          if(event.code==='KeyR' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey)back.click();
+        });
+      }
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

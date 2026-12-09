@@ -2,12 +2,12 @@ import {fieldDriveInput} from './imasora-construction-locomotion.mjs?v=121gf';
 import {constructionVehicleLock} from './imasora-construction-shared-field.mjs?v=120ey';
 import {createParkingReturn} from './imasora-construction-parking-view.mjs?v=121cx';
 import {returnFieldVehicleToParking} from './imasora-construction-field-contact.mjs?v=121cx';
-import{createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=120pv';
+import{createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
 import{bindJumpButton,createJumpIntent}from'./imasora-construction-locomotion.mjs?v=121cw';
 import {createConstructionWalkGait} from './imasora-construction-walk-gait.mjs?v=120fb';
 import {constructionWorkAutoSaveKey,constructionWorkMovingForAutoSave,createConstructionAutoSaveGate} from './imasora-construction-autosave-key.mjs?v=120es';
 import {waterEditInfo} from './imasora-construction-water-undo.mjs?v=120fb';
-import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelAllowed,fieldGroundPose,fieldActorPose,fieldGroundBounds} from './imasora-construction-field-contact.mjs?v=120pv';
+import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelProblem,fieldGroundPose,fieldActorPose,fieldGroundBounds} from './imasora-construction-field-contact.mjs?v=121si-native-vehicle-contact';
 import {createFrameHeightSampler} from './imasora-construction-frame-height.mjs?v=120ou';
 import {createContactReadCache} from './imasora-construction-contact-cache.mjs?v=120ex';
 import {nativeDoorTargets,closestNativeDoor,isNativeDoorArrival,completeNativeBoarding,nativeSavedWorkPending} from './imasora-construction-native-door.mjs?v=121d0';
@@ -15,7 +15,7 @@ import {constructionOverlayOpen,openConstructionGuide} from './imasora-construct
 import {bindTravelBoost} from './imasora-construction-travel-input.mjs?v=121d1';
 import {setBoardPrompt} from './imasora-construction-boarding.js';
 import {createOrbitLook} from './imasora-world-look-controls.js?v=492';
-import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121gg';
+import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121uz-map-output';
 import {VehicleRestoreSession} from './imasora-construction-vehicle-restore-session.js?v=120pv';
 import {createVehicleRestoreView} from './imasora-construction-vehicle-restore-view.js?v=502';
 import * as THREE from './three.module.min.js';
@@ -24,19 +24,19 @@ import {createWaterTransportView,updateWaterTransportView} from './imasora-const
 import {actorPose,boardOption,exitOption,loaderDrivingInput} from './imasora-construction-loader-physics.js?v=120ov';
 import {upgradeWaterTruck,transportAvailability,TRANSPORT_OBSTACLES,waterTransportObstacles,transportMaterialObstacles} from './imasora-construction-water-transport.js?v=120ov';
 import {constructionMaterialContactVolumes} from './imasora-construction-world-contact.js?v=520';
-import {initialWorldWater,WATER_YARDS,worldWaterTotals,waterWarehouseAccess,enterWorldWater,worldWaterAction,advanceWorldWater,flowWorldFieldWater,validateWorldWater} from './imasora-construction-world-water.js?v=120ov';
+import {initialWorldWater,WATER_YARDS,worldWaterTotals,waterWarehouseAccess,enterWorldWater,worldWaterAction,advanceWorldWater,flowWorldFieldWater,validateWorldWater} from './imasora-construction-world-water.js?v=121rh';
 import {disposeSpaceMaterialBook} from './imasora-space-material-book.js?v=120ds';
-import {waterCheckpoint} from './imasora-construction-world-water.js?v=120ov';
+import {waterCheckpoint} from './imasora-construction-world-water.js?v=121rh';
 
 // Same scene and same Ren as the main world. Only the input/physics owner changes.
-export function createWorldWaterController({service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild}){
+export function createWorldWaterController({attachVideoOutput,service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild}){
   const loadGuard=createVehicleLoadGuard(()=>practice?null:service.ledger?.world);
   function acceptLoad(next){if(next.work.loader.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,{x:0,z:0},waterGround,next.work.loader.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionWater',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);return next;}
   let jumpControl;const jumpInput=createJumpIntent();
   const gait=createConstructionWalkGait();
   const orbit=createOrbitLook();let menuSaveNote='',restoreSession=null,savedWorkAwaitingResume=false,undoConfirm=false;
   const restoreLocked=()=>!!restoreSession?.locked;
-  let work=null,root=null,contactGeometry=null,readFieldSolids=null,fieldHeightAt=null,readContactRevision=null,readGroundRevision=null,contactEpoch=0,renderedWork=null,renderContactKey=null,active=false,busy=false,saving=false,pendingSave=null,lastAutomaticKey='',blocked=false,retryPending=false,expected=null,auto=0,runoffClock=0,ui=0,yaw=Math.PI,view=0,walk=0,idleIssue='';
+  let work=null,root=null,contactGeometry=null,readFieldSolids=null,fieldHeightAt=null,readContactRevision=null,readGroundRevision=null,canPreviewAim=null,contactEpoch=0,renderedWork=null,renderContactKey=null,renderedAim=null,active=false,busy=false,saving=false,pendingSave=null,lastAutomaticKey='',blocked=false,retryPending=false,expected=null,auto=0,runoffClock=0,ui=0,yaw=Math.PI,view=0,walk=0,idleIssue='';
   const inertState=new Map();
   function ownInput(owns){orbit.reset();
     if(owns){for(const el of document.querySelectorAll('.world-toolbar,.control-card')){inertState.set(el,el.inert);el.inert=true;}}
@@ -61,7 +61,7 @@ export function createWorldWaterController({service,practice=false,preview=false
   const warehouse=()=>received()/250-(practice?0:(service.constructionStock?.gardenWaterUsedML??0)/250)-(work?.allocated??0);
   let travelBoost=null;
   function clear(){jumpControl?.cancel();jumpInput.reset();travelBoost?.reset();held.clear();taps.clear();keys.clear();clearInput();panel.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));}
-  const game=createVehiclePlayView({panel,canvas,clearInput:clear,refresh,prefix:"ww",groups:[{"id":"move","label":"移動","selectors":[".ww-pad"],"hint":"WASD／矢印で移動。K＋WASDでダッシュ、Space／E／B／Jでジャンプ。同方向を素早く2回でも加速。停車して給水します。"},{"id":"work","label":"給水","hint":"乗車中：J 注ぐ／H 汲む／M 回収／L 車載水を戻す。U 移送停止／I 流れ切替／N 視点／O 降車。","selectors":[".ww-water-shape","[data-action=\"source\"]","[data-action=\"pour\"]","[data-action=\"unload\"]","[data-action=\"returned\"]",".ww-work label"]},{"id":"stock","label":"水路・保管","selectors":["[data-action=\"dispatch\"]","[data-action=\"store\"]","[data-action=\"recover\"]","[data-action=\"flow\"]","[data-action=\"stop\"]"]}],quick:["interact","camera","undo-review"]});
+  const game=createVehiclePlayView({panel,canvas,attachVideoOutput,clearInput:clear,refresh,prefix:"ww",groups:[{"id":"move","label":"移動","selectors":[".ww-pad"],"hint":"WASD／矢印で移動。K＋WASDでダッシュ、Space／E／B／Jでジャンプ。同方向を素早く2回でも加速。停車して給水します。"},{"id":"work","label":"給水","hint":"乗車中：J 注ぐ／H 汲む／M 回収／L 車載水を戻す。U 移送停止／I 流れ切替／N 視点／O 降車。","selectors":[".ww-water-shape","[data-action=\"source\"]","[data-action=\"pour\"]","[data-action=\"unload\"]","[data-action=\"returned\"]",".ww-work label"]},{"id":"stock","label":"水路・保管","selectors":["[data-action=\"dispatch\"]","[data-action=\"store\"]","[data-action=\"recover\"]","[data-action=\"flow\"]","[data-action=\"stop\"]"]}],quick:["interact","camera","undo-review"]});
   const undoCard=document.createElement('div');undoCard.className='ww-undo-confirm';undoCard.hidden=true;undoCard.setAttribute('role','group');undoCard.setAttribute('aria-label','水の作業をもどす');undoCard.innerHTML='<p></p><button data-action="undo-water">1つ前にもどす</button><button data-action="undo-cancel">やめる</button>';panel.querySelector('.gv-active').append(undoCard);
   const undoStyle=document.createElement('style');undoStyle.textContent='.ww-undo-confirm{grid-row:2;align-self:start;padding:12px;background:#fff5da;color:#304452;border:2px solid #e6c46e;border-radius:16px;pointer-events:auto}.ww-undo-confirm[hidden]{display:none!important}.ww-undo-confirm p{margin:0 0 8px}.ww-undo-confirm button{min-height:44px;margin:3px}.world-water-controls:has(.ww-undo-confirm:not([hidden])) :is(.gv-pages,.gv-quick){display:none}';panel.append(undoStyle);
   const parkingReturn=createParkingReturn({panel,dock:panel.querySelector('.gv-quick')??panel,clear,
@@ -70,7 +70,7 @@ export function createWorldWaterController({service,practice=false,preview=false
     notice:text=>{idleIssue=text;refresh();},
     async returnVehicle(id){
       const before=work;
-      work=returnFieldVehicleToParking(work,id,root.position,fieldHeightAt,externalVolumes());
+      work=returnFieldVehicleToParking(work,id,root.position,fieldHeightAt,externalVolumes(),readParkedVehicles);
       orbit.reset();render(0);
       const saved=await save();
       if(!saved&&!service.blocked){work=before;render(0);refresh();}
@@ -103,6 +103,8 @@ export function createWorldWaterController({service,practice=false,preview=false
   const terrainSamples=createFrameHeightSampler((x,z,reference)=>root&&fieldHeightAt?fieldHeightAt(root.position.x+x,root.position.z+z,reference??(work?.work.loader.mode==='driving'?work.work.loader.vehicle.groundY??0:undefined)):0),waterGround=terrainSamples.heightAt;
   waterGround.quarryHeight=(x,z)=>root?fieldHeightAt?.quarryHeight?.(root.position.x+x,root.position.z+z):undefined;
   const contacts=createContactReadCache();
+  let readParkedVehicles=null,travelWarning='',travelWarningUntil=0;
+  function currentTravelWarning(){return performance.now()<travelWarningUntil?travelWarning:'';}
   function externalVolumes(){return contacts.read(readContactRevision?.()??contactEpoch,()=>root?[...(contactGeometry?constructionMaterialContactVolumes([root.position.x,root.position.z],contactGeometry()):[]),...(work.schema===2&&readFieldSolids?readFieldSolids(root.position):[])]:[]);}
   function begin({automatic=false}={}){if(constructionVehicleLock('water'))return false;terrainSamples.reset();contactEpoch++;
     if((!automatic&&!near()&&!resumeAvailable())||busy||saving||blocked||restoreLocked()||active)return;clear();idleIssue='';
@@ -195,7 +197,7 @@ export function createWorldWaterController({service,practice=false,preview=false
   addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyJ'||e.code==='KeyB'||(e.code==='Space'&&(e.type==='keyup'||work.work.loader.mode==='foot')))jumpControl.key(e);keys.delete(e.code);if(e.target.closest?.('dialog[open]'))return;if(active&&codes.includes(e.code))e.stopImmediatePropagation();},true);
   // While this controller owns Ren, unrelated build/camera buttons cannot mutate the scene.
   document.addEventListener('pointerdown',e=>{if(!constructionOverlayOpen()&&active&&!service.blocked&&!panel.contains(e.target)&&e.target!==canvas&&!e.target.closest?.('#emergencyEscapeButton')){e.preventDefault();e.stopImmediatePropagation();}},true);
-  addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
+  addEventListener('blur',clear);canvas.addEventListener('webglcontextlost',clear);document.addEventListener('visibilitychange',clear);
   function input(consumeJump,dt){return travelBoost.input(rawInput(consumeJump),dt);}
   function rawInput(consumeJump=true){const actions=[...held.values()],pressed=[...keys];for(const [k,t]of taps)if(t>work.work.time)(codes.includes(k)?pressed:actions).push(k);
     if(work.work.loader.mode==='driving')return loaderDrivingInput(actions,pressed);
@@ -212,7 +214,7 @@ export function createWorldWaterController({service,practice=false,preview=false
     button('camera').textContent=['視点：追従','視点：横から','視点：上から'][view];
     const t=worldWaterTotals(work),w=work.work,l=w.loader,a=transportAvailability(w,externalVolumes(),waterGround),lit=n=>(n*.25).toFixed(2);
     panel.querySelector('.ww-stats').textContent=`保管 ${lit(warehouse())} L ｜給水槽 ${lit(t.source)} L ｜車載 ${lit(t.bucket)} L ｜移送 ${lit(t.transit+t.moving)} L ｜現場 ${lit(t.field??0)} L ｜水路・回収 ${lit(t.course+t.returnTank)} L`;
-    if(!blocked)message.textContent=busy?'セーブしています…':active?(a.workIssue||w.message):resumeAvailable()?'保存した水と車の位置から続けられるよ。':idleIssue|| (near()?'給水車が近くにいるよ。ドアから乗ってみよう。':work.schema===2?'給水車は駐車場にいるよ。「どの車に乗る？」でドアへ行こう。':'給水車の近くへ行ってみよう。');
+    if(!blocked)message.textContent=busy?'セーブしています…':active?(currentTravelWarning()||a.workIssue||w.message):resumeAvailable()?'保存した水と車の位置から続けられるよ。':idleIssue|| (near()?'給水車が近くにいるよ。ドアから乗ってみよう。':work.schema===2?'給水車は駐車場にいるよ。「どの車に乗る？」でドアへ行こう。':'給水車の近くへ行ってみよう。');
     const plan=a.plan,b=w.task?.build?w.waterBuilds?.find(b=>b.id===w.task.build):plan?.build;
     panel.querySelector('.ww-water-plan').textContent=b?(w.task?.type==='build-return'?'回収中':w.task?.type==='build'?'注水中':b.q===b.capacity?'満水！':'できあがりの目安')+' ｜ '+lit(b.q)+' / '+lit(b.capacity)+' L'+(!w.task&&b.q<b.capacity?'（あと '+lit(b.capacity-b.q)+' L）':''):plan?.message||'水の置き方を選んで、注ぐ場所へ向けよう。';
     const meter=panel.querySelector('.ww-water-progress');meter.hidden=!b;meter.value=b?b.q/b.capacity:0;
@@ -234,14 +236,18 @@ export function createWorldWaterController({service,practice=false,preview=false
     const undo=waterEditInfo(work);button('undo-review').textContent='↶ 1つ前にもどす'+(undo.count?'（あと'+undo.count+'回）':'');button('undo-review').disabled=off||saving||!undo.count||undo.pending||!!w.task||!!w.air.length||!!l.transition||Math.abs(l.vehicle.speed)>=.8;
     undoCard.hidden=!undoConfirm;undoCard.querySelector('p').textContent='「'+undo.label+'」の前にもどす？ 水の量と形がもどるよ。';button('undo-water').disabled=off||saving||!undo.count;button('undo-cancel').disabled=busy||blocked;
     refreshVehicleWorkKeys();
-    game.refresh({busy:busy||restoreLocked(),blocked:blocked||!!restoreSession?.invalid,context:l.mode,noticeTone:blocked||restoreSession?.invalid?'error':!busy&&!restoreLocked()&&(a.workIssue||l.hit)?'warning':'',loadText:'車載 '+lit(t.bucket)+' L'+(work.schema===2?' ｜地面 '+lit(t.field??0)+' L':''),menuHint:menuSaveNote});
+    game.refresh({busy:busy||restoreLocked(),blocked:blocked||!!restoreSession?.invalid,context:l.mode,noticeTone:blocked||restoreSession?.invalid?'error':!busy&&!restoreLocked()&&(currentTravelWarning()||a.workIssue||l.hit)?'warning':'',loadText:'車載 '+lit(t.bucket)+' L'+(work.schema===2?' ｜地面 '+lit(t.field??0)+' L':''),menuHint:menuSaveNote});
     if(undoConfirm)for(const el of panel.querySelectorAll('button,select'))if(!undoCard.contains(el))el.disabled=true;
     select.closest('label').hidden=work.schema===2&&!a.nearReturn;
   }
   function groundPose(){if(work?.schema!==2||!root)return null;try{return waterGround.groundFrame(work.work.loader.vehicle);}catch{return null;}}
   function render(dt){
-    if(!root)return;const key=readContactRevision?.()??contactEpoch;if(!active&&renderedWork===work.work&&renderContactKey===key&&!work.work.water.running&&!root.userData.labAnimating)return;
-    const g=groundPose();updateWaterTransportView(root,work.work,dt,{external:externalVolumes(),heightAt:waterGround,ground:g,terrainRevision:readContactRevision?.()});renderedWork=work.work;renderContactKey=key;if(!active)return;
+    if(!root)return;const terrainRevision=readContactRevision?.(),key=terrainRevision??contactEpoch,showAim=active||canPreviewAim?.()!==false;
+    if(!active&&renderedWork===work.work&&renderContactKey===key&&renderedAim===showAim&&!work.work.water.running&&!root.userData.labAnimating)return;
+    // While another vehicle owns the controls, retain water and active hoses without planning new pours.
+    const g=groundPose(),waterInMotion=work.work.task||work.work.air.length;
+    updateWaterTransportView(root,work.work,dt,{external:showAim||waterInMotion?externalVolumes():[],heightAt:waterGround,ground:g,terrainRevision,showAim});
+    renderedWork=work.work;renderContactKey=key;renderedAim=showAim;if(!active)return;
     const l=work.work.loader,pose=work.schema===2?fieldActorPose(l,{x:0,z:0},waterGround,g):actorPose(l),footBottom=root.userData.loader.userData.measurement.footBottom;
     if(l.mode==='driving'){const seat=root.userData.loader.userData.pilotSocket;if(character.parent!==seat)seat.add(character);character.position.set(0,0,0);character.rotation.set(0,0,0);}
     else{scene.add(character);character.position.set(root.position.x+pose.x,pose.y-footBottom,root.position.z+pose.z);character.rotation.set(0,pose.heading,0);}
@@ -250,10 +256,11 @@ export function createWorldWaterController({service,practice=false,preview=false
     const v=l.mode==='foot'?{...l.vehicle,x:pose.x,z:pose.z}:l.vehicle,focus=view===2?new THREE.Vector3(root.position.x+(work.schema===2?v.x:0),25,root.position.z+(work.schema===2?v.z:20)):new THREE.Vector3(root.position.x+v.x,24,root.position.z+v.z),angle=orbit.yaw(view===2?Math.PI+.2:v.heading+(view===1?Math.PI/2:yaw)),pitch=orbit.pitch(view===2?1.1:.48),dist=(view===2?740:245)*Math.max(1,.72/camera.aspect);
     focus.y+=l.mode==='foot'?pose.y:(g?.position[1]??0);camera.position.copy(focus).addScaledVector(new THREE.Vector3(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch)),dist);camera.lookAt(focus);readout();
   }
-  function install({group,blockedAt,collider,contactGeometry:readContactGeometry=null,fieldSolids=null,groundHeightAt=null,contactRevision=null,groundReadRevision=null}){
+  function install({group,blockedAt,collider,contactGeometry:readContactGeometry=null,fieldSolids=null,parkedVehicles=null,groundHeightAt=null,contactRevision=null,groundReadRevision=null,allowAimPreview=null}){
     terrainSamples.reset();contactEpoch++;if(active)throw Error('乗車中の作業区画を再構築できません。');if(root){disposeSpaceMaterialBook(root);root=null;}panel.hidden=true;
-    contactGeometry=typeof readContactGeometry==='function'?readContactGeometry:null;readFieldSolids=fieldSolids;fieldHeightAt=groundHeightAt;readContactRevision=typeof contactRevision==='function'?contactRevision:null;readGroundRevision=typeof groundReadRevision==='function'?groundReadRevision:null;contacts.reset();renderedWork=null;
+    contactGeometry=typeof readContactGeometry==='function'?readContactGeometry:null;readFieldSolids=fieldSolids;readParkedVehicles=parkedVehicles;travelWarningUntil=0;fieldHeightAt=groundHeightAt;canPreviewAim=allowAimPreview;readContactRevision=typeof contactRevision==='function'?contactRevision:null;readGroundRevision=typeof groundReadRevision==='function'?groundReadRevision:null;contacts.reset();renderedWork=null;
     if(state.map!=='construction')return;
+    if(!active&&!practice&&expected!==null&&service.ledger?.world.constructionWater?.revision>expected)fresh();
     if(!work){fresh();if(!work){const site=WATER_YARDS.findIndex(([x,z])=>!blockedAt(x,z,375));if(site<0)return;work=initialWorldWater(site);}}
     const [x,z]=WATER_YARDS[work.siteIndex];if(work.schema!==2&&blockedAt(x,z,375)){message.textContent='保存済みの作業区画が建物と重なっています。移動・上書きせず停止しました。';return;}
     work.work=upgradeWaterTruck(work.work);root=createWaterTransportView({embedded:true,work:work.work});root.name='construction-world-water-yard';root.position.set(x,0,z);group.add(root);
@@ -294,7 +301,7 @@ export function createWorldWaterController({service,practice=false,preview=false
     previewSpawn(){if(!preview||!root)return null;return{x:root.position.x-188,z:root.position.z-118,heading:0};},
     update(dt){jumpControl.sync();terrainSamples.reset(readGroundRevision?.());contactEpoch++;if(active&&restoreLocked()&&!root){refresh();return true;}if(state.map!=='construction'||!root)return false;
       if(!restoreLocked()&&blocked&&retryPending&&service.blocked===false){fresh();blocked=false;retryPending=false;if(active)work={...work,revision:work.revision+1,work:{...work.work,paused:false}};}
-      if(active&&!busy&&!blocked&&!undoConfirm&&!restoreLocked()&&!game.paused&&!document.hidden){savedWorkAwaitingResume=false;menuSaveNote='';try{const mode=work.work.loader.mode;{const next=advanceWorldWater(work,fieldDriveInput(input(work.phase+dt>=1/120-1e-9,dt),work.work.loader,root.position,fieldHeightAt),Math.min(.1,dt*(work.work.task||work.delivery?3.4:1)),externalVolumes(),waterGround);const loadProblem=loadGuard('constructionWater',work,next,{heightAt:fieldHeightAt});if(loadProblem){const rig=work.work.loader??work.work.rig,key=work.work.loader?'loader':'rig';work={...work,work:{...work.work,message:loadProblem,[key]:{...rig,vehicle:{...rig.vehicle,speed:0}}}};}else if(work.schema===2&&!fieldGroundTravelAllowed(work.work,next.work,{x:0,z:0},waterGround,externalVolumes())){const oldRig=work.work.loader??work.work.rig,newRig=next.work.loader??next.work.rig;newRig.vehicle={...oldRig.vehicle,speed:0};newRig.player={...oldRig.player};next.work.message='ここは急な坂や穴があるよ。ゆるやかな道を通ろう。';work=next;}else work={...next,work:fieldRememberGround(next.work,{x:0,z:0},waterGround,work.work)};}if(work.work.loader.mode!==mode)clear();auto+=dt;}catch(e){failure(e);}}
+      if(active&&!busy&&!blocked&&!undoConfirm&&!restoreLocked()&&!game.paused&&!document.hidden){savedWorkAwaitingResume=false;menuSaveNote='';try{const mode=work.work.loader.mode;{const next=advanceWorldWater(work,fieldDriveInput(input(work.phase+dt>=1/120-1e-9,dt),work.work.loader,root.position,fieldHeightAt),Math.min(.1,dt*(work.work.task||work.delivery?3.4:1)),externalVolumes(),waterGround);const loadProblem=loadGuard('constructionWater',work,next,{heightAt:fieldHeightAt});const travelProblem=work.schema===2&&!loadProblem?fieldGroundTravelProblem(work.work,next.work,{x:0,z:0},waterGround,externalVolumes(),{parkedVehicles:readParkedVehicles,worldOrigin:root.position}):'';if(loadProblem){const rig=work.work.loader??work.work.rig,key=work.work.loader?'loader':'rig';work={...work,work:{...work.work,message:loadProblem,[key]:{...rig,vehicle:{...rig.vehicle,speed:0}}}};}else if(travelProblem){const oldRig=work.work.loader??work.work.rig,newRig=next.work.loader??next.work.rig;newRig.vehicle={...oldRig.vehicle,speed:0};newRig.player={...oldRig.player};travelWarning=travelProblem;travelWarningUntil=performance.now()+1200;work=next;}else work={...next,work:fieldRememberGround(next.work,{x:0,z:0},waterGround,work.work)};}if(work.work.loader.mode!==mode)clear();auto+=dt;}catch(e){failure(e);}}
       if(!active&&!busy&&!blocked&&!restoreLocked()&&!document.hidden&&work.schema===2&&Object.keys(work.work.pools??{}).length){
         runoffClock+=dt;auto+=dt;if(runoffClock>=.1){runoffClock%=.1;try{work=flowWorldFieldWater(work,externalVolumes(),waterGround);}catch(e){failure(e);}}
         if((practice||preview)&&auto>8&&autoSaveReady())void autosave();

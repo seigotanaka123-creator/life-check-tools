@@ -1,6 +1,6 @@
 import{receivingCargo,receivingCargoAligned,receivingCargoName,isBeamBundle}from'./imasora-construction-timber-cargo.mjs?v=120pv';
 import{BOARD_BAY as B,hasBoardBay,boardBayLevels}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
-import{highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=121rh';
 import{transportGroundHeightAt,transportGroundUpperBound}from'./imasora-construction-transport-site.mjs?v=120pv';
 import{collides}from'./imasora-construction-crane.js?v=120pv';
 import{craneGroundContext,craneGroundObstacles}from'./imasora-construction-crane-ground.mjs?v=120ov';

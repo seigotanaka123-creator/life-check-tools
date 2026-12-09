@@ -1261,10 +1261,11 @@ export function createSkyFirstReturn(station,{makeModel,disposeModel,heroId,balt
    for(const {mesh,y} of baltia.eyes)mesh.scale.y=y*.89;
    tag.position.copy(tagRest);
    const stop=smooth(23.95,25.22,t);
-   tag.position.y+=.95*(1-stop);
-   tag.position.z-=.39*(1-stop);
+   // Hold the side of the tag within the palm’s reach until the hook takes it.
+   tag.position.y+=.54*(1-stop);
+   tag.position.z-=.61*(1-stop);
    if(tagHand){
-    tag.localToWorld(tagTouch.set(-.67,-.09,-.4));
+    tag.localToWorld(tagTouch.set(-1.02,-.09,-.4));
     tagHand.mesh.position.lerp(baltia.model.worldToLocal(tagTouch),1-smooth(26.8,27.6,t));
     keepStoryPalmClose(baltia.model,tagHand.mesh);
    }

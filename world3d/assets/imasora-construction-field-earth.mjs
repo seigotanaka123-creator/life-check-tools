@@ -551,15 +551,40 @@ export function earthAllocated(soil){
  q+=soil.journal?.find(c=>c.type==='open-summit-face')?.amount??0;
  return q;
 }
+const pavementPointReaders=new WeakMap();
+const PAVEMENT_LOOKUP_SPAN=256;
+function pavementPointReader(regions){
+ let read=pavementPointReaders.get(regions);
+ if(read)return read;
+ const strips=new Map();
+ for(const r of regions){
+  for(let x=Math.floor(r.minX/PAVEMENT_LOOKUP_SPAN);x<=Math.floor(r.maxX/PAVEMENT_LOOKUP_SPAN);x++){
+   let row=strips.get(x);
+   if(!row){row=new Map();strips.set(x,row);}
+   for(let z=Math.floor(r.minZ/PAVEMENT_LOOKUP_SPAN);z<=Math.floor(r.maxZ/PAVEMENT_LOOKUP_SPAN);z++){
+    let area=row.get(z);
+    if(!area){area=[];row.set(z,area);}
+    area.push(r);
+   }
+  }
+ }
+ // The coarse index only excludes pavement outside the query tile. Use the
+ // original inclusive bounds, even when a road ends exactly on a tile edge.
+ read=(x,z)=>strips.get(Math.floor(x/PAVEMENT_LOOKUP_SPAN))?.get(Math.floor(z/PAVEMENT_LOOKUP_SPAN))
+  ?.some(r=>x>=r.minX&&x<=r.maxX&&z>=r.minZ&&z<=r.maxZ)??false;
+ pavementPointReaders.set(regions,read);
+ return read;
+}
 const baseReaders=new WeakMap();
 export function earthBaseReader(soil){
  let entry=baseReaders.get(soil);if(entry&&entry.revision===soil.revision)return entry.read;
  const area=soil.schema===3?transportArea(soil):null,patches=area?earthPatches(soil):null;
  const pavement=area?transportDigProtectedRegions(soil):[],rock=area?quarryRock(soil):null;
+ const onPavement=pavement.length?pavementPointReader(pavement):null;
  const read=(x,z)=>{
   // The grade of the paved surface is fixed. Former cuts below that grade
   // remain in the ledger and are spanned by the road, not filled with new soil.
-  if(pavement.some(r=>x>=r.minX&&x<=r.maxX&&z>=r.minZ&&z<=r.maxZ))return 0;
+  if(onPavement?.(x,z))return 0;
   const stone=rock?.at(x,z);if(stone)return stone;
   if(x>=-32&&x<96&&z>=48&&z<176)return -32;
   if(!patches?.size)return 0;
@@ -575,7 +600,7 @@ export function earthBaseReader(soil){
  if(terrain)read.surface=(x,z)=>{
   const {bounds}=terrain;
   if(x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ)return read(x,z);
-  if(pavement.some(r=>x>=r.minX&&x<=r.maxX&&z>=r.minZ&&z<=r.maxZ))return 0;
+  if(onPavement?.(x,z))return 0;
   if(patches?.size&&patches.has(Math.floor(x/32)+','+Math.floor(z/32))&&!terrain.at(x,z))return read(x,z);
   return terrain.surface.at(x,z);
  };

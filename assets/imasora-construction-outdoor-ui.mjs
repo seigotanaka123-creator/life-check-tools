@@ -1,4 +1,4 @@
-import {gardenStock} from './imasora-construction-garden.mjs?v=120ps';
+import {gardenStock} from './imasora-construction-garden.mjs?v=121rh';
 
 // Display projections only. The save service still validates every material change.
 const stockViews = new WeakMap();

@@ -1,6 +1,6 @@
 import{wallDoorPaintPatches}from'./imasora-construction-wall-door-shape.mjs?v=120gn';
 import * as T from './three.module.min.js';
-import {highProjects,highWorldPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highProjects,highWorldPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {highAssembly,highBuildingParts} from './imasora-construction-high-build.mjs?v=120pv';
 import {buildingPaintPatches,buildingPaintFixedParts,buildingPaintKey} from './imasora-construction-building-paint.mjs?v=120pv';
 import {paintColor} from './imasora-construction-concrete/paint-colors.mjs';

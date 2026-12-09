@@ -106,10 +106,20 @@ function windField(course, seed) {
     const liftScale=course.id==='river'?.65:course.id==='ridges'?.85:1;
     const clearance=y-course.ground(x,z);
     // Convective plumes weaken above the rim. Outside them the surrounding air sinks.
-    const vertical=mix(a.y,b.y,f);
+    // Rising air along the sun-warmed valley flank provides a traversable
+    // corridor. Its strongest part drifts downwind; the lee can still sink.
+    const horizontalX=mix(a.x,b.x,f), horizontalZ=mix(a.z,b.z,f);
+    const u=clamp(x/c.target,0,1);
+    const axis=valleyAxis(c,u);
+    const warmSide=axis+30*Math.sin(u*18+.6)+horizontalZ*5;
+    const width=course.id==='river'?110:course.id==='ridges'?87:73;
+    const relative=(z-warmSide)/width;
+    const warmLift=(1.1+c.air*.12)*Math.exp(-relative*relative)
+      *smooth(30,115,x)*(1-smooth(.86,.98,u));
+    const vertical=mix(a.y,b.y,f)+warmLift;
     const plumeCap=vertical>0?1-.6*smooth(60,145,clearance):1;
     const verticalExposure=smooth(0,19,clearance)*liftScale*plumeCap;
-    return {x:mix(a.x,b.x,f)*exposure,y:vertical*exposure*verticalExposure,z:mix(a.z,b.z,f)*exposure};
+    return {x:horizontalX*exposure,y:vertical*exposure*verticalExposure,z:horizontalZ*exposure};
   };
 }
 

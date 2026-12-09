@@ -1,10 +1,10 @@
 import {installWorldColour} from './assets/imasora-world-colour.mjs?v=120pp';
-import{chooseVehicleHeight,createVehicleSurfaceIndex}from'./assets/imasora-construction-vehicle-elevation.mjs?v=120ov';
+import{chooseVehicleHeight,createSurfaceUpperBound,createVehicleSurfaceIndex}from'./assets/imasora-construction-vehicle-elevation.mjs?v=121te-foot-support';
 import {coastTerrainBodySamples,coastTerrainBodyFloor,coastTerrainBodyBlocked,coastTerrainBodyContact} from './assets/imasora-coast-terrain-contact.mjs?v=120mx';
-import {createCoastGroundCamera} from './assets/imasora-coast-camera-ground.mjs?v=120mx';
+import {createCoastGroundCamera} from './assets/imasora-coast-camera-ground.mjs?v=121rg';
 import {createCoastPebbleUI} from './assets/imasora-coast-pebble-ui.mjs?v=121gy';
 import {createCoastFruitUI} from './assets/imasora-coast-fruit-ui.mjs?v=121gz';
-import {createSnorkelController} from './assets/imasora-coast-snorkel-ui.mjs?v=121my-tide';
+import {createSnorkelController} from './assets/imasora-coast-snorkel-ui.mjs?v=121t0-graphics-recovery';
 import {createCoastWhaleScene} from './assets/imasora-coast-whale-scene.mjs?v=120oe';
 let coastWhaleScene=null;
 let coastPebbles=null,crabCameraRestore=null,coastFruits=null,coastSnorkel=null;
@@ -17,7 +17,7 @@ import {positionCoastCrewCharacter} from './assets/imasora-coast-crew-character.
 import {createCoastLandmarkControls} from './assets/imasora-coast-landmark-controls.mjs?v=120od';
 import {COAST_TOYS} from './assets/imasora-coast-landmark-play.mjs?v=120io';
 let coastLandmarks=null;
-import {coastTerrainStep} from './assets/imasora-coast-direct-play.mjs?v=120nz';
+import {coastTerrainStep} from './assets/imasora-coast-direct-play.mjs?v=121se-coast-anchor-speed';
 import {firstPersonFov,CAMERA_DISTANCE_PRESETS,WORLD_CAMERA_PRESETS,worldCameraDistance,orbitCameraPitch,nextCameraDistance,conversationCameraIndex,conversationFraming} from './assets/imasora-world-camera-distance.mjs?v=121fx';
 import {createConstructionTownBridge,constructionTownArrival} from './assets/imasora-construction-town-bridge.mjs?v=121cz';
 import {createConstructionSurroundings} from './assets/imasora-construction-surroundings.mjs?v=121d2';
@@ -27,46 +27,47 @@ import{createCoastForageUI}from'./assets/imasora-coast-forage-ui.mjs?v=120ps';
 import {createSkyCloudGround, skyRaceEntryZ, skyRaceShoreContains} from './assets/imasora-sky-cloud-ground.mjs?v=121it-race-island';
 import {createSkyMapAtmosphere,createSkyWindObservation} from './assets/imasora-sky-map-atmosphere.mjs?v=121n2';
 let skyWindObservation=null;
-import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121n2';
+import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121rg';
 import {createTideCaveObservation,createCaveDiagramCanvas,tideCaveObservationStand} from './assets/imasora-coast-tide-cave-view.mjs?v=121ne2-water-label';
 let coastRumors = null;
 let coastObservation = null;
 let coastSkyDiagramRead = false;
 let skyMarsObservatoryClue = false;
 import {createCoastUI} from './assets/imasora-coast-ui.mjs?v=120ni';
-import {createCoastPlayController} from './assets/imasora-coast-physics-controls.mjs?v=121fy';
+import {createCoastPlayController} from './assets/imasora-coast-physics-controls.mjs?v=121t0-graphics-recovery';
 import {coastCarryClearAt,coastCarryClearanceBatch} from './assets/imasora-coast-carry-clearance.mjs?v=120nu';
-import {coastHeight,coastWalkingHeight,coastCanWade,coastPierContains} from './assets/imasora-coast-layout.mjs?v=120mx';
+import {coastHeight,coastWalkingHeight,coastCanWade,coastPierContains} from './assets/imasora-coast-layout.mjs?v=121rg';
 import {createCaveCrossingUI} from './assets/imasora-coast-cave-crossing-ui.mjs?v=121gy';
 let caveCrossing=null;
 let skyCloudGround=null,skyAtmosphere=null,constructionAtmosphere=null,coastWorld=null,coastUI=null,coastForageUI=null,coastRigUI=null,coastRewardsUI=null,coastPlay=null,worldSun=null,worldHemi=null;
 import {createRenderBudget,createWorldDrawBackpressure} from './assets/imasora-world-render-budget.mjs?v=121eh';
 import {createWorldShadowCache,suspendHiddenDebugMatrices} from './assets/imasora-world-shadow-cache.mjs?v=120ld';
-import {createHighLive} from './assets/imasora-construction-high-live.mjs?v=120pv';
+import {createHighLive} from './assets/imasora-construction-high-live.mjs?v=121up-supported-roof-concrete';
 import './assets/imasora-autosave.js?v=121e3';
 import {createConstructionAutoSaveGate} from './assets/imasora-construction-autosave-key.mjs?v=121ed';
 import {bindJumpButton,SKY_JUMP_VELOCITY,SKY_JUMP_GRAVITY,releasedJumpVelocity,createTravelAcceleration} from './assets/imasora-construction-locomotion.mjs?v=121qx';
 import {trackConstructionOverlay} from './assets/imasora-construction-overlays.mjs?v=120gm';
-import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121n3';
+import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121sf-summit-approach';
 import {installConstructionMissionAccess} from './assets/imasora-construction-shared-field.mjs?v=120ey';
 
 import {createCharacterJumpAction} from './assets/imasora-character-jump-action.mjs?v=120lt';
-import {doorSpatialIndex} from './assets/imasora-construction-door-spatial.mjs?v=120eb';
+import {doorSpatialIndex} from './assets/imasora-construction-door-spatial.mjs?v=121tg-construction-walk';
 import {FIELD_ROADS,FLEET,selectSharedParking,sharedParkingLayouts,parkingSurfaceOverlaps} from './assets/imasora-construction-shared-field.mjs?v=121cw';
 import {drawSharedParking,createConstructionBoardingMarkers,createConstructionCutMarkers} from './assets/imasora-construction-parking-view.mjs?v=121ew';
 import {fieldStaticVolumes} from './assets/imasora-construction-field-contact.mjs?v=120pv';
 import {constructionContactCacheRevision} from './assets/imasora-construction-contact-cache.mjs?v=120ex';
 import {createNativeDoorNavigator,closestNativeDoor} from './assets/imasora-construction-native-door.mjs?v=121cr';
 import {createDoorGroundProbe,createDoorSurfaceReader} from './assets/imasora-construction-door-ground.mjs?v=120ez';
-import {createConcreteVehicleProbe,concreteWorldColliderBlocks} from './assets/imasora-construction-concrete/workshop-fence.mjs?v=120ov';
-import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121qz';
-import {townReturnUrl,saveThenReturnToTown} from './assets/imasora-world-town-return.mjs?v=120go';
+import {createConcreteVehicleProbe} from './assets/imasora-construction-concrete/workshop-fence.mjs?v=121tc-workshop-contact';
+import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121uz-map-output';
+import {readWorldTownProfile,slopeFromCloud,townReturnUrl,saveThenReturnToTown} from './assets/imasora-world-town-return.mjs?v=121y9';
 import {createHeldDashButton,bindContextSpaceAction} from './assets/imasora-hold-dash.mjs?v=120od';
 import {concreteWorldPreview,concreteWorldProfileCheck} from './assets/imasora-construction-concrete/world-contract.mjs?v=116';
 import {createWorldConcreteController} from './assets/imasora-construction-concrete/world-controller.mjs?v=120pv';
-import {createReelLive} from './assets/imasora-construction-reel-live.mjs?v=120pv';
-import {reelGeometry,reelWorld,reelTop,reelLanding,reelStep,reelStairPass,reelStairGround} from './assets/imasora-construction-reel-world.mjs?v=120ps';
-import {createLiveConcreteController} from './assets/imasora-construction-concrete/live-controller.mjs?v=121gf';
+import {createReelLive} from './assets/imasora-construction-reel-live.mjs?v=121tt-ramp-fit';
+import {reelGeometry,reelWorld,reelTop,reelLanding,reelStep,reelStairPass,reelStairGround} from './assets/imasora-construction-reel-world.mjs?v=121to-reel-share';
+import {linkedWalkRampHeight} from './assets/imasora-construction-reel-ramp.mjs?v=121tv-ramp-load';
+import {createLiveConcreteController} from './assets/imasora-construction-concrete/live-controller.mjs?v=121uz-map-output';
 import {parkedConcreteVehicles} from './assets/imasora-construction-concrete/free-parking.mjs?v=120ey';
 import {vehiclePoseProblem,createConcreteSupportSampler} from './assets/imasora-construction-concrete/free-vehicle-contact.mjs?v=120pv';
 import {createWorldMapMenu,createBuildingCatalog} from './assets/imasora-world-map-menu.js?v=121d1';
@@ -84,6 +85,9 @@ function constructionWaterGroundReadRevision(){
   const revision=constructionContactCacheRevision(constructionContactRevision,[worldReelController,worldHighController,worldSoilController,worldTimberController,worldConcreteController,worldExcavationController]);
   if(revision===undefined||ufoDoorControls.length||state.jumpY||state.jumpVelocity)return undefined;
   return [revision,state.map,state.position.x,state.position.z,state.groundY].join('/');
+}
+function parkedConstructionVehiclesAlong(x,z,toX,toZ){
+ return worldExcavationController?.walkingColliders(x,z,toX,toZ,84)??[];
 }
 function constructionWaterContactRevision(){
   if(worldExcavationController?.active&&worldExcavationController.resumePoint?.kind==='transport')return constructionGeometryRevision();
@@ -111,6 +115,7 @@ function constructionGeometryRevision(){
  return lastConstructionContacts;
 }
 function updateNearbyNames(){
+  if(amaneRepairActions?.activity?.next==='surveyed'){nearbyNamesView?.hide();return;}
   const now=performance.now();
   nearbyNamesView??=createNearbyNamesView({canvas:els.canvas,camera});
   nearbyNamesView.update({map:state.map,actor:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z},targets:readNearbySceneTargets(nearbyNameObjects,scene),now,
@@ -119,27 +124,27 @@ function updateNearbyNames(){
 let constructionBuildingGroundProbe=null,constructionBuildingGroundSource=null;
 import {isResettableBuilding} from './assets/imasora-world-map-reset-store.js?v=120pv';
 import {createLookControls} from './assets/imasora-world-look-controls.js?v=492';
-import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,alreadyReachedRainStation,townArrivalRoute,townTravelNotice,rainArcadeProgress,canStartRainWindChapter,markRainArcadeScene,rainFirstDepartureSeen,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121nh-first-departure';
-import {createMaterialSourceClient} from './assets/imasora-construction-material-source.mjs?v=121nc-town-arrival';
+import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,alreadyReachedRainStation,townArrivalRoute,townTravelNotice,rainArcadeProgress,canStartRainWindChapter,markRainArcadeScene,rainFirstDepartureSeen,rainIntakeSurveySeen,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121sp-intake-archive';
+
 import * as THREE from "./assets/three.module.min.js";
 import {createStoryFootPlacement,keepStoryPalmClose,storyWalk} from './assets/imasora-character-360.js?v=121mv-story-palms';
 const placeDepartureGuideFeet=createStoryFootPlacement(THREE);
 import {observeWorldCanvasSize} from './assets/imasora-world-canvas-size.js?v=121ea';
-import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121j0-cab-guide';
+import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121uz-map-output';
 import {openSavedTransportWork} from './assets/imasora-construction-transport-runtime.mjs?v=121fa';
 import {createTransportMigrationView} from './assets/imasora-construction-transport-migration-view.mjs?v=120pv';
-import {createWorldTransportSceneBridge} from './assets/imasora-construction-transport-site-view.mjs?v=120pv';
+import {createWorldTransportSceneBridge} from './assets/imasora-construction-transport-site-view.mjs?v=121t3-reservation-index';
 import {createTransportSceneReadStore} from './assets/imasora-construction-transport-site.mjs?v=120pv';
 import {EXCAVATION_YARDS} from './assets/imasora-construction-world-excavation.js?v=120ov';
-import {createWorldExcavationController} from './assets/imasora-construction-world-excavation-view.js?v=121fv';
+import {createWorldExcavationController} from './assets/imasora-construction-world-excavation-view.js?v=121t0-graphics-recovery';
 import {ExcavationAuthoritySession,excavationAuthorityPreview} from './assets/imasora-construction-earth-session.js?v=120pv';
 import {ExcavationLedgerSession,excavationLedgerPreview} from './assets/imasora-construction-excavation-session.js?v=120pv';
 import {createUfoFlightSurveyView} from './assets/imasora-ufo-flight-survey.js?v=464';
-import {WorldSaveService,WorldAuthorityStore,worldSaveMode,WORKSHOP_MATERIAL_KEY,ExcavationAuthorityStore,ConstructionProfileProjectPreviewStore} from './assets/imasora-world-save-service.js?v=121ni8-amane-haul';
-import {createWorldTimberController} from './assets/imasora-construction-world-timber-view.js?v=121gg';
-import {createWorldSoilController} from './assets/imasora-construction-world-soil-view.js?v=121ig';
+import {WorldSaveService,WorldAuthorityStore,worldSaveMode,WORKSHOP_MATERIAL_KEY,ExcavationAuthorityStore,ConstructionProfileProjectPreviewStore} from './assets/imasora-world-save-service.js?v=121u0-vehicle-storeys';
+import {createWorldTimberController} from './assets/imasora-construction-world-timber-view.js?v=121uz-map-output';
+import {createWorldSoilController} from './assets/imasora-construction-world-soil-view.js?v=121uz-map-output';
 import {soilStartupResume} from './assets/imasora-construction-soil-startup.mjs?v=120pv';
-import {createWorldWaterController} from './assets/imasora-construction-world-water-view.js?v=121gg';
+import {createWorldWaterController} from './assets/imasora-construction-world-water-view.js?v=121uz-map-output';
 import {DELIVERY_SITES,DELIVERY_SIZE,deliveryAccess,chooseDeliverySite} from './assets/imasora-construction-delivery.js?v=456';
 import {createConstructionDeliveryDock,createConstructionDeliveryMenu} from './assets/imasora-construction-delivery-view.js?v=121ew';
 import {createWorldShopOverlay,createWorldSaveErrorUI} from './assets/imasora-world-shop-overlay.js?v=121gg';
@@ -148,9 +153,10 @@ import { createMaterialBookContact } from './assets/imasora-space-material-catal
 import { createSpaceMaterialBook, disposeSpaceMaterialBook, MATERIAL_BOOK_SIZE } from './assets/imasora-space-material-book.js?v=120ds';
 import { createConstructionGround, disposeConstructionGround } from './assets/imasora-construction-ground.js?v=121gj';
 import { createMarsSky, updateMarsSky } from './assets/imasora-mars-sky.js?v=121mx-amane-stars';
-import { amaneSurface, createMarsLandscape, createAmaneGround, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES, AMANE_ESCAPE_PORTS, createAmaneIntakePlan, canTalkToAmaneRoadResident, amaneStorageProgress } from './assets/imasora-mars-landscape.js?v=121rd';
+import { amaneSurface, createMarsLandscape, createAmaneGround, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES, createAmaneIntakePlan, canTalkToAmaneRoadResident, amaneStorageProgress } from './assets/imasora-mars-landscape.js?v=121sp-intake-plan';
+import {isRaceCommandEvent} from './assets/imasora-race-controls.mjs?v=121t3-input-release';
 import {GLIDE_APPROACH,GLIDE_GATE,GLIDE_STAND,glideTrailContains,glideTrailHeightAt,inGlideBoardingArea} from './assets/imasora-amane-glide-stand.mjs?v=121qw';
-import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyWorksBriefing,createSkyStationMeeting,createSkyFirstReturn,createSkySecondReturn,createSkyDriverHandoff,addStationFreightCrates,createSkyWaterLoading,createSkyWaterCart,createRainWaterCanister,rainWaterCabinCount,STATION_LATCH_SECONDS,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING,createRainWorksCratedPart,rainWorksPartMaterials } from './assets/imasora-sky-station-interior.js?v=121ni-amane-haul';
+import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyWorksBriefing,createSkyStationMeeting,createSkyFirstReturn,createSkySecondReturn,createSkyDriverHandoff,addStationFreightCrates,createSkyWaterLoading,createSkyWaterCart,createRainWaterCanister,rainWaterCabinCount,STATION_LATCH_SECONDS,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING,createRainWorksCratedPart,rainWorksPartMaterials } from './assets/imasora-sky-station-interior.js?v=121sj-story-and-construction';
 import { interplanetaryRoute, interplanetaryForward, planetDeparturePath, planetSurfaceArrival } from './assets/imasora-ufo-interplanetary-route.js?v=20260905-return-v416';
 import {
   WHITE_MICHI_ROAD_SABER_REN_ID,
@@ -1328,6 +1334,7 @@ const els = {
   rainStoryEndingSound: document.getElementById("rainStoryEndingSound"),
   rainStoryEndingSave: document.getElementById("rainStoryEndingSave"),
   rainStoryEndingRetry: document.getElementById("rainStoryEndingRetry"),
+  rainStoryEndingReopen: document.getElementById("rainStoryEndingReopen"),
   ufoDepartureDialog: document.getElementById("ufoDepartureDialog"),
   ufoDepartureTitle: document.getElementById("ufoDepartureTitle"),
   ufoDepartureClose: document.getElementById("ufoDepartureClose"),
@@ -1413,15 +1420,10 @@ let rainAmaneLandingPending = false;
 let rainDeliveryLandingPending = false;
 let rainRepairLandingPending = false;
 let amaneVisitSite=null;
-let amaneEscapeSession=null;
 const glideStandAction=document.getElementById('glideStandAction');
 const glideDialog=document.getElementById('amaneGlideDialog');
 const glideInvitation=document.getElementById('glideInvitation');
 let glideFrame=null,glideLoadTimer,glideStandVisited=null;
-const amaneEscapeAction=document.getElementById('amaneEscapeAction');
-const amaneEscapeDialog=document.getElementById('amaneEscapeDialog');
-const amaneEscapeLoading=document.getElementById('amaneEscapeLoading');
-const amaneEscapeBack=document.getElementById('amaneEscapeBack');
 let amaneVisitActions=null;
 let amaneRepairActions=null,amaneRepairAge=0;
 let updateWorldColour=()=>{};
@@ -1487,6 +1489,19 @@ let ufoRampPhysicsIds = [];
 let colliders = [];
 let walkableSurfaces = [];
 let constructionContactRevision = 0;
+let constructionFieldSolidsRevision = -1;
+const constructionFieldSolidsByOrigin = new Map();
+function constructionFieldSolids(origin,excludePrefix){
+  if(state.map!=='construction')return fieldStaticVolumes(origin,colliders,excludePrefix);
+  if(constructionFieldSolidsRevision!==constructionContactRevision){
+    constructionFieldSolidsRevision=constructionContactRevision;
+    constructionFieldSolidsByOrigin.clear();
+  }
+  const key=excludePrefix+'/'+origin.x+'/'+origin.z;
+  if(!constructionFieldSolidsByOrigin.has(key))
+    constructionFieldSolidsByOrigin.set(key,fieldStaticVolumes(origin,colliders,excludePrefix));
+  return constructionFieldSolidsByOrigin.get(key);
+}
 // Overhead geometry is intentionally separate from floors and walls.  A roof
 // must stop a rising character at its rendered underside, but it must not
 // become a horizontal obstacle in the open space below it.
@@ -2095,6 +2110,10 @@ function worldStateSnapshot({safeAmaneLanding=false}={}) {
     ufoEquipment: { ...state.ufoEquipment },
     updatedAt: Date.now(),
   };
+  // The ledger merges incomplete drafts. Explicitly clear a finished approach.
+  draft.ufoSkyLandingV1 = state.map === "sky" && ufoSkyReturnLandingPending
+    ? {heading: state.ufoFlightHeading, milestone: rainReturnMilestonePending}
+    : null;
   const freight=amaneVisitSite?.freightSnapshot();
   if(freight)draft.rainRepairTransitV1=freight;
   if(coastSkyDiagramRead)draft.coastSkyDiagramRead=true;
@@ -2210,6 +2229,7 @@ function updateEmergencyReturnControl() {
 }
 
 let worldAutoSave=null,lastAutoScene='',worldRenderBudget=null,pendingRenderQuality=null,worldShadowCache=null,worldDrawBackpressure=null;
+let worldGraphicsLost=false;
 function setWorldText(element,value){if(element&&element.textContent!==value)element.textContent=value;}
 
 function autoSceneKey(){const cs=[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController];return JSON.stringify([state.map,state.position.x,state.position.z,state.heading,state.viewHeading,state.viewPitch,state.cameraMode,state.cameraDistanceIndex,state.labels,state.ufoResources,state.ufoEquipment,coastLandmarks?.autoSaveKey,coastPlay?.autoSaveKey,coastPebbles?.autoSaveKey,coastSnorkel?.autoSaveKey,coastUI?.destination,caveCrossing?.autoSaveKey,amaneVisitSite?.freightAutoSaveKey(),coastSkyDiagramRead,skyMarsObservatoryClue,(()=>{const c=cs.find(c=>c?.active);return c?.autoSaveKey??c?.resumePoint;})()]);}
@@ -2233,7 +2253,7 @@ function setupWorldAutoSave(){
    constructionSaveGate.noteActivity(moving);
    return constructionSaveGate.ready(reason)&&(ctrl?.autoSaveReady?.(reason)??!moving);
   },
-  ready:()=>worldBooted&&!glideFrame&&!amaneEscapeSession&&!rainStoryPlayback&&!rainRescue&&!worldSaveService.blocked&&!worldSaveService.busy&&!mapResetPending&&!worldSaveService.crafting&&!currentController()?.busy,
+  ready:()=>worldBooted&&!glideFrame&&!rainStoryPlayback&&!rainRescue&&!worldSaveService.blocked&&!worldSaveService.busy&&!mapResetPending&&!worldSaveService.crafting&&!currentController()?.busy,
   dirty:()=>controllers().some(c=>!c?.active&&c?.dirty)||autoSceneKey()!==lastAutoScene,
   save:async reason=>{
    const ctrl=currentController(),capture=autoSceneKey(),construction=state.map==='construction';
@@ -2268,6 +2288,9 @@ function persistWorldSnapshot(reward=null) {
 let enteringSkyRace = false;
 let skyRaceShoreVisited = null;
 const skyRaceInvitation = document.getElementById("skyRaceInvitation");
+window.addEventListener("pageshow", event => {
+  if (event.persisted) enteringSkyRace = false;
+});
 
 function atSkyRaceShore() {
   const { x, z } = state.position;
@@ -2311,12 +2334,20 @@ async function openMapRace({ fromSkyRaceInvitation = false } = {}) {
   clearMarsShopDialogInput();
   lookControls?.cancel();
   try {
+    const destination = sky ? slopeFromCloud() : new URL("./imasora-bounce-race-preview.html", location.href);
+    if (sky && ['127.0.0.1','localhost'].includes(destination.hostname) && destination.port==='8765') {
+      const available=await fetch(destination,{method:'HEAD'}).then(response=>response.ok,()=>false);
+      if (!available) {
+        enteringSkyRace=false;
+        showToast("この試写からスロープスタイルを読み込めませんでした。");
+        return false;
+      }
+    }
     if (worldSaveService.mode !== "readonly") {
       await persistWorldSnapshot();
       await worldSaveService.flush();
     }
-    const destination = new URL("./imasora-bounce-race-preview.html", location.href);
-    destination.searchParams.set("game", map);
+    if (!sky) destination.searchParams.set("game", map);
     location.assign(destination.href);
     return true;
   } catch (error) {
@@ -2931,7 +2962,7 @@ function addPhysicsMeshReplica(object, id, role = "solid") {
   physicsMeshGroup.add(replica);
 }
 
-function addAuthoritativeSurface({ id, buildingId = null, x, z, rotation = 0, size, height, underside = 0, supportSlopeX = 0, supportSlopeZ = 0 }) {
+function addAuthoritativeSurface({ id, buildingId = null, x, z, rotation = 0, size, height, underside = 0, supportSlopeX = 0, supportSlopeZ = 0, exteriorStair = null }) {
   if (![x, z, rotation, size?.[0], size?.[1], height].every(Number.isFinite)) return;
   registerPhysicsFloor({
     id,
@@ -2944,6 +2975,7 @@ function addAuthoritativeSurface({ id, buildingId = null, x, z, rotation = 0, si
     height,
     underside,
     supportSlopeX,supportSlopeZ,
+    exteriorStair,
     physicsSource: "authored-physics-mesh",
   });
   // 手作りの上面にも、表示された縁の高さを持つ有限の段差面を
@@ -2957,6 +2989,7 @@ function addAuthoritativeSurface({ id, buildingId = null, x, z, rotation = 0, si
     minY: underside,
     maxY: height,
     obstacleHeight: height,
+    exteriorStair,
   });
   if (physicsMeshGroup) {
     const mesh = new THREE.Mesh(
@@ -3144,6 +3177,7 @@ function registerSurfacePerimeterColliders({
   maxY,
   obstacleHeight = maxY,
   thickness = .18,
+  exteriorStair = null,
 }) {
   if (!surfaceId
     || !Array.isArray(polygon)
@@ -3188,6 +3222,7 @@ function registerSurfacePerimeterColliders({
       maxY,
       obstacleHeight,
       stepAdjacent: true,
+      exteriorStair,
       surfaceEdge: true,
       clearance: 0,
       polygon: edgePolygon,
@@ -3681,6 +3716,16 @@ function colliderClearance(collider) {
   return 0;
 }
 
+function constructionExteriorStairAt(x,z,height,tolerance=.01) {
+  let supported=null;
+  for(const surface of constructionSurfaceIndex().candidatesAt(x,z)){
+    if(surface.buildingId!=='world-high-building'||!surface.exteriorStair||
+      Math.abs(surface.height-height)>tolerance||!surfaceContainsPoint(x,z,surface))continue;
+    if(supported===null||surface.height>supported)supported=surface.height;
+  }
+  return supported;
+}
+
 function getStepTransition(fromX, fromZ, toX, toZ) {
   const moveX = toX - fromX;
   const moveZ = toZ - fromZ;
@@ -3715,6 +3760,10 @@ function getStepTransition(fromX, fromZ, toX, toZ) {
   const probeX = toX + moveX / moveLength * probeDistance;
   const probeZ = toZ + moveZ / moveLength * probeDistance;
   const probeHeight = getGroundHeight(probeX, probeZ);
+  const nextStepHeight=Math.max(toHeight,probeHeight);
+  const exteriorStair=state.map==='construction'&&!state.jumpY&&!state.jumpVelocity&&
+    nextStepHeight>fromHeight+.2&&nextStepHeight<=fromHeight+2.51&&
+    (constructionExteriorStairAt(toX,toZ,nextStepHeight)!==null||constructionExteriorStairAt(probeX,probeZ,nextStepHeight)!==null);
   // The full character footprint can touch an edge before the root reaches
   // the next walkable surface. Sample a short, bounded corridor ahead so a
   // reachable low platform is not mistaken for a solid wall. This is map-
@@ -3736,6 +3785,7 @@ function getStepTransition(fromX, fromZ, toX, toZ) {
     probeZ,
     probeHeight,
     lookAheadHeight,
+    exteriorStair,
     // Only the surface actually reached by the movement sample defines an
     // ascent. The bounded look-ahead is used only by the adjacent-wall rule;
     // making it a global ascent would falsely block walking away from a step
@@ -3825,6 +3875,36 @@ function isReelStepTransition(t){
  return y!==null&&Math.abs(y-t.toHeight)<.01;
 }
 function canPassStepCollider(collider, transition) {
+  if(collider?.exteriorStair&&transition&&!transition.airborne){
+    const y=collider.obstacleHeight;
+    const dx=transition.toX-transition.fromX,dz=transition.toZ-transition.fromZ,length=Math.hypot(dx,dz);
+    // The body can reach the next riser while the root is still on the
+    // previous tread. A landing edge can overlap the last two real treads.
+    const rise=y-transition.fromHeight;
+    const tread=collider.exteriorStair==='tread';
+    if(length>1e-6&&rise>.01&&rise<=(tread?2.51:5.01)){
+      let reachesStair=false;
+      for(let distance=0;distance<=CHARACTER_COLLISION_RADIUS*2;distance+=4){
+        const x=transition.fromX+dx/length*distance,z=transition.fromZ+dz/length*distance;
+        if(tread){
+          if(constructionExteriorStairAt(x,z,y)!==null)return true;
+        }else{
+          reachesStair ||= constructionExteriorStairAt(x,z,y-2.5)!==null;
+          if(reachesStair&&constructionSurfaceIndex().candidatesAt(x,z).some(s=>
+            s.id===collider.surfaceId&&surfaceContainsPoint(x,z,s)))return true;
+        }
+      }
+    }
+  }
+  // The body reaches the next tread before its feet do. While walking on
+  // the matching slope, these tread edges are part of one continuous floor.
+  if(collider?.buildingId==='construction-reel'&&collider.id?.includes('-deck-')&&!transition.airborne){
+    const reel=reelWorld(worldSaveService.ledger?.world.constructionHighBuild);
+    if(reel&&linkedWalkRampHeight(reel.rooms,
+      {x:transition.fromX,z:transition.fromZ,y:state.groundY},
+      {x:transition.toX,z:transition.toZ},
+      (x,z)=>reelStep(reel,x,z,state.groundY),collider.id)!==null)return true;
+  }
   // The reel's three-unit planks are a low doorstep. Its raised walls keep
   // the ordinary jumping and body-collision rules.
   if(collider?.buildingId==='construction-reel'&&reelStairPass(reelWorld(worldSaveService.ledger?.world.constructionHighBuild),transition.toX,transition.toZ,transition.fromHeight,transition.toHeight,collider.surfaceId))return true;
@@ -4401,8 +4481,11 @@ function constructionGroundUpperBound(b, excludeBuilding = '') {
   if (state.map !== 'construction' || ufoDoorControls.length) return undefined;
   const earth = worldExcavationController?.groundUpperBound?.(b);
   if (!Number.isFinite(earth)) return undefined;
-  let top = Math.max(0, earth);
-  for (const f of walkableSurfaces) {
+  refreshReelGroundIndex();
+  const base = Math.max(0, earth);
+  let top = excludeBuilding === 'construction-reel' ? base : reelGroundCeiling(b,base);
+  if (!Number.isFinite(top)) return undefined;
+  for (const f of otherConstructionSurfaces) {
     if (f.buildingId === excludeBuilding) continue;
     const x=f.halfX??f.localHalfX, z=f.halfZ??f.localHalfZ;
     if (![x,z,f.height].every(Number.isFinite)) return undefined;
@@ -4429,6 +4512,18 @@ function amaneRepairSupportHeights(x,z){
   });
 }
 
+// The reel's upper bound uses loose support extents, not point contacts.
+let reelGroundCeiling=null,reelGroundEpoch=-1,reelGroundCount=-1,otherConstructionSurfaces=[];
+function refreshReelGroundIndex(){
+  if(reelGroundEpoch!==constructionContactRevision||reelGroundCount!==walkableSurfaces.length){
+    const reel=[];otherConstructionSurfaces=[];
+    for(const surface of walkableSurfaces){
+      (surface.buildingId==='construction-reel'?reel:otherConstructionSurfaces).push(surface);
+    }
+    reelGroundCeiling=createSurfaceUpperBound(reel);
+    reelGroundEpoch=constructionContactRevision;reelGroundCount=walkableSurfaces.length;
+  }
+}
 function groundHeightCandidates(x, z, placementGround = false, excludeBuilding = '') {
   const earth = state.map === 'construction' ? worldExcavationController?.groundHeightAt(x,z,state.groundY+state.jumpY) : state.map==='coast'?coastWalkingHeight(x,z):undefined;
   const amaneGround=state.map==='mars'?glideTrailHeightAt(x,z)??amaneVisitSite?.excavationGroundHeightAt?.(x,z,placementGround?Infinity:state.groundY+state.jumpY):undefined;
@@ -4442,10 +4537,18 @@ function groundHeightCandidates(x, z, placementGround = false, excludeBuilding =
   // Keep only surfaces registered by the authoritative physics layer. A low
   // plinth and the platform on top of it are separate real supports; visual
   // bounding boxes are never promoted to floors by this function.
-  walkableSurfaces.forEach(surface => {
+  const surfaces = state.map === 'construction' ? constructionSurfaceIndex().candidatesAt(x,z) : walkableSurfaces;
+  surfaces.forEach(surface => {
     if (excludeBuilding && surface.buildingId === excludeBuilding) return;
     // A cave roof is a floor only from above, never a step blocking its tunnel.
     if (!placementGround && Number.isFinite(surface.supportFromAbove) && state.groundY + state.jumpY < surface.supportFromAbove) return;
+    // Old work platforms overlap vertically. A deck with room to walk
+    // underneath is a ceiling here, so it cannot block a same-level step.
+    if(!placementGround&&surface.buildingId==='world-high-building'&&
+      surface.underside>state.groundY+state.jumpY+(character?.userData?.collisionFootprint?.maxY??Infinity)+.24)return;
+    // An upper exterior flight can pass above the ground entrance. Its
+    // treads become a walking or landing support only near the actual feet.
+    if(!placementGround&&surface.exteriorStair&&surface.height>state.groundY+state.jumpY+2.51)return;
     // Placement validates concrete occupancy separately; its old surface and
     // auto-generated approach steps must not masquerade as underlying terrain.
     if (placementGround && surface.buildingId === 'construction-concrete') return;
@@ -4475,19 +4578,50 @@ function highestReachableSurface(candidates, referenceHeight, availableRise = ge
   return reachable.length ? reachable[reachable.length - 1] : undefined;
 }
 
-let vehicleSurfaceIndex=null,vehicleSurfaceEpoch=-1,vehicleSurfaceCount=-1,vehicleSurfaceTick=0,vehicleSurfaceReadTick=-1;
+let vehicleSurfaceIndex=null,vehicleSurfaceEpoch=-1,vehicleSurfaceCount=-1;
 let concreteVehicleProbe=null,concreteVehicleProbeEpoch=-1,concreteVehicleProbeCount=-1;
-function concreteVehicleWorldBlocked(x,z,r,y,h){if(!concreteVehicleProbe||concreteVehicleProbeEpoch!==constructionContactRevision||concreteVehicleProbeCount!==colliders.length){concreteVehicleProbe=createConcreteVehicleProbe(colliders,pointInsideCollider);concreteVehicleProbeEpoch=constructionContactRevision;concreteVehicleProbeCount=colliders.length;}return concreteVehicleProbe(x,z,r,y,h);}
+function concreteWorldProbe(){
+  if(!concreteVehicleProbe||concreteVehicleProbeEpoch!==constructionContactRevision||concreteVehicleProbeCount!==colliders.length){
+    concreteVehicleProbe=createConcreteVehicleProbe(colliders,pointInsideCollider);
+    concreteVehicleProbeEpoch=constructionContactRevision;
+    concreteVehicleProbeCount=colliders.length;
+  }
+  return concreteVehicleProbe;
+}
+function concreteVehicleWorldBlocked(x,z,r,y,h){
+  return concreteWorldProbe()(x,z,r,y,h);
+}
 function quarryGroundReader(read){
   read.quarryHeight=(x,z)=>worldExcavationController?.quarryHeightAt?.(x,z);
   return read;
 }
-function getVehicleGroundHeight(x,z,reference,excludeBuilding=''){if(!Number.isFinite(reference))return getGroundHeight(x,z,excludeBuilding);if(!vehicleSurfaceIndex||vehicleSurfaceEpoch!==constructionContactRevision||vehicleSurfaceCount!==walkableSurfaces.length||vehicleSurfaceReadTick!==vehicleSurfaceTick&&worldTimberController?.movingGround){vehicleSurfaceIndex=createVehicleSurfaceIndex(walkableSurfaces,surfaceContainsPoint);vehicleSurfaceEpoch=constructionContactRevision;vehicleSurfaceCount=walkableSurfaces.length;vehicleSurfaceReadTick=vehicleSurfaceTick;}const earth=worldExcavationController?.groundHeightAt(x,z,reference)??0;return vehicleSurfaceIndex.heightAt(x,z,earth,reference,excludeBuilding);}
+function constructionSurfaceIndex(){
+  if(!vehicleSurfaceIndex||vehicleSurfaceEpoch!==constructionContactRevision||vehicleSurfaceCount!==walkableSurfaces.length){
+    // The point queries share nearby authored rectangles. Moving timber and
+    // arbitrary polygons still use their exact current footprints.
+    vehicleSurfaceIndex=createVehicleSurfaceIndex(walkableSurfaces,surfaceContainsPoint,{
+      edgeMargin:.02,isMovingSurface:surface=>surface.buildingId==='construction-timber'||!!surface.polygon
+    });
+    vehicleSurfaceEpoch=constructionContactRevision;
+    vehicleSurfaceCount=walkableSurfaces.length;
+  }
+  return vehicleSurfaceIndex;
+}
+function getVehicleGroundHeight(x,z,reference,excludeBuilding=''){
+  if(!Number.isFinite(reference))return getGroundHeight(x,z,excludeBuilding);
+  const surfaces=constructionSurfaceIndex();
+  const earth=worldExcavationController?.groundHeightAt(x,z,reference)??0;
+  return surfaces.heightAt(x,z,earth,reference,excludeBuilding);
+}
 function getGroundHeight(x, z, excludeBuilding = '') {
   if(state.map==='construction'&&excludeBuilding!=='construction-reel'){
     const reel=reelWorld(worldSaveService.ledger?.world.constructionHighBuild),plank=reelStep(reel,x,z,state.groundY);
     if(plank!==null&&plank<=state.groundY+6.01
       &&(plank>=state.groundY-.24||reelStairGround(reel,x,z,state.groundY)===plank))return plank;
+  }
+  if(state.map==='construction'&&excludeBuilding!=='world-high-building'&&!state.jumpY&&!state.jumpVelocity){
+    const tread=constructionExteriorStairAt(x,z,state.groundY,2.51);
+    if(tread!==null)return tread;
   }
   const coastSlope=state.map==='coast'&&!state.jumpY&&!state.jumpVelocity?coastPlay?.rampAt?.(x,z,state.groundY):undefined;
   if(Number.isFinite(coastSlope))return coastSlope;
@@ -4659,7 +4793,15 @@ function getFootSupportSurface(
     : getAvailableJumpRise();
   const boxes = getCharacterFootBoxes(rootX, rootZ);
   if (!boxes.length) return null;
-  return walkableSurfaces.reduce((best, surface) => {
+  const surfaces = state.map === 'construction' && !ufoDoorControls.length
+    ? constructionSurfaceIndex().candidatesIn({
+      minX: Math.min(...boxes.map(box=>box.minX)),
+      maxX: Math.max(...boxes.map(box=>box.maxX)),
+      minZ: Math.min(...boxes.map(box=>box.minZ)),
+      maxZ: Math.max(...boxes.map(box=>box.maxZ)),
+    })
+    : walkableSurfaces;
+  return surfaces.reduce((best, surface) => {
     if (surface.physicsSource === "ufo-opening-ramp") return best;
     if (!Number.isFinite(surface.height) || (options.accept && !options.accept(surface))) return best;
     const delta = surface.height - referenceHeight;
@@ -5161,9 +5303,38 @@ function isHigherOverlappingSurfaceEdge(collider, x, z, groundY) {
   return Math.abs(local.x) < support.halfX && Math.abs(local.z) < support.halfZ;
 }
 
+function walkingBodyBounds(fromX,fromZ,toX=fromX,toZ=fromZ){
+  const body=character?.userData?.collisionFootprint;
+  const radius=body?Math.abs(body.offsetX)+Math.abs(body.offsetZ)+body.halfX+body.halfZ:2*CHARACTER_COLLISION_RADIUS;
+  const margin=radius+2*CHARACTER_STRUCTURE_CONTACT_SKIN+.001;
+  return {
+    minX:Math.min(fromX,toX)-margin,maxX:Math.max(fromX,toX)+margin,
+    minZ:Math.min(fromZ,toZ)-margin,maxZ:Math.max(fromZ,toZ)+margin,
+  };
+}
+let constructionWalkingIndex=null,constructionWalkingRevision=-1,constructionWalkingCount=-1;
+let constructionCeilingIndex=null,constructionCeilingRevision=-1,constructionCeilingCount=-1;
+function walkingWorldCeilings(x,z){
+  if(state.map!=='construction')return ceilingSurfaces;
+  if(!constructionCeilingIndex||constructionCeilingRevision!==constructionContactRevision||constructionCeilingCount!==ceilingSurfaces.length){
+    constructionCeilingIndex=doorSpatialIndex(ceilingSurfaces,0,96,c=>c.buildingId!=='construction-reel');
+    constructionCeilingRevision=constructionContactRevision;
+    constructionCeilingCount=ceilingSurfaces.length;
+  }
+  return constructionCeilingIndex.overlapping(walkingBodyBounds(x,z));
+}
 function walkingWorldColliders(fromX,fromZ,toX=fromX,toZ=fromZ){
-  const movingParts=state.map==='construction'?worldExcavationController?.walkingColliders?.(fromX,fromZ,toX,toZ):null;
-  return movingParts?.length?[...colliders,...movingParts]:colliders;
+  if(state.map!=='construction')return colliders;
+  if(!constructionWalkingIndex||constructionWalkingRevision!==constructionContactRevision||constructionWalkingCount!==colliders.length){
+    // Only the registered reel structures are immutable between revisions.
+    // Keep other registered bodies and moving machines in the exact search.
+    constructionWalkingIndex=doorSpatialIndex(colliders,0,96,c=>c.buildingId!=='construction-reel');
+    constructionWalkingRevision=constructionContactRevision;
+    constructionWalkingCount=colliders.length;
+  }
+  const nearby=constructionWalkingIndex.overlapping(walkingBodyBounds(fromX,fromZ,toX,toZ));
+  const movingParts=worldExcavationController?.walkingColliders?.(fromX,fromZ,toX,toZ);
+  return movingParts?.length?[...nearby,...movingParts]:nearby;
 }
 
 function hasGroundCollisionAt(x, z, groundY) {
@@ -9702,6 +9873,7 @@ function makeUfoForwardScrollMission(control, entryCraftCenter, craft, mars, sta
     routeRerollCount: 0,
     progressDistance: 0,
     cruiseElapsed: 0,
+    cruisePausedAt: null,
     cruiseStartedAt: null,
     cruiseCompletedAt: null,
     energy: UFO_FORWARD_SCROLL_START_ENERGY,
@@ -10733,6 +10905,12 @@ function configureUfoForwardScrollCruise(control, mission, craftCenter) {
   return true;
 }
 
+function pauseUfoCruiseClock(){
+  if(state.map!=='space')return;
+  const mission=ufoDoorControls[0]?.spaceForwardScroll;
+  if(mission?.phase==='playing'&&Number.isFinite(mission.cruiseStartedAt))mission.cruisePausedAt??=performance.now();
+}
+
 function synchronizeUfoForwardScrollCruisePosition(control, mission, craft) {
   if (!control || !mission || !craft || !mission.origin) return null;
   const duration = Math.max(1, mission.cruiseDurationSeconds || UFO_FORWARD_SCROLL_CRUISE_SECONDS);
@@ -10774,6 +10952,7 @@ function resetUfoForwardScrollMission(mission) {
   mission.phaseElapsed = 0;
   mission.cruiseElapsed = 0;
   mission.cruiseStartedAt = null;
+  mission.cruisePausedAt = null;
   mission.cruiseCompletedAt = null;
   mission.progressDistance = 0;
   mission.energy = UFO_FORWARD_SCROLL_START_ENERGY;
@@ -11761,6 +11940,7 @@ function updateUfoForwardScrollMission(delta) {
       mission.pickupContactCenter.copy(mission.lastCraftCenter);
       configureUfoForwardScrollCruise(control, mission, mission.lastCraftCenter);
       mission.cruiseStartedAt = performance.now();
+      mission.cruisePausedAt = null;
       if (mission.marsAtmospherePreviewTest) {
         // 開発確認時だけ、通常の180秒航路を最後の大気圏接近へ短縮して
         // 見られるようにする。本番の到達時間・位置・判定には一切使わない。
@@ -11791,9 +11971,14 @@ function updateUfoForwardScrollMission(delta) {
   }
 
   if (mission.phase === "playing") {
-    if (mission.cruiseStartedAt === null) mission.cruiseStartedAt = performance.now();
+    const now=performance.now();
+    if(mission.cruiseStartedAt===null)mission.cruiseStartedAt=now;
+    if(Number.isFinite(mission.cruisePausedAt)){
+      mission.cruiseStartedAt+=now-mission.cruisePausedAt;
+      mission.cruisePausedAt=null;
+    }
     mission.cruiseElapsed = clamp(
-      (performance.now() - mission.cruiseStartedAt) / 1000,
+      (now - mission.cruiseStartedAt) / 1000,
       0,
       mission.cruiseDurationSeconds || UFO_FORWARD_SCROLL_CRUISE_SECONDS,
     );
@@ -22396,9 +22581,54 @@ function beginUfoEngineStart() {
   return true;
 }
 
-function resumeSavedSkyUfoSeat(saved) {
+// Reopen an interrupted arrival centered over the pad, at the start of the landing approach.
+function resumeSavedSkyLanding(saved) {
   const control = ufoDoorControls[0];
-  if (!control || saved.map !== "sky" || state.map !== "sky" || !saved.position) return false;
+  if (!control?.craftAssembly || state.map !== "sky" || saved.map !== "sky") return false;
+  const expected = expectedRainReturnMilestone();
+  const record = saved.ufoSkyLandingV1;
+  // Older ground saves could retain the approach because the next draft omitted it.
+  if (record && saved.position?.y <= .24) return false;
+  let flightHeading = record?.heading;
+  let milestone = record?.milestone;
+  if (!record) {
+    // Older saves can contain the initial airborne pilot position without a return record.
+    const seat = ufoSeatWorldAnchor(control);
+    const {x, y, z} = saved.position ?? {};
+    const rise = UFO_SKY_RETURN_FLIGHT_Y * (control.scale || BUILDING_SCALE);
+    if (!expected || !Number.isFinite(saved.heading) || Math.abs(y - seat.y - rise) > .25
+        || !(Math.hypot(x - seat.x, z - seat.z) <= 12) || !Number.isFinite(y)) return false;
+    flightHeading = saved.heading - control.seatHeadingLocal - control.rotation;
+    milestone = expected;
+  }
+  if (!Number.isFinite(flightHeading) || (milestone !== null && milestone !== expected)) return false;
+  state.ufoFlightX = 0;
+  state.ufoFlightY = UFO_SKY_RETURN_FLIGHT_Y;
+  state.ufoFlightZ = 0;
+  state.ufoFlightHeading = flightHeading;
+  state.ufoBoarded = true;
+  state.ufoEngineMode = "ready";
+  state.ufoEngineRunning = true;
+  state.ufoCabinLightAmount = 1;
+  setUfoCabinLightAmount(control, 1);
+  applyUfoCraftWorldTransform(control);
+  enforceUfoTurbineAttachment(control);
+  const seat = ufoSeatWorldAnchor(control);
+  state.position.set(seat.x, 0, seat.z);
+  state.groundY = seat.y;
+  state.heading = control.seatHeadingLocal + control.rotation + flightHeading;
+  state.viewHeading = state.heading;
+  ufoSkyReturnLandingPending = true;
+  rainReturnMilestonePending = milestone;
+  updateCharacter(0);
+  updateCamera();
+  updateUfoControls();
+  return true;
+}
+
+function resumeSavedUfoSeat(saved) {
+  const control = ufoDoorControls[0];
+  if (!control || (saved.map !== "sky" && saved.map !== "mars") || state.map !== saved.map || !saved.position) return false;
   const seat = ufoSeatWorldAnchor(control);
   const { x, y, z } = saved.position;
   // An exact saved pilot position is already inside the closed cabin.
@@ -23430,7 +23660,7 @@ function authoredCeilingHeightForCharacter(rootX, rootZ, groundY = state.groundY
   const characterTop = character.userData?.collisionFootprint?.maxY ?? 0;
   const standingTop = groundY + characterTop;
   let lowestCeiling = null;
-  ceilingSurfaces.forEach(ceiling => {
+  walkingWorldCeilings(rootX,rootZ).forEach(ceiling => {
     if (!Number.isFinite(ceiling.underside)) return;
     if(ceiling.buildingId==='construction-reel'&&state.groundY+state.jumpY>=(ceiling.reelTop??ceiling.underside+3)-.001)return;
     // A ceiling that already intersects the standing model cannot describe a
@@ -23773,15 +24003,29 @@ function rainStoryFailure(playback,saveError) {
   const retry=els.rainStoryEndingRetry;
   retry.textContent=saveError?"セーブをやり直す":"映像を読み込み直す";
   retry.hidden=false;
+  els.rainStoryEndingReopen.hidden=!saveError;
   retry.focus();
 }
 
+function isAdventureStoryScenePlaying() {
+  // The theater can render in an iframe even when its parent owns focus.
+  if (archiveSceneId !== null) return false;
+  return Boolean((rainRescue && !rainRescue.replay) || rainDeliveryFarewell
+    || amaneFirstVisitFilm || skyStationMeeting || amaneRepairActions?.activity?.view
+    || amaneRepairActions?.film != null);
+}
+
+function rainStoryHasFocus() {
+  return !document.hidden && document.hasFocus();
+}
+
 async function playRainStoryFilm(playback) {
-  if (playback !== rainStoryPlayback || playback.failure || document.hidden) return;
   const film=els.rainStoryEndingFilm;
+  if (!playback || playback !== rainStoryPlayback || playback.failure || !rainStoryHasFocus()
+    || film.ended || !film.getAttribute('src')) return;
   try { await film.play(); }
   catch (error) {
-    if (playback !== rainStoryPlayback || error.name === "AbortError") return;
+    if (playback !== rainStoryPlayback || error.name === "AbortError" || !rainStoryHasFocus()) return;
     if (error.name !== "NotAllowedError" || film.muted) {
       rainStoryFailure(playback,false);
       return;
@@ -23789,7 +24033,9 @@ async function playRainStoryFilm(playback) {
     film.muted=true;
     els.rainStoryEndingSound.hidden=film.volume===0;
     try { await film.play(); }
-    catch (fallback) { if (fallback.name!=="AbortError")rainStoryFailure(playback,false); }
+    catch (fallback) {
+      if (fallback.name !== "AbortError" && rainStoryHasFocus()) rainStoryFailure(playback,false);
+    }
   }
 }
 
@@ -23798,6 +24044,7 @@ async function loadRainStoryFilm(playback) {
   playback.failure=null;
   els.rainStoryEndingSave.hidden=true;
   els.rainStoryEndingRetry.hidden=true;
+  els.rainStoryEndingReopen.hidden=true;
   els.rainStoryEndingSound.hidden=true;
   film.muted=film.volume===0;
   let source;
@@ -23837,15 +24084,19 @@ async function saveRainStoryEnding() {
   els.rainStoryEndingSound.hidden=true;
   els.rainStoryEndingSave.hidden=false;
   els.rainStoryEndingRetry.hidden=true;
+  els.rainStoryEndingReopen.hidden=true;
   els.rainStoryEndingSave.querySelector("p").textContent="物語をセーブしています。";
   try {
     if (worldSaveService.blocked) await worldSaveService.retry();
     if (!worldSaveService.rainStoryCleared) await worldSaveService.completeRainStoryEnding();
     if (!worldSaveService.rainStoryCleared) throw Error("本編のクリアを保存できませんでした。");
   } catch {
-    playback.saving=false;
-    rainStoryFailure(playback,true);
-    return;
+    // A more recent save may already contain the completed credits.
+    if (!await worldSaveService.hasSavedRainStoryEnding().catch(()=>false)) {
+      playback.saving=false;
+      rainStoryFailure(playback,true);
+      return;
+    }
   }
   location.assign(playback.destination);
 }
@@ -24166,6 +24417,7 @@ function updateSpaceMaterialBook() {
 function rebuildMap(options) {for(const step of rebuildMapSteps(options)){} }
 
 function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
+  worldPlayerUI?.videoOutput?.keepMap(state.map);
   if (!mapGroup) return;
   if(constructionSurroundings&&state.map!=='construction'){camera.near=.1;camera.far=6000;camera.updateProjectionMatrix();}
   if(coastWorld&&state.map!=='coast'){camera.near=.1;camera.far=6000;camera.updateProjectionMatrix();}
@@ -24283,13 +24535,13 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   yield;
   installConstructionDeliveryDock();
   yield;
-  worldWaterController?.install({group:mapGroup,contactRevision:constructionWaterContactRevision,groundReadRevision:constructionWaterGroundReadRevision,fieldSolids:origin=>fieldStaticVolumes(origin,colliders,'construction-water-'),groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference)),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,
+  worldWaterController?.install({group:mapGroup,allowAimPreview:()=>!worldSoilController?.active&&!worldTimberController?.active&&!worldConcreteController?.active&&!worldExcavationController?.active,contactRevision:constructionWaterContactRevision,groundReadRevision:constructionWaterGroundReadRevision,parkedVehicles:parkedConstructionVehiclesAlong,fieldSolids:origin=>constructionFieldSolids(origin,'construction-water-'),groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference)),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,
     contactGeometry:()=>{const timber=worldTimberController?.contactGeometry?.()||{floors:[],walls:[]},soil=worldSoilController?.contactGeometry?.()||{floors:[],walls:[]};return{floors:[...timber.floors,...soil.floors,...(worldConcreteController?.contactGeometry?.().floors??[])],walls:[...timber.walls,...soil.walls,...(worldConcreteController?.contactGeometry?.().walls??[])]};}});
   yield;
-  worldSoilController?.install({presentationRevision:constructionPresentationRevision,group:mapGroup,fieldSolids:origin=>[...fieldStaticVolumes(origin,colliders,'construction-soil-'),...(worldWaterController?.waterVolumes(origin)??[])],groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference,'construction-soil')),groundUpperBound:b=>constructionGroundUpperBound(b,'construction-soil'),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,surface:addAuthoritativeSurface,ceiling:addRotatedCeiling,
+  worldSoilController?.install({presentationRevision:constructionPresentationRevision,group:mapGroup,parkedVehicles:parkedConstructionVehiclesAlong,fieldSolids:origin=>[...constructionFieldSolids(origin,'construction-soil-'),...(worldWaterController?.waterVolumes(origin)??[])],groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference,'construction-soil')),groundUpperBound:b=>constructionGroundUpperBound(b,'construction-soil'),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,surface:addAuthoritativeSurface,ceiling:addRotatedCeiling,
     contactGeometry:()=>{const timber=worldTimberController?.contactGeometry?.()||{floors:[],walls:[]},soil=worldSoilController?.contactGeometry?.()||{floors:[],walls:[]};return{floors:[...timber.floors,...(worldConcreteController?.contactGeometry?.().floors??[])],walls:[...timber.walls,...(worldConcreteController?.contactGeometry?.().walls??[])]};}});
   yield;
-  worldTimberController?.install({presentationRevision:constructionPresentationRevision,group:mapGroup,fieldSolids:origin=>[...fieldStaticVolumes(origin,colliders,'construction-timber-'),...(worldWaterController?.waterVolumes(origin)??[])],groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference,'construction-timber')),groundUpperBound:b=>constructionGroundUpperBound(b,'construction-timber'),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,physics:{floor:registerPhysicsFloor,ceiling:registerPhysicsCeiling,collider:registerPhysicsCollider},
+  worldTimberController?.install({presentationRevision:constructionPresentationRevision,group:mapGroup,parkedVehicles:parkedConstructionVehiclesAlong,fieldSolids:origin=>[...constructionFieldSolids(origin,'construction-timber-'),...(worldWaterController?.waterVolumes(origin)??[])],groundHeightAt:quarryGroundReader((x,z,reference)=>getVehicleGroundHeight(x,z,reference,'construction-timber')),groundUpperBound:b=>constructionGroundUpperBound(b,'construction-timber'),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,physics:{floor:registerPhysicsFloor,ceiling:registerPhysicsCeiling,collider:registerPhysicsCollider},
     contactGeometry:()=>{const soil=worldSoilController?.contactGeometry?.()||{floors:[],walls:[]};return{floors:[...soil.floors,...(worldConcreteController?.contactGeometry?.().floors??[])],walls:[...soil.walls,...(worldConcreteController?.contactGeometry?.().walls??[])]};}});
   yield;
   const excavationHole=worldExcavationController?.install({group:mapGroup,moveCollider:(c,x,z)=>{
@@ -24297,11 +24549,11 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
     c.x=x;c.z=z;c.polygon=rectanglePolygon(x,z,[c.localHalfX*2,c.localHalfZ*2],c.rotation);
     constructionContactRevision++;
     physicsMeshGroup?.getObjectByName('physics-solid-'+c.id)?.position.set(x,(c.minY+c.maxY)/2,z);
-  },fieldSolids:origin=>fieldStaticVolumes(origin,colliders,'construction-excavation-'),fieldBlocked:(position,size)=>[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController,worldConcreteController].some(c=>c?.overlapsBuild?.(position,size))||!!worldConcreteController?.overlapsVehicle?.(position,size),fieldHeightAt:(x,z,reference)=>getVehicleGroundHeight(x,z,reference),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,
+  },fieldSolids:origin=>constructionFieldSolids(origin,'construction-excavation-'),fieldBlocked:(position,size,options)=>[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController].some(c=>c?.overlapsBuild?.(position,size,options))||!!worldConcreteController?.overlapsBuild?.(position,size,options)||!!worldConcreteController?.overlapsVehicle?.(position,size),fieldHeightAt:(x,z,reference)=>getVehicleGroundHeight(x,z,reference),blockedAt:(x,z,margin)=>colliders.some(c=>pointInsideCollider(x,z,c,margin)),collider:addRotatedCollider,
     contactGeometry:()=>{const timber=worldTimberController?.contactGeometry?.()||{floors:[],walls:[]},soil=worldSoilController?.contactGeometry?.()||{floors:[],walls:[]};return{floors:[...timber.floors,...soil.floors,...(worldConcreteController?.contactGeometry?.().floors??[])],walls:[...timber.walls,...soil.walls,...(worldConcreteController?.contactGeometry?.().walls??[])]};},
     reserved:(p,size)=>!!(worldHighController?.overlapsBuild(p,size)||worldWaterController?.overlapsBuild(p,size)||worldSoilController?.overlapsBuild(p,size)||worldTimberController?.overlapsBuild(p,size)||worldConcreteController?.overlapsBuild(p,size))});
   yield;
-  worldConcreteController?.install({contactRevision:constructionGeometryRevision,presentationRevision:constructionPresentationRevision,jumpCeilingAt:(x,z,head)=>{let lowest=Infinity;for(const ceiling of ceilingSurfaces){if(ceiling.underside>=head-.05&&pointInsideCollider(x,z,ceiling,14))lowest=Math.min(lowest,ceiling.underside);}return lowest;},upperPipeBlockedAt:(x,z,margin,y)=>colliders.some(c=>c.buildingId!=='upper-concrete'&&(!Number.isFinite(c.minY)||y+margin>c.minY)&&(!Number.isFinite(c.maxY)||y-margin<c.maxY)&&concreteWorldColliderBlocks(c,x,z,margin,y,pointInsideCollider)),travelBlockedAt:(x,z,margin,y,height)=>Number.isFinite(y)?concreteVehicleWorldBlocked(x,z,margin,y,height??30):colliders.some(c=>concreteWorldColliderBlocks(c,x,z,margin,y,pointInsideCollider))||[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController].some(controller=>controller?.overlapsBuild([x,0,z],[margin*2,0,margin*2]))||!!worldExcavationController?.vehicleBlockedAt(x,z,margin),blockedAt:(x,z,margin,y)=>colliders.some(c=>concreteWorldColliderBlocks(c,x,z,margin,y,pointInsideCollider))||[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController,worldExcavationController].some(controller=>controller?.overlapsBuild([x,0,z],[margin*2,0,margin*2])),collider:addRotatedCollider,surface:addAuthoritativeSurface,placementHeightAt:createConcreteSupportSampler({width:MAPS[state.map].world.width,depth:MAPS[state.map].world.depth,hole:excavationHole,earthHeightAt:(x,z)=>worldExcavationController?.groundHeightAt(x,z),heightsAt:(x,z)=>groundHeightCandidates(x,z,true)}),supportHeightAt:(()=>{const read=createConcreteSupportSampler({width:MAPS[state.map].world.width,depth:MAPS[state.map].world.depth,hole:excavationHole,earthHeightAt:(x,z)=>worldExcavationController?.groundHeightAt(x,z),heightsAt:groundHeightCandidates});return quarryGroundReader((x,z,reference)=>Number.isFinite(reference)?getVehicleGroundHeight(x,z,reference):read(x,z));})()});
+  worldConcreteController?.install({contactRevision:constructionGeometryRevision,presentationRevision:constructionPresentationRevision,jumpCeilingAt:(x,z,head)=>{let lowest=Infinity;for(const ceiling of ceilingSurfaces){if(ceiling.underside>=head-.05&&pointInsideCollider(x,z,ceiling,14))lowest=Math.min(lowest,ceiling.underside);}return lowest;},upperPipeBlockedAt:(x,z,margin,y)=>concreteWorldProbe().upperPipe(x,z,margin,y),travelBlockedAt:(x,z,margin,y,height)=>Number.isFinite(y)?concreteVehicleWorldBlocked(x,z,margin,y,height??30):concreteWorldProbe().workshop(x,z,margin,y)||[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController].some(controller=>controller?.overlapsBuild([x,0,z],[margin*2,0,margin*2]))||!!worldExcavationController?.vehicleBlockedAt(x,z,margin),blockedAt:(x,z,margin,y)=>concreteWorldProbe().workshop(x,z,margin,y)||[worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController,worldExcavationController].some(controller=>controller?.overlapsBuild([x,0,z],[margin*2,0,margin*2])),collider:addRotatedCollider,surface:addAuthoritativeSurface,placementHeightAt:createConcreteSupportSampler({width:MAPS[state.map].world.width,depth:MAPS[state.map].world.depth,hole:excavationHole,earthHeightAt:(x,z)=>worldExcavationController?.groundHeightAt(x,z),heightsAt:(x,z)=>groundHeightCandidates(x,z,true)}),supportHeightAt:(()=>{const read=createConcreteSupportSampler({width:MAPS[state.map].world.width,depth:MAPS[state.map].world.depth,hole:excavationHole,earthHeightAt:(x,z)=>worldExcavationController?.groundHeightAt(x,z),heightsAt:groundHeightCandidates});return quarryGroundReader((x,z,reference)=>Number.isFinite(reference)?getVehicleGroundHeight(x,z,reference):read(x,z));})()});
   yield;
   worldHighController?.install({group:mapGroup,surface:addAuthoritativeSurface,collider:addRotatedCollider,ceiling:addRotatedCeiling});
   worldReelController?.install({group:mapGroup});
@@ -24962,9 +25214,15 @@ function currentDriver(){
  if(worldExcavationController?.aboard)return transportPlaySession?.state.mode==='driving'?'dump':transportPlaySession?.state.mode==='excavating'?'excavator':null;
  return worldSoilController?.missionDriver||worldConcreteController?.missionDriver||worldTimberController?.missionDriver||worldWaterController?.missionDriver||null;
 }
+function pauseFoundationClock(now=performance.now()){
+ if(foundationClock&&foundationClock.pausedAt===null)foundationClock.pausedAt=now;
+}
+function foundationElapsedMs(now=performance.now()){
+ return Math.max(0,(foundationClock.pausedAt??now)-foundationClock.from);
+}
 function runningFoundation(){
- if(!foundationClock||!liveCourseWorld()||foundationClock.from>performance.now())return null;
- const elapsedMs=performance.now()-foundationClock.from;
+ if(!foundationClock||!liveCourseWorld())return null;
+ const elapsedMs=foundationElapsedMs();
  return elapsedMs<foundationClock.mission.seconds*1000?{mission:foundationClock.mission.id,elapsedMs}:null;
 }
 installConstructionMissionAccess(missionLock,runningFoundation);
@@ -24995,7 +25253,7 @@ function updateConstructionIntro(mission,visible){
  if(missionIntro.remaining>0)return constructionMissionIntroText(missionIntro.remaining);
  missionIntro=null;
  if(starting.kind==='boarding')void unlockBoardingMission(starting);
- else foundationClock={mission:starting,from:now};
+ else foundationClock={mission:starting,from:now,pausedAt:null};
  return '';
 }
 let lastCourseMilestone=null;
@@ -25017,9 +25275,20 @@ function updateConstructionMission(){
    worldSaveService.recordRainWorks({type:'resume-course'},worldStateSnapshot()).catch(error=>{missionMigrationFailed=true;showToast(error.message);}).finally(()=>{missionSaving=false;});
  }
  if(foundationClock){
-   if(mission?.id!==foundationClock.mission.id){worldSoilController?.finishFoundation(false);foundationClock=null;}
-   else if(!worldSoilController?.busy&&performance.now()>=foundationClock.from+mission.seconds*1000){
-     worldSoilController.finishFoundation(true);foundationClock=null;showToast('時間切れ。作業開始時の位置と土量に戻りました。');
+   if(mission?.id!==foundationClock.mission.id){
+     worldSoilController?.finishFoundation(false);foundationClock=null;
+   }else{
+     const now=performance.now();
+     const paused=document.hidden||!document.hasFocus()||worldGraphicsLost||worldSoilController?.foundationPaused||
+       worldPlayerUI?.open||worldMapMenu?.paused||!!document.querySelector('dialog[open]');
+     if(paused)pauseFoundationClock(now);
+     else if(foundationClock.pausedAt!==null){
+       foundationClock.from+=now-foundationClock.pausedAt;
+       foundationClock.pausedAt=null;
+     }
+     if(!paused&&!worldSoilController?.busy&&foundationElapsedMs(now)>=mission.seconds*1000){
+       worldSoilController.finishFoundation(true);foundationClock=null;showToast('時間切れ。作業開始時の位置と土量に戻りました。');
+     }
    }
  }
  const visible=!!world&&!workshopOpen&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!worldExcavationController?.handEarthActive;
@@ -25043,7 +25312,7 @@ function updateConstructionMission(){
     }
     else if(mission.kind==='foundation'){
       if(!foundationClock)label=mission.title;
-      else{const seconds=Math.max(0,Math.ceil((mission.seconds*1000+foundationClock.from-performance.now())/1000));
+      else{const seconds=Math.max(0,Math.ceil((mission.seconds*1000-foundationElapsedMs())/1000));
         note='残り '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'　'+mission.title;}
     }else if(mission.kind==='works')label=mission.title;
   }else if(world.rainWorksV1?.step===RAIN_WORKS_JOBS.length&&!world.rainWorksV1.cargo){
@@ -26523,6 +26792,8 @@ function updateSkyStationGuideDialog() {
   }
   if (!skyStationGuideDialogState.touchLatched) {
     skyStationGuideDialogState.touchLatched = true;
+    const waypoint = skyStationGuide?.userData.firstDeparture?.waypoint ?? 0;
+    if (firstDeparturePending() && ufoDoorControls[0] && waypoint < SKY_FIRST_DEPARTURE_PATH.length) return;
     openSkyStationGuideDialog();
   }
 }
@@ -27182,7 +27453,7 @@ function isBlocked(x, z, fromX = state.position.x, fromZ = state.position.z) {
   const originHasContact = !state.jumpY && hasGroundCollisionAt(fromX, fromZ, state.groundY);
   const stepTransition = getStepTransition(fromX, fromZ, x, z);
   const routeGradeWalk = coastGroundWalk(fromX,fromZ,x,z)||nativeDoorGroundWalk(fromX,fromZ,x,z)||!!coastPlay?.deckWalk(fromX,fromZ,x,z);
-  const isRampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || routeGradeWalk;
+  const isRampWalk = stepTransition?.exteriorStair||isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || routeGradeWalk;
   if (stepTransition?.ascending && !isRampWalk) {
     const targetHeight = Math.max(stepTransition.toHeight, stepTransition.probeHeight);
     const requiredRise = targetHeight - stepTransition.fromHeight;
@@ -27514,13 +27785,17 @@ function updateCharacter(delta) {
       // moves can be rejected even though the actual diagonal descent is free.
       const currentGroundY = getGroundHeight(fromX, fromZ);
       const nextGroundY = getGroundHeight(nextX, nextZ);
+      // A foot can already support the character on a narrow floor after
+      // landing, even when the root is still a little outside its edge.
+      const walkingSupportY=state.map==='construction'&&!wasAirborne&&state.groundY>currentGroundY+.24&&
+        hasAuthoritativeSupportAt(fromX,fromZ,state.groundY)?state.groundY:currentGroundY;
       const originHasContact = !wasAirborne && hasGroundCollisionAt(fromX, fromZ, state.groundY);
       const jumpInProgress = state.jumpVelocity !== 0 || state.jumpY > 0;
       const stepTransition = getStepTransition(fromX, fromZ, nextX, nextZ);
       const risesWithoutJump = !originHasContact
         && !jumpInProgress
-        && nextGroundY > currentGroundY + .2;
-      const rampWalk = isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || coastGroundWalk(fromX,fromZ,nextX,nextZ) || nativeDoorGroundWalk(fromX,fromZ,nextX,nextZ) || coastPlay?.deckWalk(fromX,fromZ,nextX,nextZ);
+        && nextGroundY > walkingSupportY + .2;
+      const rampWalk = stepTransition?.exteriorStair||isReelStepTransition(stepTransition)||isContinuousUfoRampTransition(stepTransition) || isAmaneSlopeTransition(stepTransition) || coastGroundWalk(fromX,fromZ,nextX,nextZ) || nativeDoorGroundWalk(fromX,fromZ,nextX,nextZ) || coastPlay?.deckWalk(fromX,fromZ,nextX,nextZ);
       if ((!risesWithoutJump || rampWalk) && !isBlocked(nextX, nextZ, fromX, fromZ)) {
         state.position.set(nextX, 0, nextZ);
       } else {
@@ -27531,8 +27806,8 @@ function updateCharacter(delta) {
         const nextXGroundY = getGroundHeight(nextX, fromZ);
         const xOriginHasContact = !wasAirborne && hasGroundCollisionAt(fromX, fromZ, state.groundY);
         const xTransition = getStepTransition(fromX, fromZ, nextX, fromZ);
-        if ((!(!xOriginHasContact && state.jumpY === 0 && nextXGroundY > currentGroundY + .2)
-          || isReelStepTransition(xTransition)||isAmaneSlopeTransition(xTransition)||coastGroundWalk(fromX,fromZ,nextX,fromZ)||isContinuousUfoRampTransition(xTransition)||coastPlay?.deckWalk(fromX,fromZ,nextX,fromZ))
+        if ((!(!xOriginHasContact && state.jumpY === 0 && nextXGroundY > walkingSupportY + .2)
+          || xTransition?.exteriorStair||isReelStepTransition(xTransition)||isAmaneSlopeTransition(xTransition)||coastGroundWalk(fromX,fromZ,nextX,fromZ)||isContinuousUfoRampTransition(xTransition)||coastPlay?.deckWalk(fromX,fromZ,nextX,fromZ))
           && !isBlocked(nextX, fromZ, fromX, fromZ)) {
           state.position.x = nextX;
         }
@@ -27540,8 +27815,8 @@ function updateCharacter(delta) {
         const nextZGroundY = getGroundHeight(zOriginX, nextZ);
         const zOriginHasContact = !wasAirborne && hasGroundCollisionAt(zOriginX, fromZ, state.groundY);
         const zTransition = getStepTransition(zOriginX, fromZ, zOriginX, nextZ);
-        if ((!(!zOriginHasContact && state.jumpY === 0 && nextZGroundY > currentGroundY + .2)
-          || isReelStepTransition(zTransition)||isAmaneSlopeTransition(zTransition)||coastGroundWalk(zOriginX,fromZ,zOriginX,nextZ)||isContinuousUfoRampTransition(zTransition)||coastPlay?.deckWalk(zOriginX,fromZ,zOriginX,nextZ))
+        if ((!(!zOriginHasContact && state.jumpY === 0 && nextZGroundY > walkingSupportY + .2)
+          || zTransition?.exteriorStair||isReelStepTransition(zTransition)||isAmaneSlopeTransition(zTransition)||coastGroundWalk(zOriginX,fromZ,zOriginX,nextZ)||isContinuousUfoRampTransition(zTransition)||coastPlay?.deckWalk(zOriginX,fromZ,zOriginX,nextZ))
           && !isBlocked(zOriginX, nextZ, zOriginX, fromZ)) {
           state.position.z = nextZ;
         }
@@ -27654,8 +27929,20 @@ function updateCharacter(delta) {
   // The character is grounded only by a real floor under the feet. A nearby
   // edge with no foot overlap must not lift the whole body over empty ground.
   let targetGroundY = exactGroundY;
+  const walkingReel=!wasAirborne&&state.map==='construction'
+    ? reelWorld(worldSaveService.ledger?.world.constructionHighBuild) : null;
+  const reelRampY=walkingReel?linkedWalkRampHeight(
+    walkingReel.rooms,
+    {x:movementOrigin.x,z:movementOrigin.z,y:state.groundY},
+    state.position,
+    (x,z)=>reelStep(walkingReel,x,z,state.groundY)
+  ):null;
+  if(reelRampY!==null){
+    targetGroundY=reelRampY;
+    state.supportSurfaceId=null;
+  }
   const reelStairY = !wasAirborne && state.map==='construction'
-    ? reelStairGround(reelWorld(worldSaveService.ledger?.world.constructionHighBuild),state.position.x,state.position.z,state.groundY) : null;
+    ? reelStairGround(walkingReel,state.position.x,state.position.z,state.groundY) : null;
   if(reelStairY!==null){
     targetGroundY=reelStairY;
     state.supportSurfaceId=null;
@@ -27678,8 +27965,14 @@ function updateCharacter(delta) {
   // させない。現在の足場から着地点までの差を空中距離として保持し、
   // ジャンプと同じ重力で落下させる。判定は現在の足元の実在面だけを
   // 使うため、空中に見えない床を作ったり建造物ごとの例外を増やさない。
+  const descendingExteriorStair=state.map==='construction'&&!wasAirborne&&
+    state.groundY>targetGroundY+.2&&state.groundY<=targetGroundY+2.51&&
+    (constructionExteriorStairAt(movementOrigin.x,movementOrigin.z,state.groundY)!==null||
+     constructionExteriorStairAt(state.position.x,state.position.z,targetGroundY)!==null);
   const walkingOffRaisedSurface = !wasAirborne
     && reelStairY===null
+    && reelRampY===null
+    && !descendingExteriorStair
     && !landedThisFrame
     && !state.falling
     && (state.moving || (state.map==='coast'&&(coastPlay?.riding||coastPlay?.gangwayGrounded)))
@@ -28277,6 +28570,7 @@ function setMap(key) {
   if(typeof worldTimberController!=='undefined'&&worldTimberController?.active){void worldTimberController.leave({force:true,then:()=>setMap(key)});return;}
   if (CONSTRUCTION_EXPANSION_PREVIEW && key !== 'construction') return;
   if (!MAPS[key] || key === state.map) return;
+  worldPlayerUI?.videoOutput?.keepMap(key);
   if (key === "mars" && startMarsArrivalDevelopmentPreview()) return;
   resetUfoEngineRuntime();
   state.map = key; resetPlayerToMapSpawn(key); state.selectedBuildId = null; state.ufoBoarded = false; state.ufoDoorOpen = false; state.ufoFaceAuth = false; state.ufoFaceAuthLatched = false; cancelBuild();
@@ -28380,7 +28674,7 @@ function switchWorldCamera(){
   }
   if(state.cameraMode==='third'&&!els.cameraDistanceButton.disabled)els.cameraDistanceButton.click();
 }
-function worldInputAvailable(){return worldBooted&&!glideFrame&&!amaneEscapeSession&&!returningFromSkyStation&&!enteringSkyRace&&archiveSceneId===null&&!rainRescue&&!rainDeliveryFarewell&&!amaneFirstVisitFilm&&!skyStationMeeting&&!amaneVisitActions?.leaving&&!amaneRepairActions?.open&&!coastPlay?.watchingWhale&&!coastPlay?.rescuing&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog();}
+function worldInputAvailable(){return worldBooted&&!worldGraphicsLost&&!glideFrame&&!returningFromSkyStation&&!enteringSkyRace&&archiveSceneId===null&&!rainRescue&&!rainDeliveryFarewell&&!amaneFirstVisitFilm&&!skyStationMeeting&&!amaneVisitActions?.leaving&&!amaneRepairActions?.open&&!coastPlay?.watchingWhale&&!coastPlay?.rescuing&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&!worldShopOverlay?.open&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!constructionDeliveryMenu?.open&&!spaceMaterialGuide?.open&&!isSkyStationGuideDialogOpen()&&!marsShopDialogState.open&&!isUfoEquipmentWorkshopMenuOpen()&&!openWorldDialog();}
 
 function setupLookControls() {
   lookControls = createLookControls({element:els.canvas,indicator:els.viewport,
@@ -28869,31 +29163,32 @@ async function setupScene({restoreVehicleSeat=false}={}) {
 
   character = makeCharacter(); scene.add(character);coastPebbles?.prepare(scene);coastFruits?.prepare(scene);
   const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x19355b, transparent: true, opacity: .24, depthWrite: false }); characterShadow = new THREE.Mesh(new THREE.CircleGeometry(12, 32), shadowMaterial); characterShadow.rotation.x = -Math.PI / 2; scene.add(characterShadow);
-  worldWaterController=createWorldWaterController({canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_WATER_PRACTICE,preview:CONSTRUCTION_WATER_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
+  const attachVideoOutput=mount=>worldPlayerUI?.videoOutput?.attach(mount);
+  worldWaterController=createWorldWaterController({attachVideoOutput,canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_WATER_PRACTICE,preview:CONSTRUCTION_WATER_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
     onRestoreRebuild:()=>rebuildMap({saveRepairs:false}),onExit:()=>{rebuildMap();updateCharacter(0);updateCamera();},onError:error=>worldSaveErrorUI?.show(error),readout:()=>{
       els.coords.textContent=`X ${state.position.x.toFixed(1)} / Z ${state.position.z.toFixed(1)}`;
       els.positionReadout.textContent=`${state.position.x.toFixed(1)}, ${state.position.z.toFixed(1)}`;
     }});
-  worldSoilController=createWorldSoilController({onEarthCommit:()=>worldExcavationController?.syncGardenCommit?.(),canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_SOIL_PRACTICE,preview:CONSTRUCTION_SOIL_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
+  worldSoilController=createWorldSoilController({attachVideoOutput,onEarthCommit:()=>worldExcavationController?.syncGardenCommit?.(),canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_SOIL_PRACTICE,preview:CONSTRUCTION_SOIL_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
     onRestoreRebuild:()=>rebuildMap({saveRepairs:false}),onExit:()=>{rebuildMap();updateCharacter(0);updateCamera();},onError:error=>worldSaveErrorUI?.show(error),readout:()=>{
       els.coords.textContent=`X ${state.position.x.toFixed(1)} / Z ${state.position.z.toFixed(1)}`;
       els.positionReadout.textContent=`${state.position.x.toFixed(1)}, ${state.position.z.toFixed(1)}`;
     }});
-  worldTimberController=createWorldTimberController({onKitChange:()=>worldHighController?.syncSaved(),canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_TIMBER_PRACTICE,preview:CONSTRUCTION_TIMBER_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
+  worldTimberController=createWorldTimberController({attachVideoOutput,onKitChange:()=>worldHighController?.syncSaved(),canResume:nativeDoorWalkAllowed,service:worldSaveService,practice:CONSTRUCTION_TIMBER_PRACTICE,preview:CONSTRUCTION_TIMBER_PREVIEW,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
     onRestoreRebuild:()=>rebuildMap({saveRepairs:false}),onExit:()=>{rebuildMap();updateCharacter(0);updateCamera();},onError:error=>worldSaveErrorUI?.show(error),readout:()=>{
       els.coords.textContent=`X ${state.position.x.toFixed(1)} / Z ${state.position.z.toFixed(1)}`;
       els.positionReadout.textContent=`${state.position.x.toFixed(1)}, ${state.position.z.toFixed(1)}`;
     }});
-  if(transportPlaySession)worldExcavationController=createWorldTransportPlayController({onFleet:()=>worldPlayerUI?.showFleet(),onBlockedSave:error=>worldSaveErrorUI?.show(error),onSaveRecovered:()=>worldSaveErrorUI?.endWork(),contactRevision:constructionGeometryRevision,chapterTrialKind:activeConstructionTrialKind,chapterHint:()=>rainWorksStepAllowed()&&!rainWorksRecord()?.excavatorTrial&&RAIN_WORKS_JOBS[rainWorksRecord()?.step]?.vehicle==='dump'?'荷台を保管庫に向けて停車し、Hで土を下ろそう。':'',service:worldSaveService,session:transportPlaySession,progressiveQuarry:chapter15Preview,resumeAtSavedPose:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||worldSaveService.ledger?.world.constructionResume?.kind==='transport'||transportPlaySession.state.mode!=='foot'||!!transportPlaySession.state.frame.soil.pending||transportPlaySession.state.frame.soil.containers.shovel.amount>0,verification:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&new URLSearchParams(location.search).get('transportVerification')==='1',state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
+  if(transportPlaySession)worldExcavationController=createWorldTransportPlayController({attachVideoOutput,onFleet:()=>worldPlayerUI?.showFleet(),onBlockedSave:error=>worldSaveErrorUI?.show(error),onSaveRecovered:()=>worldSaveErrorUI?.endWork(),contactRevision:constructionGeometryRevision,chapterTrialKind:activeConstructionTrialKind,chapterHint:()=>rainWorksStepAllowed()&&!rainWorksRecord()?.excavatorTrial&&RAIN_WORKS_JOBS[rainWorksRecord()?.step]?.vehicle==='dump'?'荷台を保管庫に向けて停車し、Hで土を下ろそう。':'',service:worldSaveService,session:transportPlaySession,progressiveQuarry:chapter15Preview,resumeAtSavedPose:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||worldSaveService.ledger?.world.constructionResume?.kind==='transport'||transportPlaySession.state.mode!=='foot'||!!transportPlaySession.state.frame.soil.pending||transportPlaySession.state.frame.soil.containers.shovel.amount>0,verification:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&new URLSearchParams(location.search).get('transportVerification')==='1',state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
   else if(CONSTRUCTION_TRANSPORT_SCENE_PREVIEW)worldExcavationController=createWorldTransportSceneBridge({service:worldSaveService,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,clearInput:clearMarsShopDialogInput,readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
   else if(CONSTRUCTION_EXCAVATION_PREVIEW||CONSTRUCTION_EXCAVATION_LIVE)worldExcavationController=createWorldExcavationController({state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,clearInput:clearMarsShopDialogInput,persistence:excavationLedgerSession,
     onExit:()=>{rebuildMap();updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
-  if(CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_EXCAVATION_LIVE){const createConcrete=CONSTRUCTION_CONCRETE_PREVIEW?createWorldConcreteController:createLiveConcreteController;worldConcreteController=createConcrete({service:worldSaveService,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},onLayoutChange:()=>rebuildMap(),onError:error=>worldSaveErrorUI?.show(error)});}
+  if(CONSTRUCTION_CONCRETE_PREVIEW||CONSTRUCTION_EXCAVATION_LIVE){const createConcrete=CONSTRUCTION_CONCRETE_PREVIEW?createWorldConcreteController:createLiveConcreteController;worldConcreteController=createConcrete({attachVideoOutput,service:worldSaveService,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},onLayoutChange:()=>rebuildMap(),onError:error=>worldSaveErrorUI?.show(error)});}
   worldHighController=createHighLive({openPouch:()=>coastForageUI?.show(),syncSoil:()=>worldExcavationController?.syncGardenCommit?.(),service:worldSaveService,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,
     readInput:()=>worldInputAvailable()?{x:(keys.has('d')?1:0)-(keys.has('a')?1:0)+touchVector.x,y:(keys.has('w')?1:0)-(keys.has('s')?1:0)-touchVector.y,fast:state.fastWalking||keys.has('k')||walkDashControl?.active===true}:{},
     allowed:nativeDoorWalkAllowed,rebuild:()=>rebuildMap({saveRepairs:false}),onExit:()=>{updateCharacter(0);updateCamera();},walkTo:goal=>{prepareNativeDoorRoute();void nativeDoorNavigator.start('high',goal);},
     environment:()=>({actor:{x:state.position.x,z:state.position.z},bounds:{minX:-MAPS.construction.world.width/2,maxX:MAPS.construction.world.width/2,minZ:-MAPS.construction.world.depth/2,maxZ:MAPS.construction.world.depth/2},heightAt:(x,z)=>worldExcavationController?.groundHeightAt(x,z)??0,
-      blocked:(p,size)=>colliders.some(c=>Math.abs(p[0]-c.x)<size[0]/2+c.halfX&&Math.abs(p[2]-c.z)<size[2]/2+c.halfZ)||[worldConcreteController,worldSoilController,worldWaterController,worldTimberController].some(c=>c?.overlapsBuild(p,size))||worldConcreteController?.overlapsVehicle?.(p,size)||worldExcavationController?.overlapsBuild(p,size,{terrainSupport:true})})});
+      blocked:(p,size,ignoredIds)=>colliders.some(c=>!ignoredIds?.has(c.id)&&Math.abs(p[0]-c.x)<size[0]/2+c.halfX&&Math.abs(p[2]-c.z)<size[2]/2+c.halfZ)||[worldConcreteController,worldSoilController,worldWaterController,worldTimberController].some(c=>c?.overlapsBuild(p,size))||worldConcreteController?.overlapsVehicle?.(p,size)||worldExcavationController?.overlapsBuild(p,size,{terrainSupport:true})})});
   if(CONSTRUCTION_EXCAVATION_LIVE)worldReelController=createReelLive({service:worldSaveService,state,scene,camera,character,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,allowed:nativeDoorWalkAllowed,heightAt:(x,z)=>getGroundHeight(x,z,'construction-reel'),syncGarden:()=>worldHighController?.syncGarden(),replaceContacts:replaceReelContacts,onExit:()=>{updateCharacter(0);updateCamera();}});
   await buildWorldSceneSteps(rebuildMapSteps({restoreVehicleSeat}),chapter15Preview&&globalThis.scheduler?.yield?{yieldTask:()=>scheduler.yield(),sliceMs:12}:undefined);
   setupConstructionExpansionPreview();
@@ -29002,6 +29297,7 @@ function updateAmaneStorageLighting(world,activity,archived){
 }
 
 function renderWorldFrame(delta=0){
+  if(worldGraphicsLost)return;
   const inspection=state.map==='sky'?skyStationBuilding?.userData.rainInspection:null;
   if(inspection?.userData.updateWindClosure){
     const chapters=(archiveWorldRecord??worldSaveService?.ledger?.world)?.rainStoryV1;
@@ -29019,7 +29315,7 @@ function renderWorldFrame(delta=0){
   if(els.touchPad.hidden===movement)els.touchPad.hidden=!movement;
   updateWorldDirectionGuide(movement);
   if(amaneVisitSite){
-    const archiveAmane=['amane-repair','amane-unload','amane-farewell'].includes(archiveSceneId);
+    const archiveAmane=['amane-intake-survey','amane-repair','amane-unload','amane-farewell'].includes(archiveSceneId);
     const world=archiveAmane?archiveWorldRecord:worldSaveService?.ledger?.world;
     const delivery=archiveAmaneDeliveryStage??(amaneVisitActions?.leaving&&world?.rainDeliveryV1==='crates-unloaded'?
       'water-delivered':world?.rainDeliveryV1);
@@ -29039,7 +29335,7 @@ function renderWorldFrame(delta=0){
       delta:worldBooted&&!archiveAmane&&!state.ufoBoarded&&!worldMapMenu?.paused?delta:0,clear:amaneFreightCanMove,
     }:null;
     amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),delivery,
-      archiveAmaneDeliveryStage?null:world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,-1,walker,haul);
+      archiveAmaneDeliveryStage?null:archiveSceneId==='amane-intake-survey'?'landed':world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,-1,walker,haul);
     if(state.map==='mars')updateAmaneStorageLighting(world,amaneRepairActions?.activity,archiveSceneId==='amane-repair');
     if(!archiveAmane)amaneVisitSite.toolShedSideExit?.update(world?.amaneToolShedRepairV1,delta);
     amaneVisitSite.updateExcavation?.(world?.amaneExcavationV1,amaneVisitActions?.excavationProgress,
@@ -29100,8 +29396,16 @@ function renderWorldFrame(delta=0){
       if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
     }
     updateWorldColour(state.map);
-    if(worldShadowCache)worldShadowCache.render(scene,camera);else renderer.render(scene,camera);
+    try {
+      if(worldShadowCache)worldShadowCache.render(scene,camera);else renderer.render(scene,camera);
+    } catch(error) {
+      // The same draw can also run immediately after an async save. A lost
+      // GPU frame must not turn a completed save into a visible save error.
+      if(!renderer.getContext().isContextLost())throw error;
+      return;
+    }
     if(state.map==='sky'&&skyWindObservation?.open)skyWindObservation.captureBaseline(els.canvas);
+    worldPlayerUI?.videoOutput?.capturePhotoFrame();
     worldDrawBackpressure?.submitted(quarryVehicle);
     if(worldBooted&&chapter15Preview&&window.rainWorksOpeningPending){
       document.getElementById('rainWorksOpening')?.remove();
@@ -29128,7 +29432,7 @@ const AMANE_CART_DIALOGUE=[
 ];
 function amaneResidentTask(world,{firstVisit,carrying}){
   if(state.map!=='mars'||!amaneVisitSite||state.selectedBuildId||state.groundY>5||
-    amaneRepairActions?.hasNearbyTask||atAmaneEscapeEntrance()||atAmaneGlideStand())return null;
+    amaneRepairActions?.hasNearbyTask||atAmaneGlideStand())return null;
   const {x,z}=state.position;
   const family=amaneVisitSite.familyTalkAt(x,z,world?.rainRepairV1);
   if(family)return family;
@@ -29179,7 +29483,7 @@ glideInvitation.querySelector('[data-accept]').onclick=()=>answerGlideInvitation
 glideInvitation.querySelector('[data-decline]').onclick=()=>answerGlideInvitation(false);
 glideInvitation.addEventListener('cancel',event=>event.preventDefault());
 glideInvitation.addEventListener('keydown',event=>{
-  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.repeat||!isRaceCommandEvent(event))return;
   if(event.code==='KeyY'||event.code==='KeyN'){
     event.preventDefault();event.stopPropagation();answerGlideInvitation(event.code==='KeyY');
   }
@@ -29198,7 +29502,7 @@ function closeGlideStand(){
 
 function showGlidePage(course){
   const url=new URL(course?'./amane-ridge/field-trials.html':'./amane-ridge/flight-courses.html',import.meta.url);
-  url.searchParams.set('v','121rf');
+  url.searchParams.set('v',course?'121uz-map-output':'121u5-glide-courses');
   url.searchParams.set('from','mountain-stand');
   if(course){
     url.searchParams.set('trial','distance');
@@ -29227,6 +29531,7 @@ function showGlidePage(course){
 
 function openGlideStand(){
   if(!atAmaneGlideStand())return false;
+  worldPlayerUI?.videoOutput?.leave();
   clearMarsShopDialogInput();
   nearbyNamesView?.hide();
   glideStandAction.hidden=true;
@@ -29242,7 +29547,7 @@ function glideLoadFailed(){
   closeGlideStand();showToast('滑空コースを読み込めませんでした。乗り場でもう一度お試しください。');
 }
 glideDialog.addEventListener('keydown',event=>{
-  if(!glideFrame?.inert||event.code!=='KeyC'||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(!glideFrame?.inert||event.code!=='KeyC'||!isRaceCommandEvent(event))return;
   event.preventDefault();event.stopPropagation();
   if(!event.repeat)closeGlideStand();
 });
@@ -29266,104 +29571,27 @@ window.addEventListener('message',event=>{
   }
 });
 
-function atAmaneEscapeEntrance(){
-  if(state.map!=='mars'||!worldSaveService?.rainStoryCleared||!worldInputAvailable()
-    ||worldPlayerUI?.open||amaneVisitActions?.open||state.ufoBoarded||state.jumpY||state.jumpVelocity||state.falling)return false;
-  const {x,z,yaw}=AMANE_ESCAPE_PORTS.entrance;
-  const dx=state.position.x-x,dz=state.position.z-z;
-  const forward=dx*Math.sin(yaw)+dz*Math.cos(yaw);
-  const side=dx*Math.cos(yaw)-dz*Math.sin(yaw);
-  return forward>=16&&forward<=44&&Math.abs(side)<=20;
-}
-
-function closeAmaneEscape(completed=false){
-  const session=amaneEscapeSession;
-  if(!session||session.closing)return;
-  session.closing=true;
-  clearTimeout(session.timeout);
-  const resume=()=>{
-    session.frame.remove();
-    amaneEscapeDialog.close();
-    amaneEscapeDialog.classList.remove('is-exiting');
-    amaneEscapeSession=null;
-    clearMarsShopDialogInput();
-    els.canvas.focus({preventScroll:true});
-  };
-  if(!completed){resume();return;}
-  // The underground finish and the dry mouth of the culvert are the same exit.
-  amaneEscapeDialog.classList.add('is-exiting');
-  setTimeout(()=>{
-    const {x,landingZ,yaw}=AMANE_ESCAPE_PORTS.exit;
-    state.position.set(x,0,landingZ);
-    state.groundY=getGroundHeight(state.position.x,state.position.z);
-    state.heading=yaw;
-    // Look back at the mouth from outside while leaving movement along the bank open.
-    state.viewHeading=yaw+Math.PI*.72;
-    state.jumpY=state.jumpVelocity=state.jumpCount=0;
-    state.moving=state.falling=false;
-    updateCharacter(0);
-    updateCamera();
-    renderWorldFrame();
-    resume();
-  },160);
-}
-
-function startAmaneEscape(){
-  if(!atAmaneEscapeEntrance())return false;
-  const frame=document.createElement('iframe');
-  frame.title='アマネ星の下流の岩穴';
-  frame.hidden=true;
-  const token=crypto.randomUUID();
-  const url=new URL('./amane-ridge/strata.html',import.meta.url);
-  url.searchParams.set('trial','replay');
-  url.searchParams.set('v','121q1');
-  url.searchParams.set('session',token);
-  amaneEscapeSession={frame,token,closing:false,ready:false,timeout:setTimeout(()=>{
-    closeAmaneEscape();
-    showToast('地下へ入れませんでした。もう一度お試しください。');
-  },15000)};
-  clearMarsShopDialogInput();
-  nearbyNamesView?.hide();
-  amaneEscapeAction.hidden=true;
-  amaneEscapeLoading.hidden=false;
-  amaneEscapeBack.hidden=false;
-  amaneEscapeDialog.setAttribute('aria-label',frame.title);
-  amaneEscapeDialog.showModal();
-  frame.src=url.href;
-  amaneEscapeDialog.append(frame);
-  return true;
-}
-
-amaneEscapeAction.addEventListener('click',()=>startAmaneEscape());
-amaneEscapeBack.addEventListener('click',()=>closeAmaneEscape());
-amaneEscapeDialog.addEventListener('cancel',event=>event.preventDefault());
-window.addEventListener('message',event=>{
-  const session=amaneEscapeSession,message=event.data;
-  if(!session||session.closing||event.origin!==location.origin||event.source!==session.frame.contentWindow
-    ||message?.session!==session.token)return;
-  if(message.type==='amane-escape-request'){
-    if(state.map==='mars'&&worldSaveService?.rainStoryCleared)
-      event.source.postMessage({type:'amane-escape-start',session:session.token},location.origin);
-  }else if(message.type==='amane-escape-ready'){
-    clearTimeout(session.timeout);
-    session.ready=true;
-    amaneEscapeLoading.hidden=true;
-    amaneEscapeBack.hidden=true;
-    session.frame.hidden=false;
-    const frameDocument=session.frame.contentDocument;
-    (frameDocument.querySelector('dialog[open] [data-level]')??frameDocument.getElementById('ridge'))?.focus({preventScroll:true});
-  }else if(message.type==='amane-strata-return'&&session.ready){
-    closeAmaneEscape(message.completed===true);
-  }else if(message.type==='amane-escape-error'){
-    closeAmaneEscape();
-    showToast('地下へ入れませんでした。もう一度お試しください。');
-  }
-});
-
 let lastStoryActivityMap=null;
 function frame() {
-  vehicleSurfaceTick++;
-  if(document.hidden||glideFrame||amaneEscapeSession){clock.getDelta();requestAnimationFrame(frame);return;}
+  try {
+    updateWorldFrame();
+  } catch(error) {
+    // The driver can lose the context during a draw, before the canvas
+    // event arrives. Keep the frame loop alive for the next restoration.
+    if(!renderer?.getContext().isContextLost())throw error;
+    requestAnimationFrame(frame);
+  }
+}
+function updateWorldFrame() {
+  // Some browser windows stop receiving input before becoming hidden.
+  const caveAttempt=state.map==='coast'&&(caveCrossing?.tracker.armed||caveCrossing?.tracker.running);
+  const watchedActivity=(state.map==='space'&&state.ufoBoarded)||coastSnorkel?.swimming||coastPlay?.riding||caveAttempt||foundationClock||isAdventureStoryScenePlaying();
+  if(document.hidden||glideFrame||worldGraphicsLost||(watchedActivity&&!document.hasFocus())){
+    pauseUfoCruiseClock();
+    clock.getDelta();
+    requestAnimationFrame(frame);
+    return;
+  }
   if(rainRescue){renderRainRescue(clock.getDelta());requestAnimationFrame(frame);return;}
   if(rainDeliveryFarewell){renderDeliveryFarewell(clock.getDelta());requestAnimationFrame(frame);return;}
   if(amaneFirstVisitFilm){renderAmaneFirstVisit(clock.getDelta());requestAnimationFrame(frame);return;}
@@ -29424,8 +29652,6 @@ function frame() {
   updateRainStationDriver();
   updateRainWorksAction();
   updateGlideInvitation();
-  const escapeHidden=!atAmaneEscapeEntrance();
-  if(amaneEscapeAction.hidden!==escapeHidden)amaneEscapeAction.hidden=escapeHidden;
   inspectionAction.hidden=!inspectionEntryAvailable();
   updateRainStoryHint();
   if (enteringSkyRace || skyRaceInvitation.open || glideInvitation.open || state.skyStationActivities?.reading) {renderWorldFrame();requestAnimationFrame(frame);return;}
@@ -29436,7 +29662,7 @@ function frame() {
     // the near body only for the first-person render.
     const work=amaneRepairActions?.activity?.next;
     const watchingRepair=['reservoir-filled','upstream-fitted','fitted'].includes(work);
-    const lookingThroughHero=character?.visible&&(watchingRepair||amaneRepairActions?.film!=null||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource||amaneVisitActions?.viewingExcavation||amaneVisitActions?.viewingRoad||coastObservation?.revealing);
+    const lookingThroughHero=character?.visible&&(watchingRepair||amaneRepairActions?.returningToEye||amaneRepairActions?.film!=null||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource||amaneVisitActions?.viewingExcavation||amaneVisitActions?.viewingRoad||coastObservation?.revealing);
     const shadowVisible=(watchingRepair||amaneVisitActions?.viewingExcavation)&&characterShadow?.visible;
     if(lookingThroughHero)character.visible=false;
     if(shadowVisible)characterShadow.visible=false;
@@ -29453,8 +29679,8 @@ function frame() {
   document.getElementById('constructionJumpButton').hidden ||= !!coastSnorkel?.active;
   els.resetButton.disabled=!!mapMenuUnavailableReason();
   updateBuildPlacementControls();
-  if(constructionBridgeUI?.open||worldPlayerUI?.open||transportMigrationUI?.open||worldMapMenu?.paused||mapResetPending){if(!worldPlayerUI?.guideOpen)renderWorldFrame();else nearbyNamesView?.hide();requestAnimationFrame(frame);return;}
-  if(worldShopOverlay?.open||worldSaveService?.blocked||worldSaveService?.crafting){renderWorldFrame();requestAnimationFrame(frame);return;}
+  if(constructionBridgeUI?.open||worldPlayerUI?.open||transportMigrationUI?.open||worldMapMenu?.paused||mapResetPending){pauseUfoCruiseClock();if(!worldPlayerUI?.guideOpen)renderWorldFrame();else nearbyNamesView?.hide();requestAnimationFrame(frame);return;}
+  if(worldShopOverlay?.open||worldSaveService?.blocked||worldSaveService?.crafting){pauseUfoCruiseClock();renderWorldFrame();requestAnimationFrame(frame);return;}
   worldHighController?.updateLighting();
   if(worldReelController?.update(delta)){renderWorldFrame(delta);requestAnimationFrame(frame);return;}
   if(worldHighController?.update(delta)){renderWorldFrame(delta);requestAnimationFrame(frame);return;}
@@ -29463,7 +29689,7 @@ function frame() {
   if(constructionDeliveryMenu?.open){renderWorldFrame();requestAnimationFrame(frame);return;}
   updateSpaceMaterialBook();
   // Reading cannot move the player, advance a mission, or consume energy.
-  if(spaceMaterialGuide?.open){renderWorldFrame();requestAnimationFrame(frame);return;}
+  if(spaceMaterialGuide?.open){pauseUfoCruiseClock();renderWorldFrame();requestAnimationFrame(frame);return;}
   if(worldWaterController?.update(delta)){renderWorldFrame(delta);requestAnimationFrame(frame);return;}
   if(worldSoilController?.update(delta)){renderWorldFrame(delta);requestAnimationFrame(frame);return;}
   if(worldTimberController?.update(delta)){renderWorldFrame(delta);requestAnimationFrame(frame);return;}
@@ -29498,7 +29724,7 @@ function updateCoastCaveSupport(time=coastPlay?.waveTime){
 let boardingMarkers=null,worksCutMarkers=null;
 function nativeDoorController(id){return {high:worldHighController,water:worldWaterController,soil:worldSoilController,crane:worldTimberController,excavator:worldExcavationController,dump:worldExcavationController,truck:worldConcreteController,pump:worldConcreteController}[id];}
 // A verified saved driver is already supported by the saved cab, not by the ground.
-function nativeDoorWalkAllowed(context){const savedDriver=context?.kind==='timber'&&context.savedDriver===true;return state.map==='construction'&&!state.ufoBoarded&&(savedDriver||!state.jumpY&&!state.falling)&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&![worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController,worldExcavationController,worldConcreteController].some(c=>c?.active||c?.busy);}
+function nativeDoorWalkAllowed(context){if(worldGraphicsLost)return false;const savedDriver=context?.kind==='timber'&&context.savedDriver===true;return state.map==='construction'&&!state.ufoBoarded&&(savedDriver||!state.jumpY&&!state.falling)&&!worldSaveService?.blocked&&!worldSaveService?.crafting&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!mapResetPending&&![worldReelController,worldHighController,worldWaterController,worldSoilController,worldTimberController,worldExcavationController,worldConcreteController].some(c=>c?.active||c?.busy);}
 function nativeDoorWalkReason(id){
  const lock=missionLock(id);if(lock)return lock;
  const ctrl=nativeDoorController(id);
@@ -29509,8 +29735,9 @@ function nativeDoorWalkReason(id){
 }
 
 function enterConstructionEarthBuild(){
- if(!nativeDoorWalkAllowed()||!worldExcavationController?.beginHandEarth?.()){showToast('重機の作業を終えてから、地面の広い場所で「土でつくる」を開いてください。');return false;}
- return true;
+ if(!nativeDoorWalkAllowed()){showToast('作業を終え、足元が安定した場所から「土でつくる」を開いてください。');return false;}
+ if(!worldExcavationController?.beginHandEarth){showToast('土を扱える現場に入ってから「土でつくる」を開いてください。');return false;}
+ return worldExcavationController.beginHandEarth(showToast);
 }
 let constructionBoardingPending=false;
 async function enterSelectedConstructionVehicle(id){
@@ -29615,9 +29842,64 @@ function setupNativeDoorWalk(){
  window.addEventListener('blur',stopWalk);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalk();});
 }
 
+function wireWorldGraphicsRecovery(clearInput){
+  const notice=document.getElementById('worldGraphicsNotice');
+  const pressed=new Set(),suppressed=new Set();
+  const ownsMainInput=()=>!glideFrame&&!rainStoryPlayback;
+  window.addEventListener('keydown',event=>{
+    if(!ownsMainInput()||event.ctrlKey||event.metaKey||event.altKey)return;
+    pressed.add(event.code);
+    if(worldGraphicsLost){
+      suppressed.add(event.code);
+    }else if(!event.repeat){
+      suppressed.delete(event.code);
+      return;
+    }else if(!suppressed.has(event.code))return;
+    if(event.code==='Tab')return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },true);
+  window.addEventListener('keyup',event=>{pressed.delete(event.code);suppressed.delete(event.code);},true);
+  window.addEventListener('blur',()=>pressed.clear());
+  window.addEventListener('click',event=>{
+    if(!worldGraphicsLost||!ownsMainInput())return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },true);
+  els.canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    worldGraphicsLost=true;
+    worldPlayerUI?.videoOutput?.status('3D表示を復旧中');
+    worldPlayerUI?.videoOutput?.refresh();
+    pauseFoundationClock();
+    pauseUfoCruiseClock();
+    for(const key of pressed)suppressed.add(key);
+    clearInput();
+    globalThis.IMASORA_BUTTON_FEEDBACK?.releaseKeyboard?.();
+    coastSnorkel?.releaseInput();
+    els.ufoFlightControls?.querySelectorAll('.is-pressed').forEach(button=>button.classList.remove('is-pressed'));
+    worldDrawBackpressure=null;
+    notice.hidden=false;
+  });
+  els.canvas.addEventListener('webglcontextrestored',()=>{
+    worldDrawBackpressure=createWorldDrawBackpressure(renderer.getContext());
+    worldShadowCache?.invalidate();
+    clock?.getDelta();
+    worldGraphicsLost=false;
+    worldPlayerUI?.videoOutput?.status('');
+    worldPlayerUI?.videoOutput?.refresh();
+    requestAnimationFrame(()=>{if(!worldGraphicsLost&&!renderer.getContext().isContextLost())notice.hidden=true;});
+  });
+}
+
 function wireUI() {
   els.rainStoryEndingFilm.addEventListener("ended",saveRainStoryEnding);
   els.rainStoryEndingFilm.addEventListener("error",()=>rainStoryFailure(rainStoryPlayback,false));
+  els.rainStoryEndingReopen.addEventListener("click",()=>{
+    if(rainStoryPlayback?.failure!=="save"||rainStoryPlayback.saving)return;
+    worldSaveReloadRequested=true;
+    location.reload();
+  });
   els.rainStoryEndingRetry.addEventListener("click",()=>{
     const playback=rainStoryPlayback;
     if (playback?.failure==="film") void loadRainStoryFilm(playback);
@@ -29632,11 +29914,19 @@ function wireUI() {
   els.rainStoryEnding.addEventListener("pointerdown",enableRainStorySound);
   els.rainStoryEnding.addEventListener("keydown",enableRainStorySound);
   els.rainStoryEnding.addEventListener("cancel",event=>event.preventDefault());
-  document.addEventListener("visibilitychange",()=>{
+  const updateEndingPlayback=event=>{
+    if (event.type === "focus" || event.type === "pageshow") {
+      if (isAdventureStoryScenePlaying()) clock?.getDelta();
+    }
     if (!rainStoryPlayback || els.rainStoryEndingFilm.ended) return;
-    if (document.hidden) els.rainStoryEndingFilm.pause();
-    else void playRainStoryFilm(rainStoryPlayback);
-  });
+    if (event.type==="blur" || event.type==="pagehide" || !rainStoryHasFocus()) {
+      els.rainStoryEndingFilm.pause();
+      return;
+    }
+    if (els.rainStoryEndingFilm.paused) void playRainStoryFilm(rainStoryPlayback);
+  };
+  document.addEventListener("visibilitychange",updateEndingPlayback);
+  for (const type of ["blur","focus","pagehide","pageshow"]) window.addEventListener(type,updateEndingPlayback);
   globalThis.IMASORA_KEYS?.connect({
     enabled:()=>worldBooted,
     camera:switchWorldCamera,
@@ -29644,7 +29934,11 @@ function wireUI() {
     clearInput:clearMarsShopDialogInput,
     menu:()=>{
       if(worldPlayerUI?.open){worldPlayerUI.close();return;}
-      if(openWorldDialog()||worldMapMenu?.paused)return false;
+      const dialog=openWorldDialog();
+      if(dialog===els.ufoEquipmentWorkshopMenu&&isUfoEquipmentWorkshopMenuOpen()){closeUfoEquipmentWorkshopMenu();return true;}
+      if(dialog||worldMapMenu?.paused)return false;
+      if(marsShopDialogState.open){closeMarsShopDialog();return true;}
+      if(isSkyStationGuideDialogOpen()){closeSkyStationGuideDialog();return true;}
       if(worldSaveService?.blocked||worldSaveService?.crafting)return true;
       if(worldExcavationController?.openKeyboardMenu?.())return true;
       if(!worldConcreteController?.openKeyboardMenu?.())worldPlayerUI?.show();
@@ -29673,7 +29967,14 @@ function wireUI() {
     buttons:()=>[coastFruits?.button,coastPebbles?.button,document.querySelector('.coast-find-action'),document.querySelector('.coast-snorkel-start'),document.querySelector('.coast-rig-entry[data-mode="craft"]')],
     clearInput:clearMarsShopDialogInput
   });
-  const stopWorldInput=(event)=>{if(event?.type==='blur'&&event.target!==window)return;clearMarsShopDialogInput();ufoMovePad?.cancel();for(const name of Object.keys(ufoFlightPointerInput))ufoFlightPointerInput[name]=0;};
+  const stopWorldInput=(event)=>{
+    if(event?.type==='blur'&&event.target!==window)return;
+    if(event?.type==='blur'||event?.type==='pagehide'||document.hidden){
+      pauseFoundationClock();
+      pauseUfoCruiseClock();
+    }
+    clearMarsShopDialogInput();ufoMovePad?.cancel();for(const name of Object.keys(ufoFlightPointerInput))ufoFlightPointerInput[name]=0;};
+  wireWorldGraphicsRecovery(stopWorldInput);
   for(const type of ['blur','pagehide','resize','orientationchange'])window.addEventListener(type,stopWorldInput,true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWorldInput();});
   const isolateWorldShopKeys=event=>{
@@ -29723,30 +30024,23 @@ function wireUI() {
     if(constructionDeliveryMenu?.open)return;
     const key = event.key.toLowerCase();
     if (marsShopDialogState.open) {
-      if (key === 'escape') { event.preventDefault(); closeMarsShopDialog(); }
       // Space may activate the focused reply button, but never jumps or fires.
-      else if (["w", "a", "s", "d", "x", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
+      if (["w", "a", "s", "d", "x", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
       return;
     }
     if (isUfoEquipmentWorkshopMenuOpen()) {
-      if (key === "escape") closeUfoEquipmentWorkshopMenu();
       const gameInput = [" ", "w", "a", "s", "d", "x", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key);
-      if (key === "escape" || gameInput) event.preventDefault();
+      if (gameInput) event.preventDefault();
       return;
     }
     if (isSkyStationGuideDialogOpen()) {
-      if(key==='escape'){event.preventDefault();closeSkyStationGuideDialog();return;}
       if((key===' '||key==='enter')&&skyStationGuideDialogState.isTyping&&!event.target?.closest?.('button')){event.preventDefault();finishSkyStationGuideDialogPage();return;}
       const gameInput = ["w", "a", "s", "d", "x", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key);
       if (gameInput) event.preventDefault();
       return;
     }
-    if(amaneEscapeSession||glideFrame)return;
+    if(glideFrame)return;
     if(event.code==='KeyF'&&!event.repeat&&!glideStandAction.hidden&&inviteToGlide()){event.preventDefault();return;}
-    if(event.code==='KeyF'&&!event.repeat&&startAmaneEscape()){
-      event.preventDefault();
-      return;
-    }
     if (event.code==='KeyF'&&state.map==='mars'&&!event.repeat&&amaneVisitActions?.useKey()){
       event.preventDefault();
       return;
@@ -29999,7 +30293,7 @@ function wireUI() {
   });
   skyRaceInvitation.addEventListener("cancel", event => event.preventDefault());
   skyRaceInvitation.addEventListener("keydown", event => {
-    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.repeat || !isRaceCommandEvent(event)) return;
     const button = event.code === "KeyY" ? skyRaceAccept : event.code === "KeyN" ? skyRaceDecline : null;
     if (!button) return;
     event.preventDefault();
@@ -30024,9 +30318,9 @@ async function startSavedWorld() {
       'amane-family':'rainAmaneV1','amane-tank':'rainAmaneV1','sky-first-return':'rainAmaneV1','sky-first-departure':'rainAmaneV1',
       'water-loading':'rainDeliveryV1','amane-unload':'rainDeliveryV1','amane-farewell':'rainDeliveryV1',
       'amane-source':'rainDeliveryV1','sky-second-return':'rainDeliveryV1','sky-driver-handoff':'rainDeliveryV1',
-      'sky-works-briefing':'rainStoryV1','amane-repair':'rainRepairV1'};
+      'sky-works-briefing':'rainStoryV1','amane-intake-survey':'rainRepairV1','amane-repair':'rainRepairV1'};
     const flag=Object.hasOwn(scenes,archiveSceneId)?scenes[archiveSceneId]:null;
-    const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121c8');
+    const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121u0-vehicle-storeys');
     const packet=flag?await new WorldAuthorityStore('live').read():null;
     archiveWorldRecord=packet?L.unpackWorldPurchaseLedger(packet.current).world:null;
     const seen=archiveSceneId==='wind-baseline'?skyObservationProgress().baseline:
@@ -30045,6 +30339,7 @@ async function startSavedWorld() {
       archiveSceneId==='sky-driver-handoff'?archiveWorldRecord?.rainDeliveryV1==='sky-returned'&&readWorldRainArcade().driverBriefed:
       archiveSceneId==='sky-works-briefing'?archiveWorldRecord?.rainStoryV1?.includes('cloud-rescue-complete')&&
         localStorage.getItem('imasora.rain.arcade.v1.scene.works-briefing')==='1':
+      archiveSceneId==='amane-intake-survey'?rainIntakeSurveySeen(archiveWorldRecord,localStorage):
       archiveSceneId==='amane-repair'?archiveWorldRecord?.rainRepairV1==='parcel-received':archiveWorldRecord?.[flag]===true;
     if(!seen){
       if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
@@ -30052,12 +30347,13 @@ async function startSavedWorld() {
     }
     const cave=archiveSceneId==='cave';
     const atParents=['amane-family','amane-tank','amane-repair','amane-farewell'].includes(archiveSceneId),door=AMANE_REPAIR_SITES.door;
-    const atAmane=atParents||archiveSceneId==='amane-unload'||archiveSceneId==='amane-source';
+    const atAmane=atParents||['amane-unload','amane-source','amane-intake-survey'].includes(archiveSceneId);
     const position=cave?tideCaveObservationStand:
       archiveSceneId==='amane-family'?{x:-453,y:0,z:-280}:
       archiveSceneId==='amane-tank'?{x:-382,y:0,z:-299}:
       archiveSceneId==='amane-unload'?{x:184,y:0,z:163}:
       archiveSceneId==='amane-source'?{x:-534,y:0,z:-134}:
+      archiveSceneId==='amane-intake-survey'?{x:-675,y:0,z:-226}:
       archiveSceneId==='sky-first-return'?{x:163,y:0,z:118.3}:
       archiveSceneId==='sky-second-return'?{x:174,y:0,z:118.3}:
       archiveSceneId==='sky-driver-handoff'?{x:-151,y:0,z:-109}:
@@ -30092,7 +30388,11 @@ async function startSavedWorld() {
     ...(previewStore?{store:previewStore,workshopLock:task=>task(),readLegacy:()=>null}:{}),
     ...(chapter15Preview?{excavationLive:true,excavationOrigin:location.origin,transportAuthority:true,transportWork:true}:{}),
     materialsIO:mode==='live'&&!previewStore&&!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!CONSTRUCTION_TRANSPORT_SCENE_PREVIEW?{read:()=>localStorage.getItem(WORKSHOP_MATERIAL_KEY),write:raw=>localStorage.setItem(WORKSHOP_MATERIAL_KEY,raw)}:null,
-    onError:error=>{if(!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!transportMigrationUI?.open&&!(worldExcavationController?.active&&transportPlaySession?.intent))worldSaveErrorUI.show(error);},
+    onError:error=>{
+      // Saving the credits has its own retry inside the active film dialog.
+      if(rainStoryPlayback?.saving)return;
+      if(!CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&!transportMigrationUI?.open&&!(worldExcavationController?.active&&transportPlaySession?.intent))worldSaveErrorUI.show(error);
+    },
     onChange:s=>{
       state.saved=!s.busy&&!s.blocked;
       const quiet=state.map==='construction'&&(quietConstructionSave||[worldExcavationController,worldWaterController,worldSoilController,worldTimberController,worldConcreteController].some(c=>c?.autosaving));
@@ -30124,17 +30424,7 @@ async function startSavedWorld() {
 async function worldTownTravelNotice(arrival){
   let profile;
   try{
-    const page=new URL(location.href);
-    const homeSave=localStorage.getItem('lifeQuestWalkV1');
-    const splitLocal=['127.0.0.1','localhost'].includes(page.hostname)&&page.port==='8877'
-      && (page.searchParams.has('materialHome')||homeSave===null)
-      && new URL(townReturnUrl(page.href)).origin!==page.origin;
-    if(splitLocal){
-      const source=createMaterialSourceClient();
-      try{profile=await source.readTownTravel();}finally{source.dispose();}
-    }else{
-      profile={town:JSON.parse(homeSave),progress:readWorldRainArcade()};
-    }
+    profile=await readWorldTownProfile(readWorldRainArcade);
   }catch{
     return '街のセーブを確認できませんでした。街・記録から入り直してください。';
   }
@@ -30201,11 +30491,16 @@ function transportSeatAtStartup(saved,arrival){
     (arrival&&arrival!=='town-bridge1')||!work||work.mode==='foot')return null;
   const point=saved.constructionResume;
   if(point?.kind==='transport'&&point.revision===work.revision)return point;
+  const position=saved.position,{player,soil}=work.frame,origin=soil.field?.origin;
+  const atSavedSeat=origin&&position&&Math.hypot(position.x-origin[0]-player.x,position.z-origin[1]-player.z)<=.5&&
+    Math.abs(position.y-player.y)<=.1;
+  // Legacy saves can contain a current seated body even when the optional
+  // resume marker is absent. Only restore it automatically at that seat.
+  if(!arrival&&atSavedSeat&&(!point||point.kind==='transport'))return {kind:'transport',revision:work.revision,view:0};
 
   // Older builds repaired the seated position as if it were a walker.
   // Recover only the nearby dump seat left by that save after unloading.
   const mission=constructionMission(worldSaveService.ledger.world);
-  const position=saved.position,{player,soil}=work.frame,origin=soil.field?.origin;
   if(point||arrival||work.mode!=='driving'||!['board-soil','foundation-load'].includes(mission?.id)||
     !origin||!position||work.frame.soil.containers.dump.amount||
     !(Math.hypot(position.x-origin[0]-player.x,position.z-origin[1]-player.z)<=40)||
@@ -30250,7 +30545,9 @@ async function activateSavedWorld(saved) {
     move:(context,targetId,position)=>commitMapResetOperation('move',context,targetId,position),canMove:worldMapBuildingMoveCheck,onMovePreview:updateWorldMapBuildingMovePreview,undo:context=>commitMapResetOperation('undo',context),
     onPause:clearMarsShopDialogInput,onResume:clearMarsShopDialogInput,onChange:syncWorldMapMenuPause});
   setupNativeDoorWalk();setupParkingMigrationCheck();
-  worldPlayerUI=createWorldPlayerUI({clearInput:clearMarsShopDialogInput,getMap:()=>state.map,onReturnTown:returnToTownFromConstruction,onRace:openMapRace,canWalkVehicle:nativeDoorWalkReason,onWalkVehicle:enterSelectedConstructionVehicle,onEarthBuild:enterConstructionEarthBuild});
+  worldPlayerUI=createWorldPlayerUI({clearInput:clearMarsShopDialogInput,getMap:()=>state.map,onReturnTown:returnToTownFromConstruction,canWalkVehicle:nativeDoorWalkReason,onWalkVehicle:enterSelectedConstructionVehicle,onEarthBuild:enterConstructionEarthBuild,
+    videoCapture:{canvas:els.canvas,canStart:()=>worldBooted&&!worldGraphicsLost&&worldSaveService?.mode==='live'&&archiveSceneId===null,redraw:()=>renderWorldFrame()},
+  });
   constructionBridgeUI=createConstructionBridgeUI({host:els.canvas.parentElement,clearInput:clearMarsShopDialogInput,returnTown:returnToTownFromConstruction,
     context:()=>({map:state.map,x:state.position.x,z:state.position.z,airborne:state.jumpY>.001||state.jumpVelocity!==0||state.groundY>6,
       blocked:!worldBooted||worldSaveService.busy||worldSaveService.blocked||worldSaveService.crafting||state.ufoBoarded||[worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController].some(c=>c?.active||c?.busy),
@@ -30289,12 +30586,13 @@ async function activateSavedWorld(saved) {
     groundContact:()=>coastTerrainBodyContact(state.position.x,state.position.z,character.rotation.y,character.userData.terrainBody),
     context:()=>({map:state.map,position:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z},airborne:state.jumpY>.001||state.jumpVelocity!==0||state.falling,riding:coastPlay?.riding||coastPlay?.seated||coastPlay?.crewWalking,overlay:worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastPlay?.modalOpen||coastRigUI?.open||worldShopOverlay?.open||mapResetPending})});
   // Background saving leaves movement live; stone contacts and timing must follow it.
+  // A map change ends the attempt, but completed evidence can still be saved on the new map.
   caveCrossing=createCaveCrossingUI({host:els.canvas.parentElement,service:worldSaveService,view:()=>coastWorld?.cave,
     canSave:()=>state.map!=='construction'||![worldReelController,worldHighController,worldConcreteController,worldExcavationController,worldWaterController,worldSoilController,worldTimberController].some(c=>c?.active||c?.dirty),
     groundContact:()=>coastTerrainBodyContact(state.position.x,state.position.z,character.rotation.y,character.userData.terrainBody),
     snapshot:()=>worldSaveService.deriveDraft(worldStateSnapshot(),{position:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z}}),
     context:()=>({map:state.map,position:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z},grounded:!state.jumpY&&!state.jumpVelocity&&!state.falling,riding:coastPlay?.riding||coastPlay?.seated||coastPlay?.crewWalking,
-    paused:state.map!=='coast'||!worldBooted||worldSaveService.blocked||worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastPlay?.modalOpen||coastRigUI?.open||worldShopOverlay?.open||mapResetPending})});
+    paused:!worldBooted||worldSaveService.blocked||worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastPlay?.modalOpen||coastRigUI?.open||worldShopOverlay?.open||mapResetPending})});
   coastRigUI=createCoastRigUI({host:els.canvas.parentElement,service:worldSaveService,clearInput:clearMarsShopDialogInput,attach:b=>coastUI.addAction(b),snapshot:()=>worldSaveService.deriveDraft(worldStateSnapshot(),{position:{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z}}),context:()=>({map:state.map,x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z,airborne:state.jumpY>.001||state.jumpVelocity!==0||state.falling,riding:coastPlay?.riding||coastPlay?.seated||coastPlay?.crewWalking,blocked:!worldBooted||coastPebbles?.busy||coastFruits?.busy||coastSnorkel?.active||coastPlay?.rescuing,overlay:worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastPlay?.modalOpen||worldShopOverlay?.open||mapResetPending})});
   coastWhaleScene=createCoastWhaleScene({view:()=>coastWorld?.wildlife,clearInput:clearMarsShopDialogInput,context:()=>({map:state.map,interrupted:coastPlay?.rescuing||mapResetPending||worldSaveService?.blocked||worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastRigUI?.open||!!openWorldDialog()})});
   const refreshKeyboardHints=()=>{const keyboard=globalThis.IMASORA_KEYS;for(const button of[coastFruits?.button,coastPebbles?.button,document.querySelector('.coast-find-action'),document.querySelector('.coast-snorkel-start'),document.querySelector('.coast-rig-entry')])if(button){button.setAttribute('aria-keyshortcuts',keyboard?keyboard.bindings.confirm.filter(Boolean).map(keyboard.label).join(' '):'Space');button.title=(keyboard?.describe('confirm')??'Space')+'でも操作できます';}updateWorldDashHint();};
@@ -30371,9 +30669,11 @@ async function activateSavedWorld(saved) {
     },
   });
   amaneRepairActions=createAmaneRepairActions({host:els.viewport,clearInput:clearMarsShopDialogInput,
+    getActor:()=>character,captureCamera:()=>({position:camera.position.clone(),rotation:camera.quaternion.clone(),
+      fov:camera.fov,eyeView:state.cameraMode==='first'}),
     context:()=>{
       const stage=worldSaveService.ledger?.world.rainRepairV1;
-      return {stage,age:amaneRepairAge,x:state.position.x,z:state.position.z,freightArrived:amaneVisitSite?.freightArrived(stage),
+      return {stage,age:amaneRepairAge,x:state.position.x,z:state.position.z,groundY:state.groundY,freightArrived:amaneVisitSite?.freightArrived(stage),
         active:state.map==='mars'&&worldSaveService.mode==='live'&&!!stage&&['cloud-rescue-complete','amane-water-restored'].includes(worldSaveService.rainStoryStep),
         blocked:!worldInputAvailable()||state.ufoBoarded||state.ufoMarsArrivalExitPending,
         airborne:!!state.jumpY||!!state.jumpVelocity||state.falling};
@@ -30421,7 +30721,9 @@ async function activateSavedWorld(saved) {
       if(!chapter15Preview&&!coastControlsPreview&&shouldApplyTownArrival(saved,{arrival,auto,onOutboundPlatform}))applyTownConstructionArrival(arrival);
     }
     rememberCompletedTownArrival();
-    if(mode==='live'&&!arrival&&!raceReturn)resumeSavedSkyUfoSeat(saved);
+    if (mode === 'live' && !arrival && !raceReturn && !resumeSavedSkyLanding(saved)) {
+      resumeSavedUfoSeat(saved);
+    }
     setupWorldAutoSave();
     updateMapReadout();
   }finally{if(root){root.inert=wasInert;if(wasBusy===null)root.removeAttribute('aria-busy');else root.setAttribute('aria-busy',wasBusy);}}
@@ -30444,6 +30746,7 @@ async function activateSavedWorld(saved) {
     if(archiveSceneId==='water-loading')playing=startSkyWaterLoading(true);
     const close=()=>{if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-close'},location.origin);};
     if(archiveSceneId==='wind'||archiveSceneId==='wind-baseline')playing=skyWindObservation.showReplay(close,archiveSceneId==='wind');
+    if(archiveSceneId==='amane-intake-survey')playing=amaneRepairActions.replaySurvey(close);
     if(archiveSceneId==='amane-repair')playing=amaneRepairActions.replay(close);
     if(['amane-family','amane-tank','amane-source'].includes(archiveSceneId)){
       playing=true;
@@ -30492,15 +30795,15 @@ async function activateSavedWorld(saved) {
   window.addEventListener('beforeunload',event=>{if(worldSaveReloadRequested)return;if(mapResetPending||worldSaveService.blocked||worldAutoSave?.error){event.preventDefault();event.returnValue='';}});
 }
 async function prepareCoastControlsPreview(activity){
-  const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121c8');
+  const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121u0-vehicle-storeys');
   const world={...worldStateSnapshot(),map:'coast',builtByMap:{}};
   let heading=0;
   if(activity==='raft'){
     // Start on the pier so boarding and launch use the regular game controls.
     world.position={x:340,y:0,z:570};
   }else{
-    const {emptySnorkel,SNORKEL}=await import('./assets/imasora-coast-snorkeling.mjs');
-    world.position={x:SNORKEL.x+100,y:-150,z:SNORKEL.z};
+    const {emptySnorkel,SNORKEL}=await import('./assets/imasora-coast-snorkeling.mjs?v=121rg');
+    world.position={x:SNORKEL.x+175,y:-185,z:SNORKEL.z};
     world.coastSnorkel={...emptySnorkel(),active:true,diving:true,position:world.position};
     heading=-.92;
   }
@@ -30516,7 +30819,7 @@ async function prepareRainWorksPreview(){
   if(prepared){
     const site=new URLSearchParams(location.search).get('site');
     if(site==='summit'||site==='summit-load'){
-      const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121c8');
+      const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121u0-vehicle-storeys');
       const seed=L.unpackWorldPurchaseLedger(prepared),world=seed.world;
       const index=site==='summit-load'?CONSTRUCTION_MISSIONS.findIndex(mission=>mission.id==='summit-load'):CONSTRUCTION_MISSIONS.length;
       world.constructionCourseV1={index,started:false};
@@ -30533,7 +30836,7 @@ async function prepareRainWorksPreview(){
     return rainWorksMemoryStore(prepared);
   }
   const [{WORLD_LEDGER:ledger},{transportSiteOrigin},{transportDoorApproach}]=await Promise.all([
-    import('./assets/imasora-world-live-ledger.js?v=121c8'),
+    import('./assets/imasora-world-live-ledger.js?v=121u0-vehicle-storeys'),
     import('./assets/imasora-construction-transport-site.mjs?v=120pv'),
     import('./assets/imasora-construction-transport-door.mjs?v=120pv'),
   ]);

@@ -57,7 +57,6 @@ html[data-control-display="touch"] :is(.keyboard-legend,kbd){display:none}
 html[data-control-display="keyboard"] .pad-area{display:none}
 html[data-control-display="keyboard"] .keyboard-legend{display:flex;flex-wrap:wrap;gap:6px 12px}
 html[data-control-display="keyboard"] :is(.tools,.distance .top-actions) kbd{display:inline-flex}
-#control-display{margin:0 0 12px}
 @media(max-width:680px){
   html[data-control-display="keyboard"] .distance .control-dock{flex-wrap:wrap}
   html[data-control-display="keyboard"] .distance #keymap{padding:5px 9px}
@@ -91,3 +90,16 @@ html[data-control-display="keyboard"] :is(.tools,.distance .top-actions) kbd{dis
   .distance:has(#landing-card:not([hidden])) :is(#route,#flight>div:not(#flight-time)){display:none}
   .distance:has(#landing-card:not([hidden])) #flight-time{display:flex;gap:6px;align-items:baseline;padding:2px 8px}
 }
+
+.distance #flight-pause{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;pointer-events:auto;border-color:#91d4c8;background:#1c3944f5;color:#edf9f4}
+#resume-flight{min-height:44px;padding:8px 13px;border:1px solid #bef3da;border-radius:10px;background:linear-gradient(140deg,#d4fbdc,#82d9c5);color:#183e3c;font-weight:850}
+#resume-flight:focus-visible{outline:2px solid #fff3b4;outline-offset:3px}
+.distance .flight-bottom:has(#flight-pause:not([hidden])) .control-dock{display:none}
+
+#guide:has(#flight-output-tools:not([hidden])){max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box}
+#flight-output-tools{margin:0 0 14px;padding-top:12px;border-top:1px solid #91d4c855}
+.flight-output-actions{display:flex;flex-wrap:wrap;gap:8px}
+.flight-output-actions button{min-height:44px;margin:0;border:1px solid #9eddd9;border-radius:9px;background:linear-gradient(140deg,#2f655f,#255055);color:#e5fff8;font-weight:750}
+.flight-output-actions button:disabled{opacity:.55}
+#flight-output-tools [role=status]{margin:6px 0 0;color:#d2eae7;font-size:13px}
+#flight-output-tools [role=status]:empty{display:none}

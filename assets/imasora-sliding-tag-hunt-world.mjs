@@ -1,3 +1,4 @@
+import{usesBasinTerrain}from'./imasora-sliding-tag-hunt-contact-rules.mjs';
 import{makeCornerStairs,cornerStairHeight,cornerStairReserved}from'./imasora-sliding-tag-hunt-corner-stairs.mjs';
 // New hunt-world physics under construction. The live v13 preview stays untouched.
 // Shared roster and timing; coordinate scale follows the canonical .36-scale Ren model.
@@ -92,13 +93,76 @@ export const WORLD_BLOCKS=Object.freeze([...Array.from({length:30},(_,i)=>{const
  ...courtyardParts(),...WORLD_GARDEN_BEDS]);
 export const WORLD_TREES=Object.freeze(Array.from({length:100},(_,i)=>({x:-292+(i%10)*61,z:-222+Math.floor(i/10)*49,r:2.8,h:11})).filter(p=>!cornerStairReserved(p.x,p.z,WORLD_CORNER_STAIRS,p.r+7)&&!(Math.abs(p.x-112)<100&&Math.abs(p.z+180)<50)&&(((p.x-WORLD_BASIN.x)/WORLD_BASIN.rx)**2+((p.z-WORLD_BASIN.z)/WORLD_BASIN.rz)**2>1.15)&&(Math.abs(p.x-WORLD_GARDEN.x)>WORLD_GARDEN.halfW||Math.abs(p.z-WORLD_GARDEN.z)>WORLD_GARDEN.halfD)&&Math.abs(p.x)>=25&&Math.abs(p.z)>=22&&WORLD_BLOCKS.every(b=>Math.abs(p.x-b.x)>b.w/2+8||Math.abs(p.z-b.z)>b.d/2+8)&&Math.abs(p.x-260)>=23&&WORLD_PATHS.every(r=>Math.abs(p.x-r.x)>r.w/2+6||Math.abs(p.z-r.z)>r.d/2+6)).map(p=>Object.freeze({...p,y:worldGroundHeight(p.x,p.z)})));
 
-export function worldHeight(x,z){let ground=Math.max(worldGroundHeight(x,z),cornerStairHeight(x,z,WORLD_CORNER_STAIRS));for(const t of WORLD_JUMP_STEPS){if(Math.abs(x-t.x)<=t.w/2){if(Math.abs(z-t.z)<=t.d/2)ground=Math.max(ground,t.h);else if(z<t.z-t.d/2&&z>t.z-t.d/2-t.ramp)ground=Math.max(ground,t.h*(z-(t.z-t.d/2-t.ramp))/t.ramp);}}if(Math.abs(x-deck.x)>deck.w/2)return ground;const az=Math.abs(z);return Math.max(ground,az<=deck.length/2?deck.h:az<deck.length/2+deck.ramp?deck.h*(1-(az-deck.length/2)/deck.ramp):0);}
+let useBasinFloor=false;
+let basinNavigation;
+export function withHuntTerrain(rules,run){
+ const priorFloor=useBasinFloor,priorNavigation=worldNavigation;
+ useBasinFloor=usesBasinTerrain(rules);
+ try{
+  worldNavigation=useBasinFloor?(basinNavigation??=makeWorldNavigation()):originalNavigation;
+  return run();
+ }finally{
+  useBasinFloor=priorFloor;
+  worldNavigation=priorNavigation;
+ }
+}
+export function worldHeight(x,z){let ground=worldGroundHeight(x,z);
+ // Only the basin is below the base plane, beyond the raised route footprints.
+ if(useBasinFloor&&ground<0)return ground;
+ ground=Math.max(ground,cornerStairHeight(x,z,WORLD_CORNER_STAIRS));for(const t of WORLD_JUMP_STEPS){if(Math.abs(x-t.x)<=t.w/2){if(Math.abs(z-t.z)<=t.d/2)ground=Math.max(ground,t.h);else if(z<t.z-t.d/2&&z>t.z-t.d/2-t.ramp)ground=Math.max(ground,t.h*(z-(t.z-t.d/2-t.ramp))/t.ramp);}}if(Math.abs(x-deck.x)>deck.w/2)return ground;const az=Math.abs(z);return Math.max(ground,az<=deck.length/2?deck.h:az<deck.length/2+deck.ramp?deck.h*(1-(az-deck.length/2)/deck.ramp):0);}
 export function worldSurface(x,z){if(WORLD_PATHS.some(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2))return'grip';return WORLD_ICE_LOOP.some(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)||((x-WORLD_BASIN.x)/WORLD_BASIN.rx)**2+((z-WORLD_BASIN.z)/WORLD_BASIN.rz)**2<1?'ice':'grip';}
 export function worldValid(p,padding=BODY.radius){return Math.abs(p.x)<WORLD.width/2-padding&&Math.abs(p.z)<WORLD.depth/2-padding&&WORLD_BLOCKS.every(b=>(p.y??worldHeight(p.x,p.z))+5.4<=(b.base??0)+.001||Math.abs(p.x-b.x)>b.w/2+padding||Math.abs(p.z-b.z)>b.d/2+padding)&&WORLD_TREES.every(t=>Math.hypot(p.x-t.x,p.z-t.z)>t.r+padding)&&HOOK_POLES.every(t=>(p.y??worldHeight(p.x,p.z))>worldHeight(t.x,t.z)+4||Math.hypot(p.x-t.x,p.z-t.z)>.65+padding); }
 // Slab intersection tests the whole segment; roof/floor separation cannot tag through a wall.
 // Immutable broad-phase bounds are shared by navigation, sight and camera rays.
 // The narrow phase retains the same divisions, axis order and contact rules.
 const sightBoxes=WORLD_BLOCKS.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,minY:b.base??0,maxY:(b.base??0)+b.h}));
+// The rail models and dive collision share the same dimensions and heights.
+function makePerimeterRails(){
+ const flat=[],raised=[];
+ function add(x,z,alongX){
+  const elevated=[-9,0,9].some(offset=>worldHeight(
+   x+(alongX?offset:0),z+(alongX?0:offset))>.05);
+  if(!elevated){flat.push([x,1,z,alongX?19:1,2,alongX?1:19]);return;}
+  for(let offset=-8;offset<=8;offset+=4){
+   const px=x+(alongX?offset:0),pz=z+(alongX?0:offset);
+   if(Math.abs(px)>WORLD.width/2||Math.abs(pz)>WORLD.depth/2)continue;
+   const floor=worldHeight(px,pz);
+   raised.push([px,floor+1.05,pz,alongX?3.7:1,2.1,alongX?1:3.7]);
+  }
+ }
+ const xSide=WORLD.width/2,zSide=WORLD.depth/2;
+ for(let x=-xSide;x<=xSide;x+=20)for(const z of [-zSide,zSide])add(x,z,true);
+ for(let z=-zSide+10;z<=zSide-10;z+=20)for(const x of [-xSide,xSide])add(x,z,false);
+ return {flat,raised};
+}
+export const WORLD_PERIMETER_RAILS=makePerimeterRails();
+const perimeterRailBoxes=[...WORLD_PERIMETER_RAILS.flat,...WORLD_PERIMETER_RAILS.raised].map(
+ ([x,y,z,w,h,d])=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2})
+);
+const diveWallsAndRails=[...sightBoxes,...perimeterRailBoxes];
+// Keep an extended dive pose on the same side of the wall as the actor.
+// The running and navigation collision radius is unchanged.
+export function worldDiveWallOffset(actor,bounds,includeRails=false){
+ let x=0,z=0;
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  const touchesPerimeter=Math.max(Math.abs(bounds.minX+x),Math.abs(bounds.maxX+x))>WORLD.width/2-.5||
+   Math.max(Math.abs(bounds.minZ+z),Math.abs(bounds.maxZ+z))>WORLD.depth/2-.5;
+  const surfaces=includeRails&&touchesPerimeter?diveWallsAndRails:sightBoxes;
+  for(const wall of surfaces){
+   const left=bounds.minX+x,right=bounds.maxX+x,near=bounds.minZ+z,far=bounds.maxZ+z;
+   if(right<=wall.minX||left>=wall.maxX||far<=wall.minZ||near>=wall.maxZ||bounds.maxY<=wall.minY||bounds.minY>=wall.maxY)continue;
+   // At a corner, use the face that requires the smallest correction.
+   let dx=actor.x<=wall.minX?wall.minX-right-.02:actor.x>=wall.maxX?wall.maxX-left+.02:0;
+   let dz=actor.z<=wall.minZ?wall.minZ-far-.02:actor.z>=wall.maxZ?wall.maxZ-near+.02:0;
+   if(dx&&dz){if(Math.abs(dx)<=Math.abs(dz))dz=0;else dx=0;}
+   if(dx||dz){x+=dx;z+=dz;changed=true;}
+  }
+  if(!changed)break;
+ }
+ return {x,z};
+}
+
 const sightRaisedGround=[...WORLD_CORNER_STAIRS.map(c=>({minX:Math.min(c.x,c.x-c.sx*c.reach),maxX:Math.max(c.x,c.x-c.sx*c.reach),minZ:Math.min(c.z,c.z-c.sz*c.reach),maxZ:Math.max(c.z,c.z-c.sz*c.reach)})),...WORLD_JUMP_STEPS.map(t=>({minX:t.x-t.w/2,maxX:t.x+t.w/2,minZ:t.z-t.d/2-t.ramp,maxZ:t.z+t.d/2})),
  {minX:WORLD_HILL.x-WORLD_HILL.rx-WORLD_HILL.cell,maxX:WORLD_HILL.x+WORLD_HILL.rx+WORLD_HILL.cell,minZ:WORLD_HILL.z-WORLD_HILL.rz-WORLD_HILL.cell,maxZ:WORLD_HILL.z+WORLD_HILL.rz+WORLD_HILL.cell},
  {minX:WORLD_RISE.x-WORLD_RISE.halfW-WORLD_HILL.cell,maxX:WORLD_RISE.x+WORLD_RISE.halfW+WORLD_HILL.cell,minZ:WORLD_RISE.z-WORLD_RISE.halfD-WORLD_HILL.cell,maxZ:WORLD_RISE.z+WORLD_RISE.halfD+WORLD_HILL.cell},
@@ -253,30 +317,44 @@ export function worldTraversable(a,b,padding=BODY.radius+.2){
  // inward even when the planning margin is wider than its actual radius.
  if(Math.abs(b.x)>WORLD.width/2-padding||Math.abs(b.z)>WORLD.depth/2-padding)return false;
  if(!worldSight({...a,y:worldHeight(a.x,a.z)+2},{...b,y:worldHeight(b.x,b.z)+2},padding))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*2));let h=worldHeight(a.x,a.z);for(let i=1;i<=steps;i++){const t=i/steps,next=worldHeight(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(Math.abs(next-h)>.3)return false;h=next;}return true;}
-// A fixed sparse graph, built once. Search runs on decisions, never once per render frame.
-const WORLD_NODES=[];for(let z=-224;z<=224;z+=16)for(let x=-304;x<=304;x+=16)if(worldValid({x,z},BODY.radius+1))WORLD_NODES.push({x,z,y:worldHeight(x,z)});
-const worldCell=new Map(WORLD_NODES.map((n,i)=>[n.x+','+n.z,i]));
-const WORLD_LINKS=WORLD_NODES.map(a=>{const list=[];for(const [dx,dz]of[[16,0],[-16,0],[0,16],[0,-16],[16,16],[16,-16],[-16,16],[-16,-16]]){const i=worldCell.get((a.x+dx)+','+(a.z+dz));if(i===undefined)continue;const b=WORLD_NODES[i];if(Math.abs(b.y-a.y)/Math.hypot(dx,dz)<.32&&worldTraversable(a,b))list.push(i);}return list;});
+// Height, connectivity and edge caches must come from the same terrain.
+function makeWorldNavigation(){
+ const nodes=[];
+ for(let z=-224;z<=224;z+=16)for(let x=-304;x<=304;x+=16){
+  if(worldValid({x,z},BODY.radius+1))nodes.push({x,z,y:worldHeight(x,z)});
+ }
+ const cells=new Map(nodes.map((node,i)=>[node.x+','+node.z,i]));
+ const links=nodes.map(a=>{
+  const list=[];
+  for(const [dx,dz]of[[16,0],[-16,0],[0,16],[0,-16],[16,16],[16,-16],[-16,16],[-16,-16]]){
+   const i=cells.get((a.x+dx)+','+(a.z+dz));
+   if(i===undefined)continue;
+   const b=nodes[i];
+   if(Math.abs(b.y-a.y)/Math.hypot(dx,dz)<.32&&worldTraversable(a,b))list.push(i);
+  }
+  return list;
+ });
+ return {nodes,cells,links,clearance:new Map(),widths:new Map(),samples:new Map()};
+}
+const originalNavigation=makeWorldNavigation();
+let worldNavigation=originalNavigation;
 function segmentClearance(a,b){const dx=b.x-a.x,dz=b.z-a.z,length=dx*dx+dz*dz||1,point=(x,z)=>{const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/length,0,1);return Math.hypot(a.x+dx*t-x,a.z+dz*t-z);};let clearance=Infinity;for(const box of WORLD_BLOCKS){if(Math.max(a.y??0,b.y??0)+5.4<=(box.base??0)+.001)continue;const hx=box.w/2,hz=box.d/2;for(const p of[a,b])clearance=Math.min(clearance,Math.hypot(Math.max(Math.abs(p.x-box.x)-hx,0),Math.max(Math.abs(p.z-box.z)-hz,0)));for(const x of[box.x-hx,box.x+hx])for(const z of[box.z-hz,box.z+hz])clearance=Math.min(clearance,point(x,z));}for(const tree of WORLD_TREES)clearance=Math.min(clearance,point(tree.x,tree.z)-tree.r);return clearance;}
-const worldEdgeCache=new Map();
 // The player and CPU need at most two widths. Keep exact physical clearance,
 // including square wall corners, without rounding a body into a larger size.
-const worldWidthCaches=new Map();
 function worldWidthEdges(padding){
- let edges=worldWidthCaches.get(padding);
- if(!edges){if(worldWidthCaches.size>=4)worldWidthCaches.delete(worldWidthCaches.keys().next().value);edges=new Map();worldWidthCaches.set(padding,edges);}
+ let edges=worldNavigation.widths.get(padding);
+ if(!edges){if(worldNavigation.widths.size>=4)worldNavigation.widths.delete(worldNavigation.widths.keys().next().value);edges=new Map();worldNavigation.widths.set(padding,edges);}
  return edges;
 }
-export const WORLD_NAV_COUNT=WORLD_NODES.length;
-function worldNear(p,padding,cornerAccess,reverse=false){const candidates=[],gx=Math.round(p.x/16)*16,gz=Math.round(p.z/16)*16,h=worldHeight(p.x,p.z);for(let dz=-32;dz<=32;dz+=16)for(let dx=-32;dx<=32;dx+=16){const i=worldCell.get((gx+dx)+','+(gz+dz));if(i===undefined)continue;const n=WORLD_NODES[i];candidates.push({i,d:Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-h)*4});}candidates.sort((a,b)=>a.d-b.d);for(const c of candidates)if((!reverse||cornerAccess===undefined||worldCornerIndex(WORLD_NODES[c.i])<0||worldCornerIndex(WORLD_NODES[c.i])===cornerAccess)&&worldValid(WORLD_NODES[c.i],padding)&&worldCornerPathAllowed(reverse?WORLD_NODES[c.i]:p,reverse?p:WORLD_NODES[c.i],cornerAccess)&&worldTraversable(p,WORLD_NODES[c.i],Math.max(0,padding-.25)))return c.i;return -1;}
+export const WORLD_NAV_COUNT=originalNavigation.nodes.length;
+function worldNear(p,padding,cornerAccess,reverse=false){const candidates=[],gx=Math.round(p.x/16)*16,gz=Math.round(p.z/16)*16,h=worldHeight(p.x,p.z);for(let dz=-32;dz<=32;dz+=16)for(let dx=-32;dx<=32;dx+=16){const i=worldNavigation.cells.get((gx+dx)+','+(gz+dz));if(i===undefined)continue;const n=worldNavigation.nodes[i];candidates.push({i,d:Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-h)*4});}candidates.sort((a,b)=>a.d-b.d);for(const c of candidates)if((!reverse||cornerAccess===undefined||worldCornerIndex(worldNavigation.nodes[c.i])<0||worldCornerIndex(worldNavigation.nodes[c.i])===cornerAccess)&&worldValid(worldNavigation.nodes[c.i],padding)&&worldCornerPathAllowed(reverse?worldNavigation.nodes[c.i]:p,reverse?p:worldNavigation.nodes[c.i],cornerAccess)&&worldTraversable(p,worldNavigation.nodes[c.i],Math.max(0,padding-.25)))return c.i;return -1;}
 // Geometry-only edge samples are shared across bodies; the cache is limited to graph edges.
-const worldTravelCache=new Map();
 function routeSamples(a,b){
- const ai=worldCell.get(a.x+','+a.z),bi=worldCell.get(b.x+','+b.z),cacheable=WORLD_NODES[ai]===a&&WORLD_NODES[bi]===b&&WORLD_LINKS[ai].includes(bi),key=ai+'>'+bi;
- if(cacheable&&worldTravelCache.has(key))return worldTravelCache.get(key);
+ const ai=worldNavigation.cells.get(a.x+','+a.z),bi=worldNavigation.cells.get(b.x+','+b.z),cacheable=worldNavigation.nodes[ai]===a&&worldNavigation.nodes[bi]===b&&worldNavigation.links[ai].includes(bi),key=ai+'>'+bi;
+ if(cacheable&&worldNavigation.samples.has(key))return worldNavigation.samples.get(key);
  const length=Math.hypot(b.x-a.x,b.z-a.z),count=Math.max(1,Math.ceil(length/4)),rows=[];
  for(let i=0;i<count;i++){const t=i/count,u=(i+1)/count,m=(t+u)/2,x=a.x+(b.x-a.x)*m,z=a.z+(b.z-a.z)*m,d=length/count;rows.push({length:d,grip:worldSurface(x,z)==='grip',grade:d?(worldHeight(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u)-worldHeight(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))/d:0});}
- if(cacheable)worldTravelCache.set(key,rows);return rows;
+ if(cacheable)worldNavigation.samples.set(key,rows);return rows;
 }
 const worldTravelMemos=new Map();
 function routeConfig(a){const t=a.tuning??{},top=BODY.dash*(a.dashScale??1)*(t.speed??1),accel=100*(t.accel??1),iceDrive=BODY.accel*(t.accel??1)*WORLD_DASH_FORCE,brake=t.brake??1,key=top+':'+accel+':'+brake;let memo=worldTravelMemos.get(key);if(!memo){if(worldTravelMemos.size>=4)worldTravelMemos.delete(worldTravelMemos.keys().next().value);memo=new WeakMap();worldTravelMemos.set(key,memo);}return{top,accel,iceDrive,turn:t.turn??1,brake,vx:a.vx??0,vz:a.vz??0,memo};}
@@ -292,16 +370,16 @@ function routePush(heap,item){let at=heap.length;heap.push(item);while(at){const
 function routePop(heap){const first=heap[0],last=heap.pop();if(heap.length){let at=0;while(at*2+1<heap.length){let child=at*2+1;if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;if(heap[child].f>=last.f)break;heap[at]=heap[child];at=child;}heap[at]=last;}return first;}
 export function worldRoute(a,b,cornerAccess){
  const padding=(a.radius??2.7)+.2,start=worldNear(a,padding,cornerAccess),end=worldNear(b,padding,cornerAccess,true);if(start<0||end<0)return[];
- const widthEdges=worldWidthEdges(padding),config=routeConfig(a),fastest=Math.max(config.top+3,Math.hypot(config.vx,config.vz)),heuristic=i=>Math.hypot(WORLD_NODES[i].x-WORLD_NODES[end].x,WORLD_NODES[i].z-WORLD_NODES[end].z)/fastest,cost=new Float64Array(WORLD_NODES.length).fill(Infinity),prev=new Int32Array(WORLD_NODES.length).fill(-1),heap=[];
+ const widthEdges=worldWidthEdges(padding),config=routeConfig(a),fastest=Math.max(config.top+3,Math.hypot(config.vx,config.vz)),heuristic=i=>Math.hypot(worldNavigation.nodes[i].x-worldNavigation.nodes[end].x,worldNavigation.nodes[i].z-worldNavigation.nodes[end].z)/fastest,cost=new Float64Array(worldNavigation.nodes.length).fill(Infinity),prev=new Int32Array(worldNavigation.nodes.length).fill(-1),heap=[];
  cost[start]=0;routePush(heap,{i:start,g:0,f:heuristic(start)});let at=-1,visits=0;
- while(heap.length&&visits<WORLD_NODES.length*3){const item=routePop(heap);if(item.g!==cost[item.i])continue;at=item.i;visits++;if(at===end)break;
-  for(const i of WORLD_LINKS[at]){const edge=Math.min(at,i)+':'+Math.max(at,i);let clearance=worldEdgeCache.get(edge);if(clearance===undefined){clearance=segmentClearance(WORLD_NODES[at],WORLD_NODES[i]);worldEdgeCache.set(edge,clearance);}if(clearance<padding)continue;
-   let allowed=widthEdges.get(edge);if(allowed===undefined){allowed=worldTraversable(WORLD_NODES[at],WORLD_NODES[i],padding);widthEdges.set(edge,allowed);}if(!allowed||!worldCornerPathAllowed(WORLD_NODES[at],WORLD_NODES[i],cornerAccess))continue;
-   const from=WORLD_NODES[at],to=WORLD_NODES[i],prior=prev[at]>=0?WORLD_NODES[prev[at]]:a,c=cost[at]+segmentSeconds(config,from,to,prior,prev[at]<0);
+ while(heap.length&&visits<worldNavigation.nodes.length*3){const item=routePop(heap);if(item.g!==cost[item.i])continue;at=item.i;visits++;if(at===end)break;
+  for(const i of worldNavigation.links[at]){const edge=Math.min(at,i)+':'+Math.max(at,i);let clearance=worldNavigation.clearance.get(edge);if(clearance===undefined){clearance=segmentClearance(worldNavigation.nodes[at],worldNavigation.nodes[i]);worldNavigation.clearance.set(edge,clearance);}if(clearance<padding)continue;
+   let allowed=widthEdges.get(edge);if(allowed===undefined){allowed=worldTraversable(worldNavigation.nodes[at],worldNavigation.nodes[i],padding);widthEdges.set(edge,allowed);}if(!allowed||!worldCornerPathAllowed(worldNavigation.nodes[at],worldNavigation.nodes[i],cornerAccess))continue;
+   const from=worldNavigation.nodes[at],to=worldNavigation.nodes[i],prior=prev[at]>=0?worldNavigation.nodes[prev[at]]:a,c=cost[at]+segmentSeconds(config,from,to,prior,prev[at]<0);
    if(c<cost[i]){cost[i]=c;prev[i]=at;routePush(heap,{i,g:c,f:c+heuristic(i)});}
   }
  }
- if(at!==end)return[];const path=[WORLD_NODES[end]];while(at!==start){at=prev[at];if(at<0)return[];path.push(WORLD_NODES[at]);}
+ if(at!==end)return[];const path=[worldNavigation.nodes[end]];while(at!==start){at=prev[at];if(at<0)return[];path.push(worldNavigation.nodes[at]);}
  const route=path.reverse(),endNode=route.at(-1),endHeight=worldHeight(b.x,b.z);if(worldValid(b,padding)&&Math.abs(endHeight-endNode.y)<=Math.hypot(b.x-endNode.x,b.z-endNode.z)*.32+.01&&worldTraversable(endNode,b,padding)&&worldCornerPathAllowed(endNode,b,cornerAccess))route.push({x:b.x,z:b.z,y:endHeight});return route;
 }
 
@@ -366,8 +444,8 @@ function deckRampRoute(a,target,preferredEnd=0,stable=false){
 function steerHuntRoute(a,path,at,sprint){
  const goal=path[at]??a,next=path[at+1];
  let memo=worldSteeringMemos.get(a);
- if(!memo||memo.path!==path||memo.at!==at||memo.radius!==a.radius){
-  memo={path,at,radius:a.radius,room:steeringRoom(a,goal,next)};worldSteeringMemos.set(a,memo);
+ if(!memo||memo.path!==path||memo.at!==at||memo.radius!==a.radius||memo.navigation!==worldNavigation){
+  memo={path,at,radius:a.radius,navigation:worldNavigation,room:steeringRoom(a,goal,next)};worldSteeringMemos.set(a,memo);
  }
  return worldSteering(a,goal,next,{sprint,room:memo.room});
 }
@@ -398,7 +476,7 @@ export function worldRouteLookahead(a,path,start=0,threat=null,cornerAccess){
  return at;
 }
 export function worldSearchPlan(seen,radius=2.7,{role,reserved=[],cornerAccess}={}){
- const candidates=WORLD_NODES.filter(n=>{const d=Math.hypot(n.x-seen.x,n.z-seen.z);return d>=22&&d<=62&&worldValid(n,radius+.2)&&(cornerAccess===undefined||worldCornerIndex(n)<0||worldCornerIndex(n)===cornerAccess);}),heading=Math.atan2(seen.vx??0,seen.vz??1),used=new Set(),plan=[];
+ const candidates=worldNavigation.nodes.filter(n=>{const d=Math.hypot(n.x-seen.x,n.z-seen.z);return d>=22&&d<=62&&worldValid(n,radius+.2)&&(cornerAccess===undefined||worldCornerIndex(n)<0||worldCornerIndex(n)===cornerAccess);}),heading=Math.atan2(seen.vx??0,seen.vz??1),used=new Set(),plan=[];
  const offsets=role==='intercept'?[.8,-.8,0,1.8,-1.8,Math.PI]:role==='patrol'?[-1.8,1.8,Math.PI,-.8,.8,0]:[0,.8,-.8,1.8,-1.8,Math.PI];
  for(const offset of offsets){let best=-Infinity,pick;
   for(const n of candidates){if(used.has(n))continue;const dx=n.x-seen.x,dz=n.z-seen.z,d=Math.hypot(dx,dz),occupied=plan.length===0?reserved.reduce((penalty,p)=>penalty+Math.max(0,24-Math.hypot(n.x-p.x,n.z-p.z))*1.6,0):0;
@@ -407,7 +485,7 @@ export function worldSearchPlan(seen,radius=2.7,{role,reserved=[],cornerAccess}=
   }if(pick){used.add(pick);plan.push({...pick});}
  }return plan;
 }
-function localPatrol(a,m,cornerAccess){m.patrol=(m.patrol??0)+1;const angle=m.patrol*2.399963,tx=a.x+Math.sin(angle)*45,tz=a.z+Math.cos(angle)*45;let best=Infinity,pick=a;for(const n of WORLD_NODES){const d=Math.hypot(n.x-a.x,n.z-a.z);if(d<20||d>70||!worldValid(n,(a.radius??2.7)+.2)||cornerAccess!==undefined&&worldCornerIndex(n)>=0&&worldCornerIndex(n)!==cornerAccess)continue;const score=Math.hypot(n.x-tx,n.z-tz)+Math.abs(n.y-a.y)*2;if(score<best){best=score;pick=n;}}return {...pick};}
+function localPatrol(a,m,cornerAccess){m.patrol=(m.patrol??0)+1;const angle=m.patrol*2.399963,tx=a.x+Math.sin(angle)*45,tz=a.z+Math.cos(angle)*45;let best=Infinity,pick=a;for(const n of worldNavigation.nodes){const d=Math.hypot(n.x-a.x,n.z-a.z);if(d<20||d>70||!worldValid(n,(a.radius??2.7)+.2)||cornerAccess!==undefined&&worldCornerIndex(n)>=0&&worldCornerIndex(n)!==cornerAccess)continue;const score=Math.hypot(n.x-tx,n.z-tz)+Math.abs(n.y-a.y)*2;if(score<best){best=score;pick=n;}}return {...pick};}
 // Inspect the real escape route, not just its endpoint. Only visible threats enter this planner.
 export function worldEscapeClearance(a,threat,path,horizon=80){
  if(!path.length)return -Infinity;
@@ -421,15 +499,15 @@ export function worldEscapePlan(a,threat,preferred){
  let best=plan(preferred);const gap=Math.hypot(a.x-threat.x,a.z-threat.z),safe=Math.max((a.radius??2.7)+(threat.radius??2.7)+5,Math.min(28,gap*.6));
  if(best.clearance>=safe)return best;
  // At most one alternative per direction; normal open-ground decisions need only one route.
- const sectors=new Array(8);for(const n of WORLD_NODES){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>65||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||score(n)>score(sectors[sector]))sectors[sector]=n;}
+ const sectors=new Array(8);for(const n of worldNavigation.nodes){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>65||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||score(n)>score(sectors[sector]))sectors[sector]=n;}
  for(const n of sectors.filter(Boolean).sort((a,b)=>score(b)-score(a))){const candidate=plan(n);if(candidate.clearance>best.clearance+.001||Math.abs(candidate.clearance-best.clearance)<=.001&&score(n)>score(best.target))best=candidate;if(best.clearance>=safe)break;}
  return best;
 }
 // Bounded team evasion uses only observations supplied by the runner's senses.
 export function worldEscapeTeamPlan(a,threats,prior){
  const forecasts=threats.map(t=>{const cap=Math.min(1,24/(Math.hypot(t.vx??0,t.vz??0)||1)),p={x:t.x+(t.vx??0)*cap*1.2,z:t.z+(t.vz??0)*cap*1.2,y:t.y};return{...t,end:worldTraversable(t,p,(t.radius??2.7)-.05)?p:t};}),top=BODY.dash*(a.tuning?.speed??1),endpoint=n=>Math.min(...forecasts.map(t=>Math.min(Math.hypot(n.x-t.x,n.z-t.z),Math.hypot(n.x-t.end.x,n.z-t.end.z))-(a.radius+t.radius)))-Math.hypot(n.x-a.x,n.z-a.z)*.2;
- const sectors=new Array(8);for(const n of WORLD_NODES){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>88||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||endpoint(n)>endpoint(sectors[sector]))sectors[sector]=n;}
- const choices=[];if(prior&&Math.hypot(prior.x-a.x,prior.z-a.z)>12&&Math.hypot(prior.x-a.x,prior.z-a.z)<100&&worldValid(prior,a.radius+.2))choices.push(prior);const velocity=Math.hypot(a.vx,a.vz);if(velocity>3){const forward={x:a.x+a.vx/velocity*60,z:a.z+a.vz/velocity*60},coast=WORLD_NODES.filter(n=>Math.hypot(n.x-forward.x,n.z-forward.z)<18&&worldValid(n,a.radius+.2)).sort((x,y)=>Math.hypot(x.x-forward.x,x.z-forward.z)-Math.hypot(y.x-forward.x,y.z-forward.z))[0];if(coast)choices.push(coast);}for(const n of sectors.filter(Boolean).sort((a,b)=>endpoint(b)-endpoint(a)))if(choices.length<6&&!choices.includes(n))choices.push(n);
+ const sectors=new Array(8);for(const n of worldNavigation.nodes){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>88||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||endpoint(n)>endpoint(sectors[sector]))sectors[sector]=n;}
+ const choices=[];if(prior&&Math.hypot(prior.x-a.x,prior.z-a.z)>12&&Math.hypot(prior.x-a.x,prior.z-a.z)<100&&worldValid(prior,a.radius+.2))choices.push(prior);const velocity=Math.hypot(a.vx,a.vz);if(velocity>3){const forward={x:a.x+a.vx/velocity*60,z:a.z+a.vz/velocity*60},coast=worldNavigation.nodes.filter(n=>Math.hypot(n.x-forward.x,n.z-forward.z)<18&&worldValid(n,a.radius+.2)).sort((x,y)=>Math.hypot(x.x-forward.x,x.z-forward.z)-Math.hypot(y.x-forward.x,y.z-forward.z))[0];if(coast)choices.push(coast);}for(const n of sectors.filter(Boolean).sort((a,b)=>endpoint(b)-endpoint(a)))if(choices.length<6&&!choices.includes(n))choices.push(n);
  let best={target:a,path:[],clearance:-Infinity,score:-Infinity};
  for(const target of choices){const path=worldRoute(a,target);if(!path.length)continue;let from=a,travel=0,min=Infinity,sum=0,count=0;
   for(const to of path){const length=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(length/8));for(let i=1;i<=steps;i++){const fraction=i/steps,x=from.x+(to.x-from.x)*fraction,z=from.z+(to.z-from.z)*fraction,at=Math.min(1,(travel+length*fraction)/Math.max(8,top)/1.2),margin=Math.min(...forecasts.map(t=>Math.min(Math.hypot(x-t.x,z-t.z),Math.hypot(x-(t.x+(t.end.x-t.x)*at),z-(t.z+(t.end.z-t.z)*at)))-a.radius-t.radius));min=Math.min(min,margin);sum+=margin;count++;}travel+=length;from=to;if(travel>=48)break;}
@@ -560,7 +638,7 @@ export function worldPilot(a,other,chasing,time,m,reachObserved=false,cornerAcce
   }target=m.searchPlan[m.searchIndex%m.searchPlan.length];m.mode='search';}
  }
  else if(!chasing&&m.escapeThreats?.length){const escape=worldEscapeTeamPlan(a,m.escapeThreats,m.target);target=escape.target;plannedPath=escape.path;m.mode='escape';m.goalSince=time;}
- else if(!chasing&&visible){let best=-Infinity;const candidates=[];for(let i=0;i<WORLD_NODES.length;i+=3){const n=WORLD_NODES[i],distance=Math.hypot(n.x-a.x,n.z-a.z);if(distance<22||distance>75||!worldValid(n,(a.radius??2.7)+.2))continue;candidates.push({n,score:Math.hypot(n.x-other.x,n.z-other.z)-distance*.35});}candidates.sort((a,b)=>b.score-a.score);for(const c of candidates.slice(0,24)){const score=c.score+(worldSight({...other,y:other.y+3},{...c.n,y:c.n.y+3})?0:12+spec.cover*4);if(score>best){best=score;target=c.n;}}if(target){const escape=worldEscapePlan(a,other,target);target=escape.target;plannedPath=escape.path;}m.mode='escape';m.goalSince=time;
+ else if(!chasing&&visible){let best=-Infinity;const candidates=[];for(let i=0;i<worldNavigation.nodes.length;i+=3){const n=worldNavigation.nodes[i],distance=Math.hypot(n.x-a.x,n.z-a.z);if(distance<22||distance>75||!worldValid(n,(a.radius??2.7)+.2))continue;candidates.push({n,score:Math.hypot(n.x-other.x,n.z-other.z)-distance*.35});}candidates.sort((a,b)=>b.score-a.score);for(const c of candidates.slice(0,24)){const score=c.score+(worldSight({...other,y:other.y+3},{...c.n,y:c.n.y+3})?0:12+spec.cover*4);if(score>best){best=score;target=c.n;}}if(target){const escape=worldEscapePlan(a,other,target);target=escape.target;plannedPath=escape.path;}m.mode='escape';m.goalSince=time;
  }
  if(!target){if(m.target&&time-(m.goalSince??0)<4&&Math.hypot(a.x-m.target.x,a.z-m.target.z)>8&&m.stuck<3)target=m.target;else{target=localPatrol(a,m,cornerAccess);m.goalSince=time;}m.mode='patrol';}
  if(chasing&&reachObserved&&['pursuit','intercept','last-seen'].includes(m.mode))target=huntContactApproach(a,target);

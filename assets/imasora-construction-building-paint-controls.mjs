@@ -4,7 +4,7 @@ import {BRIGHT_PAINTS} from './imasora-construction-concrete/paint-colors.mjs';
 import {colorStudioTemplate,installColorStudios} from './imasora-construction-concrete/color-studio.mjs?v=120hg';
 import {buildingPaintCandidates,buildingPaintPlan,buildingPaintPart} from './imasora-construction-building-paint.mjs?v=120pv';
 import {buildingPainterReady} from './imasora-construction-building-paint-path.mjs?v=120pv';
-import {highWorldPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highWorldPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {freeStepUndoTarget} from './imasora-construction-concrete/free-step-undo.mjs?v=120hb';
 const all=()=>Array.from({length:16},(_,i)=>i);
 export function createBuildingPaintControls({host,record,buildingId,project,credits,show,ready,perform,navigate,preview,inspect,generation,look,activeBuildings=()=>[],closeLook=()=>{}}){

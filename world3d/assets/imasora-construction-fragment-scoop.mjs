@@ -15,7 +15,7 @@ import {armPose,EX} from './imasora-construction-excavator.js?v=120ov';
 import {actWorldExcavation} from './imasora-construction-world-excavation.js?v=120ov';
 import {canonical} from './imasora-construction-state.js';
 import {isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
-import {runWorldSaveTask} from './imasora-world-save-client.mjs?v=120pv';
+import {runWorldSaveTask} from './imasora-world-save-client.mjs?v=121rh';
 import {nativeStorageBin,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
 export const SCOOP_DUMP_FORMAT='imasora-fragment-scoop-dump-checkpoint-v1';
 export const SCOOP_DUMP_SCOPE='imasora-fragment-scoop-dump-isolated-v1';

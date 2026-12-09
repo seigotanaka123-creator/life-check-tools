@@ -33,12 +33,13 @@ export function createCraneConsole({panel,game,button,stop,clear}){
  toolsButton.onclick=()=>setTools(!tools);close.onclick=()=>setTools(false);
  mode.onclick=()=>button('mode').click();mode.setAttribute('aria-keyshortcuts','O');mode.title='O：作業と運転を切り替える';primary.onclick=()=>{if(primarySource&&!primarySource.disabled)primarySource.click();};
  const text=(e,t)=>{if(e.textContent!==t)e.textContent=t;};
- return{reset,read:()=>{const p=xy.read(),h=winch.read();return{x:p.x,y:p.y,hoist:-h.y};},refresh({crane,aboard,busy,direct,hasCargo,job,issue=''}){
+ return{reset,read:()=>{const p=xy.read(),h=winch.read();return{x:p.x,y:p.y,hoist:-h.y};},refresh({crane,aboard,busy,direct,hasCargo,job,issue='',warning=''}){
   if(lastArm!==crane||lastAboard!==aboard){if(tools)setTools(false);reset();lastArm=crane;lastAboard=aboard;}arm=crane;blocked=busy;if(blocked||game.paused||game.menuOpen)reset();
   const paused=game.paused&&!game.menuOpen;
   primarySource=paused?q('.gv-pause'):job?button('upper-stop'):!aboard?button('interact'):!crane?button('mode'):direct?button('girder-direct'):hasCargo?button('place'):button('pick');
   text(primary,paused?'▶ あそびにもどる':job?'■ いったん止める':primarySource?.textContent??'');primary.disabled=!!primarySource?.disabled||game.menuOpen;
-  text(note,paused?'ひと休み中':issue||direct?.note||(!aboard?'パッドで車のドアへ':!crane?'パッドで運転 → 止まって作業へ':hasCargo?'パッドで運ぶ → レバーで下ろす':'フックを建材の真上へ'));
+  text(note,paused?'ひと休み中':warning||issue||direct?.note||(!aboard?'パッドで車のドアへ':!crane?'パッドで運転 → 止まって作業へ':hasCargo?'パッドで運ぶ → レバーで下ろす':'フックを建材の真上へ'));
+  if(!paused&&warning)note.dataset.constructionNotice='warning';else delete note.dataset.constructionNotice;
   text(mode,crane?'🚚 運転へ':'🏗 作業へ');mode.hidden=!aboard;mode.disabled=button('mode').disabled||busy;
   toolsButton.disabled=busy||game.menuOpen||paused;close.disabled=false;
   text(console.querySelector('.wc-pad-title'),crane?'アーム':'移動');pad.setAttribute('aria-label',crane?'アーム操作パッド':'移動パッド');pad.disabled=!allowed();lift.disabled=!allowed();

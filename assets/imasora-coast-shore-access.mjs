@@ -5,8 +5,9 @@ import {coastShore,coastHeight,coastPierContains,COAST_WATER_Y,COAST_WORLD,COAST
 // sand must never also be treated as a fall into deep water.
 export const COAST_PULL_REACH=220;
 export const COAST_PULL_RELEASE=280;
+// The pier only supports feet on its deck. A submerged person beneath it still needs rescue.
 export function coastInDeepWater(x,y,z){
- return Number.isFinite(y)&&y<COAST_WATER_Y-COAST_WADE_DEPTH-.5&&coastHeight(x,z)<COAST_WATER_Y-COAST_WADE_DEPTH&&!coastPierContains(x,z);
+ return Number.isFinite(y)&&y<COAST_WATER_Y-COAST_WADE_DEPTH-.5&&coastHeight(x,z)<COAST_WATER_Y-COAST_WADE_DEPTH;
 }
 // Search nearby mainland sand, not the starting pier. Collision checks belong
 // to the caller and include both scenery and the current physical assemblies.

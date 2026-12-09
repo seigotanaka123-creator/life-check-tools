@@ -505,7 +505,8 @@ body[data-rain-works] #viewport > :not(#worldCanvas,#rainWorksPanel,#rainWorksBr
 .rain-works-preview canvas{width:100%;height:100%;display:block}
 .amane-repair-progress{position:absolute;z-index:18;left:50%;bottom:max(15%,56px);transform:translateX(-50%);width:min(56%,268px);height:12px;accent-color:#f4d197}
 .amane-repair-progress[hidden]{display:none}
-.amane-repair-survey-plan{position:absolute;top:calc(var(--matte) + 12px);right:clamp(10px,3vw,36px);width:min(33%,270px);height:auto;border:1px solid #efe2c4;border-radius:5px;box-shadow:0 5px 20px #05070b70}
+.amane-repair-survey-plan{position:absolute;top:calc(var(--matte) + 12px);right:clamp(10px,2vw,25px);width:min(40%,344px);height:auto;border:1px solid #efe2c4;border-radius:5px;box-shadow:0 5px 20px #05070b70}
+@media (orientation:portrait){.amane-repair-survey-plan{top:calc(var(--matte) + 8px);right:auto;left:clamp(10px,3vw,18px);width:min(52%,280px)}}
 .amane-repair-survey-plan[hidden]{display:none}
 body[data-amane-repair-work] :is(.world-player-bar,.world-camera-controls){visibility:hidden!important;pointer-events:none!important}
 body[data-amane-repair-film] :is(.world-player-bar,.viewport-footer),

@@ -77,7 +77,12 @@ export function validatePurchasedTimber(s){
     // spelling without changing the record or accepting a different part name.
     return timberCargoNameMatches(p.name,expected.name)?{...expected,name:p.name}:expected;
   });
-  validateBoardLiftState(s);validateCrane(s,templates,[1,2].includes(s.highCargoVersion)?260:180);
+  validateBoardLiftState(s);
+  const ceiling=[1,2].includes(s.highCargoVersion)?260:180;
+  const structuralBeam=kits.find(binding=>binding.version===2);
+  // A bound reel girder can be raised above a high reinforced work deck.
+  // Keep the established height limits for owned boards and the smaller building kits.
+  validateCrane(s,templates,p=>p.id===structuralBeam?.partId?320:ceiling);
   for(const p of s.parts){ok((p.materialId==='mars-timber'||p.materialId==='earth-iron'&&kits.some(b=>b.partId===p.id&&b.version===2&&b.material==='steel'))&&Math.abs(p.vx)<=200&&Math.abs(p.vz)<=200&&Math.abs(p.vy)<=(p.hover?30:2000),'材質・速度が不正です。');
     ok(p.carrierId===null||typeof p.carrierId==='string'&&p.carrierId!==p.id&&p.id!==s.held&&!p.hover&&s.parts.some(q=>q.id===p.carrierId&&q.hover),'積載状態が不正です。');
     if(isBeamBundle(p)||isKitCargo(p))ok(p.hover===null&&(!s.boardLifts?.sites.some(r=>r.partId===p.id)||isBeamBundle(p)&&s.highCargoVersion===2),'角材の束は床や地面に置こう。');

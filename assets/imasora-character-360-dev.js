@@ -10,7 +10,8 @@ import {
   buildFloweringHeroCharacter360,
   disposeMatureCharacterModel,
   setMatureCharacterModelWireframe,
-} from "./imasora-character-360.js";
+} from "./imasora-character-360.js?v=120ob";
+import { MARS_SHOPKEEPER_ID, MARS_SHOPKEEPER_DESCRIPTOR, buildMarsShopkeeper360 } from './imasora-mars-shopkeeper-360.js?v=120ob';
 
 const canvas = document.getElementById("characterCanvas");
 const stage = document.getElementById("stage");
@@ -46,8 +47,21 @@ const rosterEyebrow = document.getElementById("rosterEyebrow");
 const primaryToggleRow = document.getElementById("primaryToggleRow");
 const secondaryToggleRow = document.getElementById("secondaryToggleRow");
 const directionButtons = [...document.querySelectorAll("[data-yaw]")];
+const compareRen = document.getElementById('compareRen');
+const idleAnimation = document.getElementById('idleAnimation');
+let comparisonModel = null;
+let pedestal = null;
+let pedestalRing = null;
+let studioEnvironment = null;
 
 const CATALOGS = Object.freeze({
+  guest: Object.freeze({
+    key:'guest', label:'店主', roster:[MARS_SHOPKEEPER_DESCRIPTOR],
+    families:[{key:'mars',label:'アマネ星の店主',bodyColorCss:'#c6a1e6'}],
+    defaultCharacterId:MARS_SHOPKEEPER_ID, buildModel:buildMarsShopkeeper360,
+    rosterEyebrow:'AMANE SHOPKEEPER',
+    lead:'採用された紫色のクラゲ店主を立体化。指で回転して前後左右を確認できます。正式名称は未設定です。'
+  }),
   flowering: Object.freeze({
     key: "flowering",
     label: "開花期",
@@ -73,10 +87,10 @@ const CATALOGS = Object.freeze({
 const pageParams = new URL(window.location.href).searchParams;
 const requestedCharacterId = pageParams.get("character");
 const requestedStage = pageParams.get("stage");
-const inferredStage = ALL_FLOWERING_HERO_CHARACTERS.some((item) => item.id === requestedCharacterId)
+const inferredStage = requestedCharacterId === MARS_SHOPKEEPER_ID ? 'guest' : ALL_FLOWERING_HERO_CHARACTERS.some((item) => item.id === requestedCharacterId)
   ? "flowering"
   : "mature";
-const initialStageKey = requestedStage === "flowering" || requestedStage === "mature"
+const initialStageKey = Object.hasOwn(CATALOGS, requestedStage)
   ? requestedStage
   : inferredStage;
 const initialCatalog = CATALOGS[initialStageKey];
@@ -140,7 +154,9 @@ function updateCamera() {
   const targetY = model?.userData?.cameraTargetY ?? 78;
   const target = new THREE.Vector3(0, targetY, 0);
   const distanceScale = model?.userData?.cameraDistanceScale ?? 1;
-  const distance = 188 * distanceScale * (100 / state.zoom);
+  const comparisonScale = comparisonModel ? 1.9 : 1;
+  const distance = Math.max(188 * distanceScale * comparisonScale,
+    (model?.userData?.cameraWidth || 0) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov/2))) / Math.max(.3,camera.aspect) * 1.22 * comparisonScale) * (100 / state.zoom);
   const pitch = toRadians(state.pitch);
   camera.position.set(0, target.y + Math.sin(pitch) * distance * .78, Math.cos(pitch) * distance);
   camera.lookAt(target);
@@ -148,6 +164,7 @@ function updateCamera() {
 
 function updateView() {
   if (model) model.rotation.y = toRadians(normalizeYaw(state.yaw));
+  if (comparisonModel) comparisonModel.rotation.y = toRadians(normalizeYaw(state.yaw));
   updateCamera();
   updateReadout();
 }
@@ -159,6 +176,7 @@ function resizeRenderer() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+  updateCamera();
 }
 
 function buildLighting() {
@@ -170,6 +188,11 @@ function buildLighting() {
   const key = new THREE.DirectionalLight(0xffffff, 1.8);
   key.position.set(-95, 160, 135);
   key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  Object.assign(key.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:1,far:450});
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias=-.0003;
+  key.shadow.normalBias=.5;
   scene.add(key);
 
   const fill = new THREE.DirectionalLight(0xffffff, .82);
@@ -179,6 +202,24 @@ function buildLighting() {
   const rim = new THREE.DirectionalLight(0xffffff, .9);
   rim.position.set(0, 110, -135);
   scene.add(rim);
+}
+
+function buildStudioEnvironment() {
+  const studio=new THREE.Scene();
+  studio.background=new THREE.Color(0x85818d);
+  for(const [x,y,z,w,h,color,intensity] of [
+    [-90,110,95,65,110,0xffeee4,3], [95,85,50,34,95,0xf0edff,2.4],
+    [0,145,-45,115,48,0xfff8ee,2.1]
+  ]) {
+    const material=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide});
+    material.color.multiplyScalar(intensity);
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
+    panel.position.set(x,y,z);panel.lookAt(0,70,0);studio.add(panel);
+  }
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  studioEnvironment=pmrem.fromScene(studio,.06);
+  pmrem.dispose();
+  studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
 }
 
 function buildPedestal() {
@@ -195,6 +236,7 @@ function buildPedestal() {
   base.position.y = 37;
   base.receiveShadow = true;
   scene.add(base);
+  pedestal = base;
 
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(44, 1.15, 10, 72),
@@ -203,6 +245,7 @@ function buildPedestal() {
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 39.35;
   scene.add(ring);
+  pedestalRing = ring;
 }
 
 function updateCharacterControls(descriptor) {
@@ -227,7 +270,12 @@ function updateCharacterControls(descriptor) {
   primaryToggleRow.hidden = !model.userData.primaryDecoration;
   secondaryToggleRow.hidden = !model.userData.secondaryDecoration;
   bodyCheckText.textContent = `${descriptor.name}固有の輪郭を、継ぎ目のない立体胴体として再現`;
-  if (state.growthStage === "flowering") {
+  if (state.growthStage === 'guest') {
+    bodyCheckText.textContent='傘・触手・顔を前後左右から確認できる立体メッシュ';
+    decorCheckText.textContent='エプロンは背中の結び目まで造形。鉱石も立体です';
+    rearCheckText.textContent='正式なセハルネと全高・接地位置を統一';
+    document.getElementById('sizeComparison').textContent=`全高：レンと同じ（${model.userData.referenceHeight.toFixed(2)}）`;
+  } else if (state.growthStage === "flowering") {
     decorCheckText.textContent = "王冠・流星翼・マントなど満開期専用装飾を付けない開花期の姿";
     rearCheckText.textContent = "頭部・胴体・手足は側面と背面まで連続する共通360度立体構造";
   } else {
@@ -266,6 +314,7 @@ function selectCharacter(characterId, { updateUrl = true } = {}) {
   const boundsSize = bounds.getSize(new THREE.Vector3());
   const boundsCenter = bounds.getCenter(new THREE.Vector3());
   model.userData.cameraTargetY = boundsCenter.y;
+  model.userData.cameraWidth = Math.max(boundsSize.x,boundsSize.z);
   model.userData.cameraDistanceScale = Math.max(
     model.userData.cameraDistanceScale || 1,
     boundsSize.x / 105,
@@ -274,6 +323,7 @@ function selectCharacter(characterId, { updateUrl = true } = {}) {
   );
   setMatureCharacterModelWireframe(model, wireframe.checked);
   updateCharacterControls(descriptor);
+  updateComparison();
   updateView();
   if (updateUrl) updateCharacterUrl(descriptor.id);
   return true;
@@ -343,7 +393,7 @@ function buildCharacterRoster() {
 function updateGrowthStageCopy() {
   const catalog = currentCatalog();
   const total = catalog.roster.length;
-  growthStageTitleText.textContent = `${catalog.label}全${total}種 360°モンスター図鑑`;
+  growthStageTitleText.textContent = catalog.key==='guest'?'360°モンスター図鑑':`${catalog.label}全${total}種 360°モンスター図鑑`;
   growthStageLead.textContent = catalog.lead;
   rosterEyebrow.textContent = catalog.rosterEyebrow;
   characterSelect.setAttribute("aria-label", `${catalog.label}キャラクターを選択`);
@@ -354,6 +404,23 @@ function updateGrowthStageCopy() {
     button.setAttribute("aria-pressed", String(active));
   });
 }
+
+function updateComparison() {
+  if (comparisonModel) { scene.remove(comparisonModel); disposeMatureCharacterModel(comparisonModel); comparisonModel=null; }
+  if (!model) return;
+  model.position.x=0;
+  scene.environment=state.growthStage==='guest'?studioEnvironment?.texture:null;
+  if (compareRen.checked && state.growthStage==='guest') {
+    comparisonModel=buildMatureStarCharacter360(WHITE_MICHI_ROAD_SABER_REN_ID,{castShadow:true});
+    comparisonModel.position.x=47;
+    model.position.x=-47;
+    scene.add(comparisonModel);
+  }
+  if(pedestal) pedestal.visible=!comparisonModel;
+  if(pedestalRing) pedestalRing.visible=!comparisonModel;
+  updateView();
+}
+compareRen.addEventListener('change',updateComparison);
 
 function setGrowthStage(nextStageKey, { updateUrl = true, characterId = null } = {}) {
   const nextCatalog = CATALOGS[nextStageKey];
@@ -432,10 +499,12 @@ function initialize() {
     renderer.toneMappingExposure = 1.12;
 
     scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07131f);
     scene.fog = new THREE.FogExp2(0x07131f, .0024);
     camera = new THREE.PerspectiveCamera(31, 1, .1, 1000);
 
     buildLighting();
+    buildStudioEnvironment();
     buildPedestal();
     selectCharacter(initialCharacterId, { updateUrl: false });
 
@@ -451,7 +520,8 @@ function initialize() {
   }
 }
 
-function render() {
+function render(time = 0) {
+  model?.userData?.updateAnimation?.(time / 1000, idleAnimation.checked);
   if (autoRotate.checked && !state.dragging) {
     state.yaw = normalizeYaw(state.yaw + .18);
     updateView();
@@ -582,7 +652,9 @@ window.addEventListener("beforeunload", () => {
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   resizeObserver?.disconnect();
   if (model) disposeMatureCharacterModel(model);
+  if (comparisonModel) disposeMatureCharacterModel(comparisonModel);
   renderer?.dispose();
+  studioEnvironment?.dispose();
 }, { once: true });
 
 initialize();

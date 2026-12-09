@@ -1,7 +1,7 @@
 // Explicit restoration of one finite live-earth grant only. No wallet, work,
 // equipment, purchase, or localStorage data is returned for replacement.
 import {canonical} from './imasora-construction-state.js';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {EARTH_LIVE_SCOPE,validateAuthorityExcavation,validateAuthorityExcavationContinuation,authorityExcavationSummary} from './imasora-construction-earth-authority.js?v=120ov';
 
 export const LIVE_EARTH_RECOVERY_KIND='imasora-excavation-live-recovery-v1';

@@ -3,10 +3,23 @@ import{MATCH_SECONDS}from'./imasora-sliding-tag-hunt-match.mjs';
 // Result presentation is independent of the simulation and reward settlement.
 const validTime=n=>Number.isFinite(n)&&n>=0&&n<=MATCH_SECONDS;
 function formatBest(mode,best,temporary){return validTime(best)?(mode==='hunt'?'最速 ':'最高 ')+best.toFixed(1)+'秒'+(temporary?'（このタブのみ）':''):'';}
-export function huntResultSummary({result,config,controlledOwner,best,bestTemporary=false,ticket}){
+export function huntResultSummary({result,config,controlledOwner,catcherName,best,bestTemporary=false,ticket}){
  if(!result||!validTime(result.time)||!['escape','hunt'].includes(config?.mode)||!Number.isSafeInteger(ticket)||ticket<1)return null;
  const hunt=config.mode==='hunt',title=hunt?(result.caught?(result.catcher===controlledOwner?'あなたがタッチ！':'仲間がタッチ！'):'時間切れ'):result.caught?'タッチされた！':'にげきった！';
- return Object.freeze({ticket,title,win:!!result.win,mode:config.mode,time:result.time.toFixed(1),label:hunt?(result.caught?'タッチまで':'経過時間'):'にげた時間',best:formatBest(config.mode,best,bestTemporary),recordNotice:'',verified:false});
+ const remaining=Math.max(0,MATCH_SECONDS-result.time);
+ const seconds=remaining<.05?'0.1秒未満':Number(remaining.toFixed(1))+'秒';
+ const when=remaining===0?'終了の瞬間':'残り'+seconds;
+ let headline;
+ if(!result.caught){
+  headline=hunt?'最後まで追いかけたけど、逃げ切られた！':'鬼3匹を振り切って、逃げ切り！';
+ }else if(!hunt){
+  headline=when+'、'+(catcherName||'鬼')+'にタッチされた！';
+ }else if(result.catcher===controlledOwner&&controlledOwner){
+  headline=when+(remaining<1?'、届いたタッチ！':'、追いついてタッチ！');
+ }else{
+  headline=when+'、'+(catcherName?'仲間の'+catcherName:'仲間')+'がタッチ！';
+ }
+ return Object.freeze({ticket,title,headline,postText:headline+'\n#イマソラーズウォーク',win:!!result.win,mode:config.mode,time:result.time.toFixed(1),label:hunt?(result.caught?'タッチまで':'経過時間'):'にげた時間',best:formatBest(config.mode,best,bestTemporary),recordNotice:'',verified:false});
 }
 export function createHuntResultState(){
  let current=null,roundTime,previousBest;
@@ -48,7 +61,6 @@ export function createHuntResults({onRetry,onRetrySame,onConfigure,onShare,onSav
   content:"";position:fixed;inset:0;background:#081b2dc2;pointer-events:none;z-index:7
  }
  body.hunt:has(#round-result:not([hidden])) .game-hud .hunt-clock{visibility:hidden}
- body.hunt:has(#round-result:not([hidden])) .imasora-control-display-toggle{visibility:hidden}
  .tag-rematch[data-win=true]{box-shadow:0 5px 0 #d6b26b88,0 9px 28px #234e6740}
  .tag-rematch h2{font-size:25px;line-height:1.25;margin:2px 0 4px;font-weight:900;overflow-wrap:anywhere}.tr-metric{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.tr-metric strong{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.2}.tr-metric span{font-size:15px}.tr-metric small{font-size:12px;color:#557886}.tr-record{margin:7px 0 5px;padding:6px 10px;border-radius:10px;background:#ffe7a3;color:#664510;font-size:14px;font-weight:850}.tr-best{font-size:13px;font-weight:800;color:#876e3f;margin:5px 0}.tr-actions{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;margin-top:10px}.tr-actions button{min-width:0;min-height:50px;padding:8px 6px;border-radius:17px;font-size:16px;line-height:1.3;box-shadow:0 3px 0 #729c9d55}.tr-actions [data-retry]{background:linear-gradient(#ffe5a7,#f8d382);font-size:16px;color:#674e29}.tr-same{min-height:44px;padding:7px 13px;margin-top:8px;border-radius:14px;background:#dceff3;color:#31566a;font-size:14px}.tr-actions [data-configure]{background:#dceff3}.tr-unavailable{font-size:13px;line-height:1.5;margin:7px 0 0}
  .tr-replays{
@@ -63,6 +75,8 @@ export function createHuntResults({onRetry,onRetrySame,onConfigure,onShare,onSav
  }
  .tr-replays button::before{content:"";width:10px;height:12px;clip-path:polygon(0 0,100% 50%,0 100%);background:#285e76}
  .tr-video-tools{margin-top:14px;padding-top:10px;border-top:1px solid #acc9ca}.tr-video-tools>summary{cursor:pointer;padding:6px 0;color:#426574;font-size:14px;font-weight:750;line-height:1.5}.tr-video-tools[open]>summary{margin-bottom:8px}.tr-video-actions{display:flex;flex-wrap:wrap;gap:8px}.tr-video-actions button{flex:1;min-height:44px;padding:8px 10px;border-radius:14px;font-size:14px;background:#e8e3f2;color:#344d66}.tr-share-notice,.tr-video-tools .sharing-inline-notice{font-size:12px;line-height:1.6;margin:9px 0 0;color:#426574}
+ .tr-video-actions .tr-x-post{box-sizing:border-box;display:grid;place-items:center;flex:1 0 100%;min-height:44px;padding:8px 12px;border:1px solid #476579;border-radius:14px;background:#172c3d;color:white;text-decoration:none;text-align:center;font:800 15px/1.4 system-ui,sans-serif}
+ .tr-x-post:focus-visible{outline:3px solid #b57412;outline-offset:2px}
  .tag-rematch .tag-video-scope{display:flex;flex-direction:column;gap:10px;min-width:0;margin:12px 0;padding:12px;border:1px solid #91b5ad;border-radius:15px;background:#edf6eb;text-align:left}
  .tag-rematch #tag-video-scope-title{position:static;display:block;inset:auto;transform:none;width:auto;height:auto;margin:0;padding:0;font-size:15px;line-height:1.5;font-weight:850;color:#284e57}
  .tag-rematch .tag-video-scope-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}

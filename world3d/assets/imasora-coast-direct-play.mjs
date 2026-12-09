@@ -1,7 +1,7 @@
 import {coastPierContains} from './imasora-coast-layout.mjs?v=120mx';
 import {COAST_PULL_REACH} from './imasora-coast-shore-access.mjs?v=120mx';
 import {islandPathSurface} from './imasora-coast-island-path.mjs?v=120li';
-import {coastOarsForTurns,seaFloor,coastAssembly,coastSupport,rotate,SEA_PARTS,loadDeck,localPoint,worldPoint,COAST_HELM_MARGIN,coastCrewSeats,coastCrewAvailable,coastBodyPartContact} from './imasora-coast-physics.mjs?v=120nz';
+import {coastOarsForTurns,seaFloor,coastAssembly,coastSupport,rotate,SEA_PARTS,loadDeck,localPoint,worldPoint,COAST_HELM_MARGIN,COAST_ANCHOR_SPEED_LIMIT,coastCrewSeats,coastCrewAvailable,coastBodyPartContact} from './imasora-coast-physics.mjs?v=120nz';
 import {coastHeight,coastWalkingHeight,COAST_WATER_Y} from './imasora-coast-layout.mjs?v=120mx';
 
 export function coastBoatInWater(play,id){
@@ -210,7 +210,14 @@ export function createCoastDirectHUD({dock,host,onWalk,onLook,onDismiss=()=>{},o
   const editing=mounting||detaching||!!placement||bookOpen;editingNow=editing;
   dock.classList.toggle('is-direct-editing',editing);dock.classList.toggle('is-direct-riding',!!rider);dock.classList.toggle('is-deck-walking',walking);
   primary.hidden=editing;more.hidden=editing||more.hidden;
-  look.textContent=crewFocused?'見回す':'船の前を見る';walk.hidden=look.hidden=!rider;anchor.hidden=!rider||editing||moored&&!anchored;anchor.disabled=blocked;anchor.textContent=anchored?(shoreTied?'ロープをほどく':'⚓ いかりを上げる'):nearShore?'岸につなぐ':'⚓ いかりを下ろす';const walkLabel=crewRole||crewWalking?'甲板に立つ':walking?'こぐ操作へ':'船の上を歩く';if(walk.textContent!==walkLabel)walk.textContent=walkLabel;
+  look.textContent=crewFocused?'見回す':'船の前を見る';walk.hidden=look.hidden=!rider;
+  anchor.hidden=!rider||editing||moored&&!anchored;
+  const tooFastToAnchor=!anchor.hidden&&!anchored&&speed>=COAST_ANCHOR_SPEED_LIMIT;
+  const slowForShore=tooFastToAnchor&&nearShore;
+  const brakeHint=paddle.hidden?'操船位置に戻って、いかだの速度を落とそう。':'「止まる」で速度を落とそう。';
+  anchor.disabled=Boolean(blocked)||tooFastToAnchor;
+  anchor.title=tooFastToAnchor?brakeHint:'';
+  anchor.textContent=anchored?(shoreTied?'ロープをほどく':'⚓ いかりを上げる'):nearShore?'岸につなぐ':'⚓ いかりを下ろす';const walkLabel=crewRole||crewWalking?'甲板に立つ':walking?'こぐ操作へ':'船の上を歩く';if(walk.textContent!==walkLabel)walk.textContent=walkLabel;
   for(const name of['grab','float','board'])q('[data-sea-act="'+name+'"]').hidden=aboard;
   const grabButton=q('[data-sea-act="grab"]');if(lastGrab!==!!grab||!grabButton.firstElementChild){lastGrab=!!grab;grabButton.innerHTML=grab?'<i aria-hidden="true">🖐</i><span>はなす</span>':'<i aria-hidden="true">✋</i><span>つかんで引く</span>';grabButton.setAttribute('aria-label',grab?'はなす':'つかんで引く');}
   const undo=q('[data-sea-act="undo"]');if(aboard){undo.disabled=true;undo.title='船を降りると、組み立てを1つ前へ戻せるよ';}else undo.title='組み立てを10回前まで戻せるよ';
@@ -223,10 +230,11 @@ export function createCoastDirectHUD({dock,host,onWalk,onLook,onDismiss=()=>{},o
   if(aground&&!editing)text='水が浅いよ。岸へ降りて、いかだを沖へ押そう';
   if(bookHint&&!rider&&!editing&&!grab&&!rope)text=bookHint;
   if(note)text=note;
+  if(slowForShore)text=paddle.hidden?brakeHint:'「止まる」で速度を落としてから、岸につなごう。';
   if(text!==lastHint){lastHint=text;hint.querySelector('span').textContent=text;}
   hint.querySelector('meter').hidden=!rider||walking;hint.querySelector('meter').value=Math.min(30,speed);
   launch.hidden=!rider||!moored||anchored||editing||walking||boarding;walk.disabled=blocked;launch.disabled=blocked;
-  undo.hidden=aboard;look.hidden=!rider;hint.hidden=!note&&!grab&&!editing&&!boarding&&!aground;
+  undo.hidden=aboard;look.hidden=!rider;hint.hidden=!note&&!grab&&!editing&&!boarding&&!aground&&!slowForShore;
   expand.setAttribute('aria-expanded',String(!more.hidden));workspace();
  }
  function show({visible,helm}){visibleNow=visible;dock.hidden=!visible;paddle.hidden=!helm;marker.hidden=true;document.body.classList.toggle('coast-direct-helm',!!helm);if(!visible){more.hidden=true;expand.setAttribute('aria-expanded','false');}workspace();}

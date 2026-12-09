@@ -130,7 +130,8 @@ export function createWorldExcavationController({state,scene,camera,character,sh
   addEventListener('keyup',e=>{if((e.code==='KeyE'||e.code==='KeyJ'||e.code==='KeyB'||(e.code==='Space'&&(e.type==='keyup'||work.loader.mode==='foot'))))jumpControl.key(e);keyboard.release(e.code);if(active&&EXCAVATION_KEYS.includes(e.code))e.stopImmediatePropagation();},true);
   addEventListener('focusin',e=>{if(active&&textEntry(e))clear();},true);
   document.addEventListener('pointerdown',e=>{if(!constructionOverlayOpen()&&active&&!panel.contains(e.target)&&e.target!==canvas&&!e.target.closest?.('#emergencyEscapeButton')){e.preventDefault();e.stopImmediatePropagation();}},true);
-  addEventListener('blur',()=>{clear();keyboard.reset();if(active){cancelPlan();paused=true;pauseReason='画面からフォーカスが外れたため、安全のため一時停止しています。';refresh();}});
+  const interruptInput=()=>{clear();keyboard.reset();if(active){cancelPlan();paused=true;pauseReason='操作を一時停止しています。';refresh();}};
+  addEventListener('blur',interruptInput);canvas.addEventListener('webglcontextlost',interruptInput);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){forecast.release();clear();keyboard.reset();cancelPlan();if(active){paused=true;pauseReason='別の画面へ切り替えたため、安全のため一時停止しています。';refresh();}}});
   addEventListener('pagehide',()=>{forecast.release();clear();keyboard.reset();cancelPlan();});
   addEventListener('beforeunload',e=>{if(persistence?(persistence.record&&persistence.dirty(snapshot())):(work.revision>0||restoreUI.hasBefore)){e.preventDefault();e.returnValue='';}});

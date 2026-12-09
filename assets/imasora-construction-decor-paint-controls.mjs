@@ -3,7 +3,7 @@ import{shapedHighParts}from'./imasora-construction-high-shape.mjs?v=120gn';
 import{ROOM_KINDS}from'./imasora-construction-room-layout-shape.mjs?v=120hd';
 import{decorItem,decorKey,decorPaintPlan,DECOR_FACES}from'./imasora-construction-decor-paint.mjs?v=120hd';
 import{decorPainterReady,decorPaintTarget,decorSurface}from'./imasora-construction-decor-paint-path.mjs?v=120pv';
-import{highWorldPoint}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highWorldPoint}from'./imasora-construction-high-world.mjs?v=121rh';
 import{BRIGHT_PAINTS}from'./imasora-construction-concrete/paint-colors.mjs';
 import{colorStudioTemplate,installColorStudios}from'./imasora-construction-concrete/color-studio.mjs?v=120hg';
 import{freeStepUndoTarget}from'./imasora-construction-concrete/free-step-undo.mjs?v=120hb';

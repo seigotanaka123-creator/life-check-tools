@@ -320,7 +320,7 @@
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)release();});
  global.IMASORA_BUTTON_FEEDBACK={release,releaseKeyboard,setKeyboardScope(resolve){releaseKeyboard();keyboardScope=resolve;}};
  if(!global.MutationObserver||!doc.documentElement)return;
- const keyStore='imasora-control-display-v1',root=doc.documentElement;
+ const root=doc.documentElement;
  const controlSelector='button,a[href],summary,[role="button"],input[type="button"],input[type="submit"],'+directionSelector;
  const hints=doc.createElement('style');
  hints.textContent=`
@@ -374,37 +374,37 @@
  html[data-control-display="touch"] .free-concrete :is(.construction-move-pad,[data-free-jump]):not([hidden]),
  html[data-control-display="touch"] body.hunt.playing :is(#pad.controls,#pair.controls,#pair #jump,#pair #dash):not([hidden]){display:block!important}
  html[data-control-display="touch"] body.hunt.playing #pair.controls{left:auto!important;right:22px!important;top:auto!important;bottom:26px!important;transform:none!important}
- .imasora-control-display-toggle{position:fixed;z-index:950;min-height:38px!important;padding:6px 12px!important;border:1px solid #cce6ed!important;border-radius:9px!important;background:#183843!important;color:#f2fafb!important;font:700 14px/1.3 system-ui!important;white-space:nowrap}
- .app-nav>.imasora-control-display-toggle{position:static;grid-column:1/-1;flex:0 0 100%;justify-self:center;margin-top:4px;min-width:0}
  .imasora-action-confirm{width:min(350px,calc(100vw - 32px));box-sizing:border-box;padding:20px;background:#173343;color:#fff5de;border:2px solid #d7bf7f;border-radius:16px;font:600 16px/1.55 system-ui}
  .imasora-action-confirm::backdrop{background:#09202fb8}.imasora-action-confirm p{margin:0 0 14px}.imasora-action-confirm .confirm-actions{display:flex;gap:12px;justify-content:flex-end}
  .imasora-action-confirm button{min-height:44px;padding:7px 14px;border:1px solid #bfdce4;border-radius:9px;background:#dbeff6;color:#193441;font:700 15px system-ui}
  .imasora-action-confirm button[value=yes]{background:#ffe3a0;border-color:#f1bf55}
- html[data-control-display="touch"] .imasora-control-display-toggle::after{content:none!important}
  `;
  (doc.head||root).append(hints);
- let mode;
- try{mode=global.localStorage?.getItem(keyStore);}catch{}
- if(mode!=='keyboard'&&mode!=='touch')mode=global.matchMedia?.('(pointer: coarse)').matches?'touch':'keyboard';
- let toggle;
- function syncMode(){
-  root.dataset.controlDisplay=mode;
-  if(toggle)toggle.textContent=mode==='touch'?'キーボード操作表示に切り替え':'スマホ操作用表示に切り替え';
-  schedulePlacement();
- }
- function switchMode(){
-  mode=mode==='touch'?'keyboard':'touch';syncMode();
+ const coarsePointer=global.matchMedia?.('(pointer: coarse)');
+ const deviceMode=()=>coarsePointer?.matches?'touch':'keyboard';
+ let mode=deviceMode();
+ root.dataset.controlDisplay=mode;
+ function setMode(next){
+  if(next===mode)return;
+  mode=next;root.dataset.controlDisplay=mode;
   if(global.IMASORA_KEYS)global.IMASORA_KEYS.release();
   else release();
   global.dispatchEvent(new global.Event('imasora-control-display-change'));
-  try{global.localStorage?.setItem(keyStore,mode);}catch{}
  }
- global.IMASORA_CONTROL_DISPLAY={get mode(){return mode;},toggle:switchMode};
- syncMode();
- global.addEventListener('keydown',e=>{
-  if(e.code!=='F2'||e.repeat||e.target?.closest?.(editable)||global.IMASORA_KEYS?.capturing)return;
-  e.preventDefault();e.stopImmediatePropagation();switchMode();
- },true);
+ function detectInput(event){
+  if(!event.isTrusted)return;
+  if(event.type==='pointerdown'){
+   if(event.pointerType==='touch'||event.pointerType==='pen')setMode('touch');
+   else if(event.pointerType==='mouse')setMode('keyboard');
+   return;
+  }
+  if(event.isComposing||event.ctrlKey||event.altKey||event.metaKey||event.target?.closest?.(editable)||global.IMASORA_KEYS?.capturing)return;
+  if(/^(?:Key[A-Z]|Digit[0-9]|Numpad\w+|Arrow\w+|Enter|Space|Tab|F8|ShiftLeft|ShiftRight|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Comma|Period|Slash|Backslash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|IntlBackslash|IntlRo|IntlYen)$/.test(event.code))setMode('keyboard');
+ }
+ global.IMASORA_CONTROL_DISPLAY={get mode(){return mode;},detectInput};
+ global.addEventListener('pointerdown',detectInput,true);
+ global.addEventListener('keydown',detectInput,true);
+ coarsePointer?.addEventListener?.('change',()=>setMode(deviceMode()));
  const keyNames={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'左Shift',ShiftRight:'右Shift'};
  const keyName=k=>global.IMASORA_KEYS?.label(k)??keyNames[k]??k.replace(/^(?:Key|Digit)/,'');
  const inlineKeys=/(?:［([\wＡ-Ｚ０-９ /／＋+・↑↓←→−-]+)］|\[([\w /／＋+・↑↓←→−-]+)\]|[（(]([A-ZＡ-Ｚ0-9０-９]|Space|Enter|Tab)キー[）)])/g;
@@ -470,45 +470,6 @@
   const inferred=b.dataset.gameAction||b.dataset.oar||['huntItem','huntDive','jump','dash','shoot','menu','dive','surface','net','kick'].includes(action);
   setKeyDisplay(b,inferred&&physical.length?physical:explicitKeys(b));
  }
- let placement=0,placedAt=-Infinity;
- const transportHudSelector='.transport-note,.transport-trial-time';
- function schedulePlacement(){
-  if(!toggle||placement)return;
-  placement=global.setTimeout(()=>{placement=0;placedAt=performance.now();placeToggle();},Math.max(0,110-(performance.now()-placedAt)));
- }
- function placeToggle(){
-  const menu=[...doc.querySelectorAll('dialog[open],.world-map-menu:not([hidden]),.gv-menu:not([hidden])')].find(onScreen);
-  if(menu){toggle.hidden=true;return;}
-  toggle.hidden=false;
-  const dock=doc.querySelector('.transport-play.transport-active .transport-top');
-  const parent=dock??doc.querySelector('.app-nav')??doc.body;
-  if(toggle.parentElement!==parent)parent.append(toggle);
-  if(dock||parent.matches('.app-nav'))return;
-  const vw=doc.documentElement.clientWidth,vh=doc.documentElement.clientHeight,w=toggle.offsetWidth,h=toggle.offsetHeight;
-  if(!w||!h)return;
-  const protectedArea=controlSelector+',.hunt-clock,.transport-note,.transport-trial-time,#rainStoryHint,.world-nearby-guide,.world-nearby-name,.gv-message,.free-task-card,.free-hud-top,.free-hud-notice'+(doc.body.classList.contains('world-construction-menu')?',#touchPad,.construction-move-pad':'');
-  const obstacles=[...doc.querySelectorAll(protectedArea)].filter(b=>b!==toggle&&onScreen(b)).map(b=>b.getBoundingClientRect());
-  const left=8,right=vw-w-8,centre=Math.round((vw-w)/2);
-  const clear=(x,y)=>x>=8&&!obstacles.some(r=>x-5<r.right&&x+w+5>r.left&&y-5<r.bottom&&y+h+5>r.top);
-  const yLimit=Math.min(vh-h-8,310);
-  const excavator=doc.querySelector('.transport-play.transport-active.transport-excavator');
-  // Keep the display switch off the excavator's arm in landscape.
-  if(excavator&&vh<=480){
-   for(let y=8;y<yLimit;y+=12){
-    for(const x of [left,right]){
-     if(!clear(x,y))continue;
-     toggle.style.left=x+'px';toggle.style.top=y+'px';return;
-    }
-   }
-  }
-  for(let y=8;y<yLimit;y+=12){
-   for(const x of [centre,left,right]){
-    if(!clear(x,y))continue;
-    toggle.style.left=x+'px';toggle.style.top=y+'px';return;
-   }
-  }
-  toggle.hidden=true;
- }
  const confirmationText=b=>{
   if(b.closest('[data-confirm-handler],.imasora-action-confirm,.ww-undo-confirm,.free-confirm-overlay,dialog[data-parking-confirm]'))return '';
   const text=b.textContent.trim().normalize('NFKC').replace(/\s+/g,' ').replace(/^[✓↶⟲]\s*/,'');
@@ -553,26 +514,6 @@
    if(!b||!visible(b))return;
    e.preventDefault();e.stopImmediatePropagation();b.click();
   },true);
- }
- // Changing the timer or the work readout does not move a control. Recheck
- // the whole HUD only if its measured outline can cover the display switch.
- const watchedTransportHud=new WeakSet();
- const transportHudObserver=typeof global.ResizeObserver==='function'?new global.ResizeObserver(entries=>{
-  if(!toggle?.isConnected)return;
-  if(toggle.hidden){schedulePlacement();return;}
-  const t=toggle.getBoundingClientRect();
-  if(entries.some(({target})=>{
-   if(target.hidden)return false;
-   const r=target.getBoundingClientRect();
-   return t.left-5<r.right&&t.right+5>r.left&&t.top-5<r.bottom&&t.bottom+5>r.top;
-  }))schedulePlacement();
- }):null;
- function watchTransportHud(element,adding){
-  if(!transportHudObserver||!element.matches('.transport-play'))return;
-  for(const part of element.querySelectorAll(transportHudSelector)){
-   if(adding){watchedTransportHud.add(part);transportHudObserver.observe(part);}
-   else{watchedTransportHud.delete(part);transportHudObserver.unobserve(part);}
-  }
  }
  const pendingButtons=new Set();let raf=0;
  global.IMASORA_BUTTON_FEEDBACK.createDirections=(host,className='')=>{
@@ -628,28 +569,15 @@
   return otherClasses(record.oldValue)===otherClasses(target.getAttribute('class'));
  }
  function startHints(){
-  toggle=doc.createElement('button');toggle.type='button';toggle.className='imasora-control-display-toggle';
-  toggle.setAttribute('aria-keyshortcuts','F2');toggle.onclick=switchMode;
-  (doc.querySelector('.app-nav')??doc.body).append(toggle);
-  addMenuNumbers();syncMode();queue(doc.body);
+  addMenuNumbers();queue(doc.body);
   doc.addEventListener('click',confirmManualAction,true);
-  global.addEventListener('resize',()=>{
-   if(doc.body.classList.contains('world-construction-menu'))placeToggle();
-   schedulePlacement();
-  });
-  global.addEventListener('scroll',schedulePlacement,true);
-  global.visualViewport?.addEventListener('resize',schedulePlacement);
   const observer=new MutationObserver(records=>{
    for(const r of records){
     if(r.type==='attributes'&&r.oldValue===r.target.getAttribute(r.attributeName))continue;
     if(r.target.closest?.('.imasora-inline-key'))continue;
-    const transportReadout=transportHudObserver&&r.type==='childList'&&watchedTransportHud.has(r.target.closest?.(transportHudSelector))&&
-      [...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===3);
-    if(r.target!==toggle&&!transportReadout&&(r.type==='childList'||r.target===doc.body||r.attributeName==='hidden'||r.attributeName==='open'))schedulePlacement();
     if(r.type==='childList'){
      if(r.target.closest?.(controlSelector))queue(r.target);
-     for(const n of r.removedNodes)if(n.nodeType===1)watchTransportHud(n,false);
-     for(const n of r.addedNodes)if(n.nodeType===1){watchTransportHud(n,true);queue(n);}
+     for(const node of r.addedNodes)if(node.nodeType===1)queue(node);
     }else if(!['hidden','open'].includes(r.attributeName)&&!transportLayoutOnly(r)&&(r.target.nodeType===1||r.target.parentElement?.closest(controlSelector)))queue(r.target);
    }
   });

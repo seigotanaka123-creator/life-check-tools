@@ -1,7 +1,7 @@
 import {SNORKEL_NET,snorkelNetPose,snorkelFishSize} from './imasora-coast-snorkel-net.mjs?v=120ob';
 import * as T from './three.module.min.js';
-import {SNORKEL,REEF_FISH,reefFish,SNORKEL_SURFACE_SPOTS} from './imasora-coast-snorkeling.mjs?v=121my-tide';
-import {coastWalkingHeight} from './imasora-coast-layout.mjs?v=120mx';
+import {SNORKEL,REEF_FISH,reefFish,SNORKEL_SURFACE_SPOTS,snorkelCurrent,snorkelTide} from './imasora-coast-snorkeling.mjs?v=121rg';
+import {COAST_WATER_Y,coastWalkingHeight} from './imasora-coast-layout.mjs?v=121rg';
 import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
 // Each tuft is rooted to the existing seabed. Two static instance batches
 // give the water depth without adding collision shapes or extra fish.
@@ -45,25 +45,38 @@ export function createSnorkelView(){
  const batch=(g,m,n)=>{const o=new T.InstancedMesh(geo(g),m,n);o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;batches.push(o);root.add(o);return o;};
  const bodies=batch(new T.SphereGeometry(1,12,8),bodyMat,16),tails=batch(new T.ConeGeometry(1,1,3),bodyMat,16),eyes=batch(new T.SphereGeometry(1,6,4),dark,32),fins=batch(new T.ConeGeometry(1,1,3),bodyMat,16),stripes=batch(new T.TorusGeometry(1,.14,4,12),dark,32);
  function stamp(mesh,n,x,y,z,sx,sy,sz,h=0,rx=0){pose.position.set(x-SNORKEL.x,y,z-SNORKEL.z);pose.scale.set(sx,sy,sz);pose.rotation.set(rx,h,0);pose.updateMatrix();mesh.setMatrixAt(n,pose.matrix);}
- const sway={value:0},grassMat=mat(0xffffff,{side:T.DoubleSide,emissive:0x213d37,emissiveIntensity:.34}),fanMat=mat(0xffffff,{roughness:.82,emissive:0x4b394a,emissiveIntensity:.3});
+ const sway={value:0},tide={value:0},grassMat=mat(0xffffff,{side:T.DoubleSide,emissive:0x213d37,emissiveIntensity:.34}),fanMat=mat(0xffffff,{roughness:.82,emissive:0x4b394a,emissiveIntensity:.3});
  grassMat.onBeforeCompile=shader=>{
   shader.uniforms.reefSway=sway;
-  shader.vertexShader='uniform float reefSway;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\ntransformed.x+=transformed.y*transformed.y*.18*sin(reefSway*1.12+instanceMatrix[3].x*.024+instanceMatrix[3].z*.013);');
+  shader.uniforms.reefTide=tide;
+  shader.vertexShader='uniform float reefSway, reefTide;\nattribute vec2 reefFlow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float flow = reefTide * (reefTide >= 0.0 ? reefFlow.x : reefFlow.y);
+   float ripple = sin(reefSway*1.12 + instanceMatrix[3].x*.024 + instanceMatrix[3].z*.013);
+   vec2 localDownstream = normalize(vec2(instanceMatrix[0].x, instanceMatrix[2].x));
+   transformed.xz += localDownstream * transformed.y * transformed.y * (flow*(.48+.08*ripple)+.025*ripple);
+  `);
  };
  const grass=batch(eelgrassGeometry(),grassMat,160),fans=batch(fanCoralGeometry(),fanMat,104);
  grass.name='流れに揺れる海草';fans.name='岩礁の扇形サンゴ';
+ const grassFlow=new T.InstancedBufferAttribute(new Float32Array(grass.instanceMatrix.count*2),2);
+ grass.geometry.setAttribute('reefFlow',grassFlow);
+ function plantGrass(index,x,y,z,size,angle){
+  stamp(grass,index,x,y,z,size,size,size,angle);
+  const depth=Math.max(0,COAST_WATER_Y-y);
+  grassFlow.setXY(index,snorkelCurrent(x,z,depth,0)/13,-snorkelCurrent(x,z,depth,84)/13);
+ }
  let grassCount=0,fanCount=0;
  const grassColours=[0x68b698,0x82bd91,0x5b968c,0x539685],fanColours=[0xf4a88a,0xd88797,0x9e96d6,0xe7b38c];
  for(let col=0;col<11;col++)for(let row=0;row<9;row++){
   const seed=col*9+row,x=SNORKEL.x-328+col*84+Math.sin(seed*29)*31,z=SNORKEL.z-258+row*65+Math.cos(seed*13)*29,y=coastWalkingHeight(x,z);
   if(y>-45||y< -514)continue;
   const cluster=.5+.5*Math.sin(col*1.1+row*.75),scale=20+cluster*22;
-  stamp(grass,grassCount,x,y+.35,z,scale,scale,scale,seed*2.399);
+  plantGrass(grassCount,x,y+.35,z,scale,seed*2.399);
   grass.setColorAt(grassCount++,color.setHex(grassColours[seed%grassColours.length]));
   if(cluster>.63&&grassCount<grass.instanceMatrix.count){
    const gx=x-16,gz=z+11,gy=coastWalkingHeight(gx,gz);
-   stamp(grass,grassCount,gx,gy+.3,gz,scale*.81,scale*.81,scale*.81,seed*.53);
+   plantGrass(grassCount,gx,gy+.3,gz,scale*.81,seed*.53);
    grass.setColorAt(grassCount++,color.setHex(grassColours[(seed+2)%grassColours.length]));
   }
   if(seed%3===0||cluster>.7&&seed%2===0){
@@ -112,7 +125,7 @@ export function createSnorkelView(){
 
  function highlight(target,character){if(disposed)return;marker.visible=!!target;if(target){marker.position.set(target.x-SNORKEL.x,target.y,target.z-SNORKEL.z);marker.quaternion.copy(character?.quaternion??new T.Quaternion());}}
  function update({visible,fish=[],target=null,active=false,character=null,time=0,waveTime=0,swing=0,aim=null,swimming=false,firstPerson=false,current=0}){
-  if(disposed)return;ownBody(character,visible&&active&&firstPerson);for(const h of handViews)h.visible=false;root.visible=visible;if(!visible)return;stand.visible=!active;grass.visible=fans.visible=active;boundary.visible=true;sway.value=waveTime;
+  if(disposed)return;ownBody(character,visible&&active&&firstPerson);for(const h of handViews)h.visible=false;root.visible=visible;if(!visible)return;stand.visible=!active;grass.visible=fans.visible=active;boundary.visible=true;sway.value=waveTime;tide.value=snorkelTide(time);
   for(const float of restFloats){
    float.visible=active;
    float.position.y=coastWave(float.position.x+SNORKEL.x,float.position.z+SNORKEL.z,waveTime).height+1.5;

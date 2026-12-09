@@ -1,12 +1,12 @@
 import{createLightsControls}from'./imasora-construction-lights-controls.mjs?v=120pv';
 import{createLightsView}from'./imasora-construction-lights-view.mjs?v=120pn';
 import{lightItems,lightParts}from'./imasora-construction-lights.mjs?v=120pl';
-import{createGardenControls}from'./imasora-construction-garden-controls.mjs?v=120pv';
+import{createGardenControls}from'./imasora-construction-garden-controls.mjs?v=121rh';
 import{createGardenView}from'./imasora-construction-garden-view.mjs?v=120ps';
-import{gardenItems,gardenParts}from'./imasora-construction-garden.mjs?v=120ps';
-import{createOutdoorSignControls}from'./imasora-construction-outdoor-sign-controls.mjs?v=120pv';
+import{gardenItems,gardenParts}from'./imasora-construction-garden.mjs?v=121rh';
+import{createOutdoorSignControls}from'./imasora-construction-outdoor-sign-controls.mjs?v=121rg';
 import{createOutdoorSignView}from'./imasora-construction-outdoor-sign-view.mjs?v=120hh';
-import{outdoorSignItems,outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=120hh';
+import{outdoorSignItems,outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=121rg';
 import{createStairPicker}from'./imasora-construction-stair-picker.mjs?v=120pv';
 import{stairPlacement,stairPoint,stairBox,stairEntry,stairExit,stairGround,stairDoor,stairApproach}from'./imasora-construction-stair-placement.mjs?v=120gn';
 import{createBoardBayRetrofitControls}from'./imasora-construction-board-bay-retrofit-controls.mjs?v=120gn';
@@ -30,6 +30,7 @@ import {createBuildingPaintView} from './imasora-construction-building-paint-vie
 import {createBuildingPaintMotion} from './imasora-construction-building-paint-hand.mjs?v=120pv';
 import {buildingPaintPlan} from './imasora-construction-building-paint.mjs?v=120pv';
 import {upperCastingGeometry} from './imasora-construction-high-casting.mjs?v=120pv';
+import {curedConcreteDecks} from './imasora-construction-concrete-decks.mjs?v=121uf-cured-floor';
 import {assertUpperCollectionTool} from './imasora-construction-upper-collection.mjs?v=120pv';
 import {upperLevelShape,upperActionShape} from './imasora-construction-concrete/high-casting-shape.mjs?v=120hb';
 import {createUpperRoofControls} from './imasora-construction-high-roof-controls.mjs?v=120pv';
@@ -45,7 +46,7 @@ import {DEFAULT_HIGH_STOREYS,HIGH_STOREY_LIMIT,HIGH_WALL_SIDES,highWallBoundary,
 import * as T from './three.module.min.js';
 import {createHighModel} from './imasora-construction-high-model.mjs?v=120pv';
 import {createConstructionWalkGait} from './imasora-construction-walk-gait.mjs';
-import {HIGH_PROJECT_LIMIT,highProjects,highSelected,highSelectedId,withHighWork,acceptHighProgress,highWorldPoint,highLocalPoint,highSiteBounds,inspectHighSite,highWorldGeometry} from './imasora-construction-high-world.mjs?v=120pv';
+import {HIGH_PROJECT_LIMIT,highProjects,highSelected,highSelectedId,withHighWork,acceptHighProgress,highWorldPoint,highLocalPoint,highSiteBounds,inspectHighSite,highWorldGeometry} from './imasora-construction-high-world.mjs?v=121rh';
 import {highIsRecovering,newHighBuild,highActorAt,highNextAction,advanceHighJob,highJobReady,highJobPlan,highRouteSeconds} from './imasora-construction-high-build.mjs?v=120pv';
 
 export function createHighLive({service,state,scene,camera,character,shadow,canvas,snapshot,clearInput,rebuild,onExit,allowed,walkTo,environment,readInput,syncSoil,openPouch}){
@@ -224,8 +225,16 @@ if(!placing)return;placement=inspectHighSite(candidate,{...environment(),work:{v
    const r=new T.Group();r.name='world-high-'+p.id;r.position.set(p.record.site.x,p.record.site.y,p.record.site.z);r.rotation.y=p.record.site.turn*Math.PI/2;group.add(r);
    const m=createHighModel(r,p.record.work,(index=0)=>character.userData.hands?.at(index===0?-1:0)?.getWorldPosition(new T.Vector3()));m.update(p.record.work,true);entries.push({root:r,model:m});if(p.id===highSelectedId(collection)){root=r;model=m;}
   }
-  for(const p of upperCastingGeometry(service.ledger.world,environment().heightAt))collider(p.x,p.z,[p.w,p.d],p.angle,p.id,0,{buildingId:'upper-concrete',minY:p.y-p.h/2,maxY:p.y+p.h/2,obstacleHeight:p.y+p.h/2});
-  const g=highWorldGeometry(collection);for(const p of g.surfaces){const angle=p.angle??g.angle;surface({id:p.id,buildingId:'world-high-building',x:p.x,z:p.z,rotation:angle,size:[p.w,p.d],height:p.y,underside:p.underside??p.y-2.5});ceiling?.(p.x,p.z,[p.w,p.d],angle,p.underside??p.y-2.5,p.id+'-ceiling');}
+  const world=service.ledger.world;
+  for(const p of upperCastingGeometry(world,environment().heightAt))collider(p.x,p.z,[p.w,p.d],p.angle,p.id,0,{buildingId:'upper-concrete',minY:p.y-p.h/2,maxY:p.y+p.h/2,obstacleHeight:p.y+p.h/2});
+  if(world.constructionProfileProject?.freeBuild?.highCastings?.some(work=>work.stage==='complete'&&!work.stored)){
+   for(const deck of curedConcreteDecks(world).filter(d=>d.bearingDeckId))deck.panels.forEach((p,index)=>{
+    const id=deck.id+'-panel-'+index;
+    surface({id,buildingId:'upper-concrete',x:p.x,z:p.z,size:[p.w,p.d],height:deck.top,underside:deck.base});
+    ceiling?.(p.x,p.z,[p.w,p.d],0,deck.base,id+'-ceiling');
+   });
+  }
+  const g=highWorldGeometry(collection);for(const p of g.surfaces){const angle=p.angle??g.angle;surface({id:p.id,buildingId:'world-high-building',x:p.x,z:p.z,rotation:angle,size:[p.w,p.d],height:p.y,underside:p.underside??p.y-2.5,exteriorStair:p.exteriorStair??null});ceiling?.(p.x,p.z,[p.w,p.d],angle,p.underside??p.y-2.5,p.id+'-ceiling');}
   for(const p of g.boxes)collider(p.x,p.z,[p.w,p.d],p.angle??g.angle,p.id,0,{buildingId:'world-high-building',minY:p.y-p.h/2,maxY:p.y+p.h/2,obstacleHeight:p.y+p.h/2});refresh();
  }
  function updateLighting(){if(lightsView){lightsView.root.visible=state.map==='construction';if(lightsView.root.visible)lightsView.syncTowers(service.ledger?.world.constructionHighBuild?.reel?.rooms);if(lightsView.root.visible)lightsView.tick({x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z});}}
@@ -234,7 +243,18 @@ if(!placing)return;placement=inspectHighSite(candidate,{...environment(),work:{v
   resumeSaved(p){if(p?.kind!=='high'||!record||state.map!=='construction')return false;active=true;opened=true;paused=false;yaw=record.site.turn*Math.PI/2;if(record.work.roomWalkVersion){nearView=true;pitch=.55;yaw+=record.work.actor.heading+Math.PI;}if(record.work.accessVersion===1&&record.work.station&&!record.work.job){nearView=true;pitch=.8;try{yaw=upperWorkViewAngle(collection,upperCastingAnchor(collection,highSelectedId(collection),record.work.station));}catch{}}if(doorJob(record.work.job?.type)||record.work.entranceDoor&&record.work.actor.y===0&&Math.hypot(record.work.actor.x-stairDoor(record.work).x,record.work.actor.z-stairDoor(record.work).z)<2){doorOpened=true;nearView=true;doorViewAuto=true;doorViewLedger=null;yaw-=.55;pitch=.08;}if(!record.work.roomWalkVersion&&(record.work.interiorLayoutStation||record.work.job?.type==='ROOM_LAYOUT_EDIT'))roomControls.resume();own();pose();refresh();return true;},
   syncSaved(){if(active||placing)return false;collection=service.constructionHighBuild;record=highSelected(collection);for(const e of entries){const id=e.root.name.slice('world-high-'.length),r=highProjects(collection).find(p=>p.id===id)?.record;if(r)e.model.update(r.work,true);}refresh();return true;},
   look(dx,dy,s){if(lights.opened){lights.look(dx,dy,s);return;}if(garden.opened){garden.look(dx,dy,s);return;}if(outdoor.opened){outdoor.look(dx,dy,s);return;}roomCamera=null;doorViewAuto=false;yaw-=dx*s;pitch=Math.max((decorControls.opened||roomControls.opened||buildingControls.opened||doorOpened||bayControls.opened)?-.12:.2,Math.min(1.25,pitch-dy*s));},
-  overlapsBuild(p,size){if(state.map!=='construction')return false;if([...outdoorSignItems(collection).flatMap(outdoorSignParts),...gardenItems(collection).flatMap(gardenParts),...lightItems(collection).flatMap(lightParts)].some(b=>Math.abs(p[0]-b.x)<(size[0]+b.w)/2&&Math.abs(p[2]-b.z)<(size[2]+b.d)/2))return true;return highProjects(collection).some(v=>{const a=highSiteBounds(v.record.site,v.record.work);return Math.abs(p[0]-a.x)<(size[0]+a.w)/2&&Math.abs(p[2]-a.z)<(size[2]+a.d)/2;});},
+  overlapsBuild(p,size,{placedVolume=false}={}){
+   if(state.map!=='construction')return false;
+   const horizontalOverlap=b=>Math.abs(p[0]-b.x)<(size[0]+b.w)/2&&Math.abs(p[2]-b.z)<(size[2]+b.d)/2;
+   const decorations=[...outdoorSignItems(collection).flatMap(outdoorSignParts),...gardenItems(collection).flatMap(gardenParts),...lightItems(collection).flatMap(lightParts)];
+   if(decorations.some(horizontalOverlap))return true;
+   return highProjects(collection).some(({record})=>{
+    const bounds=highSiteBounds(record.site,record.work);
+    // Soil placement uses the real walls and floor contact. The full
+    // footprint still protects the foundation and new construction.
+    return horizontalOverlap(bounds)&&(!placedVolume||p[1]-size[1]/2<=bounds.y+.01);
+   });
+  },
   update(dt){if(state.map==='construction')gardenView?.tick();if(lights.tick(dt))return true;if(garden.tick(dt))return true;if(outdoor.tick(dt))return true;decorView.root.visible=state.map==='construction';if(service.ledger)decorView.sync(service.ledger.world,collection,active&&record?.work.roomWalkVersion?{buildingId:highSelectedId(collection),y:record.site.y+record.work.actor.y+32}:active&&decorControls.opened&&!record?.work.job?{buildingId:highSelectedId(collection),y:record.site.y+decorControls.floor*40+(decorControls.ceiling?40.05:32)}:null);buildingPaintView.root.visible=state.map==='construction';if(service.ledger)buildingPaintView.sync(service.ledger.world,collection,active&&record?.work.roomWalkVersion?{buildingId:highSelectedId(collection),y:record.site.y+record.work.actor.y+32}:active&&decorControls.opened&&!record.work.job?{buildingId:highSelectedId(collection),y:record.site.y+decorControls.floor*40+(decorControls.ceiling?40.05:32)}:active&&roomControls.opened&&!record.work.job?{buildingId:highSelectedId(collection),y:record.site.y+roomControls.floor*40+36}:active&&buildingControls.interior&&!record.work.job?{buildingId:highSelectedId(collection),y:record.site.y+(buildingControls.level-1)*40+32}:active&&nearView&&!record?.work.job&&!buildingControls.opened&&roofControls.viewTarget?.floor?{buildingId:highSelectedId(collection),y:record.site.y+roofControls.viewTarget.floor*40+32}:null);upperView.root.visible=state.map==='construction';upperView.carry(character,0);if(state.map==='construction'&&service.ledger){upperView.sync(service.ledger.world,environment().heightAt,active&&roomCut()?{buildingId:highSelectedId(collection),floor:roomFocus().floor}:active&&nearView&&!record?.work.job&&!buildingControls.opened&&!decorControls.opened&&roofControls.viewTarget?.floor?{buildingId:highSelectedId(collection),floor:roofControls.viewTarget.floor}:null);upperView.tick(concreteProject()?.freeBuild,upperCastingClock(service)?.elapsed);}roofControls.tick(dt);if(failed&&!service.blocked&&!service.busy){failed=false;collection=service.constructionHighBuild;record=highSelected(collection);paused=true;rebuild();notice='セーブできたよ。「つづける」で再開しよう。';}ui+=dt;if(ui>.2){ui=0;refresh();}if(placing){view();return true;}if(!active||!record){const a=scene.userData.upperInspection??null,key=JSON.stringify(a);if(key!==inspectionKey){inspectionKey=key;for(const e of entries){const id=e.root.name.slice('world-high-'.length),r=highProjects(collection).find(p=>p.id===id)?.record;if(r)e.model.update(r.work,true,null,null,a?.buildingId===id?a.floor:null);}}return false;}inspectionKey=null;
    if(record.work.job&&!paused&&(!busy||progressSaving)&&!failed&&!document.hidden&&!document.querySelector('dialog[open]')){record={...record,work:advanceHighJob(record.work,dt)};collection=withHighWork(collection,record.work);stamp+=dt;if(!busy&&!service.busy&&highJobReady(record.work)){void(async()=>{const wasRecovery=record.work.job.type==='DISMANTLE';if(await send({type:'PROGRESS',elapsed:record.work.job.elapsed})&&await send({type:'FINISH'})){rebuild();if(wasRecovery){notice=record.work.levels?'木材を地上へおろしたよ。残り'+record.work.levels+'階。':'全部片付いたよ！ 木材を回収して作業台を片付けよう。';refresh();}if(wantRoomWalk&&!record.work.job&&record.work.actor.y===0&&Math.hypot(record.work.actor.x+48,record.work.actor.z-104)<2){wantRoomWalk=false;await roam.begin();}if(pendingAction){const next=pendingAction;pendingAction=null;await queueAction(next);}if(!pendingAction&&pendingDecorPaint&&!record.work.job&&decorPainterReady(record.work,pendingDecorPaint.target)){const a=pendingDecorPaint;pendingDecorPaint=null;try{decorCamera=decorPaintCamera(record,a.target);}catch{}await roofAction(a.type,Object.fromEntries(Object.entries(a).filter(([k])=>k!=='type')),true);}if(closeAfterReturn&&record.work.actor.y===0){closeAfterReturn=false;const done=afterReturn;afterReturn=null;await leave({then:done});}}})();}else if(!busy&&!service.busy&&stamp>=3)void save();}
    roam.tick(dt,yaw);pose();const p=highActorAt(record.work),strides=gait.update(p,(!!record.work.job||roam.moving&&(!record.work.roomMotion||record.work.roomMotion.grounded))&&!paused&&(!busy||progressSaving),dt);for(const[i,f]of(character.userData.walkRig?.feet??[]).entries())f.part.position.copy(f.basePosition).y+=strides[i%2];if(handMotion&&handMotion.motion.tick(dt))handMotion.resolve();upperView.carry(character,concreteProject()?.freeBuild?.bucket??0);model?.update(record.work,paused||(busy&&!progressSaving),null,null,bayControls.level>=2&&(bayControls.opened||bayControls.working)?{inside:true,floor:bayControls.level,height:bayControls.level*40+32,moving:!!record.work.job}:decorControls.opened&&!record.work.job?{inside:true,floor:decorControls.floor,ceiling:decorControls.ceiling}:roomCut()?roomFocus():buildingControls.interior&&!record.work.job?{inside:true,floor:buildingControls.level-1}:nearView&&!record.work.job&&!buildingControls.opened&&roofControls.viewTarget?.floor?{inside:true,floor:roofControls.viewTarget.floor}:null);view();return true;

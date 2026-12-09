@@ -1,6 +1,6 @@
 import * as THREE from './three.module.min.js';
 import {shovelNearbySoil,shovelSoilBoxes} from './imasora-construction-shovel-work.mjs?v=120pv';
-import {scoopTerrainDelta,soilTransportGeometry} from './imasora-construction-soil-transport.mjs?v=120pv';
+import {scoopTerrainDelta,soilTransportGeometry,soilBlockKey} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {patchColumns,quarryRock} from './imasora-construction-field-earth.mjs?v=120ov';
 import {createConstructionEarthMaterial} from './imasora-construction-ground.js?v=120ds';
 
@@ -150,7 +150,7 @@ function changedScoopSurfaceKeys(next,previous){
   const c=delta.command;
   if(c.type==='reserve-batch'){
    for(const part of c.segments)if(part.from==='terrain')for(const [x,y,z] of part.positions)
-    keys.add(blockKey(Math.floor(x/4),Math.floor(y/4),Math.floor(z/4)));
+    keys.add(soilBlockKey([x,y,z]));
   }else if(c.type==='open-ground'){
    for(const patch of c.patches)for(const [x,z] of patchColumns(delta.previous,patch))
     for(let y=-4;y<0;y++)keys.add(blockKey(x,y,z));

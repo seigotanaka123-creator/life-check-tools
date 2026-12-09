@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>満開期全144種 360°モンスター図鑑</title>
-  <link rel="stylesheet" href="./assets/imasora-character-360-dev.css?v=20260814-flowering-48-v1">
+  <link rel="stylesheet" href="./assets/imasora-character-360-dev.css?v=20260905-mars-shopkeeper-v1">
 </head>
 <body>
   <main class="dev-shell">
@@ -14,12 +14,13 @@
         <h1><span id="currentCharacterName" class="current-character-name">セハルネ</span> <span id="growthStageTitleText">満開期全144種 360°モンスター図鑑</span></h1>
         <p class="lead" id="growthStageLead">完成した白18種の立体形状を基準に、通常7系統126種を含む全満開期キャラを同じ品質で確認する専用ページです。</p>
       </div>
-      <a class="back-link" href="./life-quest-walk.html?check=character-360-dev-return-20260813">ゲームへ戻る</a>
+      <a class="back-link" href="./imasora-world-3d-dev.html">3Dワールドへ戻る</a>
     </header>
 
     <nav class="growth-stage-tabs" id="growthStageTabs" aria-label="成長段階を選択">
       <button type="button" data-growth-stage="flowering">開花期 <strong>48種</strong></button>
       <button type="button" data-growth-stage="mature">満開期 <strong>144種</strong></button>
+      <button type="button" data-growth-stage="guest">アマネ星の店主 <strong>制作中</strong></button>
     </nav>
 
     <section class="character-roster" aria-labelledby="characterRosterTitle">
@@ -85,6 +86,8 @@
           <label><input id="wireframe" type="checkbox"><span>メッシュ</span></label>
           <label id="primaryToggleRow"><input id="showCape" type="checkbox" checked><span id="primaryToggleLabel">マント</span></label>
           <label id="secondaryToggleRow"><input id="showCord" type="checkbox" checked><span id="secondaryToggleLabel">紐・留め具</span></label>
+          <label class="guest-only"><input id="idleAnimation" type="checkbox" checked><span>手・足・呼吸の動き</span></label>
+          <label class="guest-only"><input id="compareRen" type="checkbox"><span>レンと大きさ比較</span></label>
         </div>
 
         <div class="action-grid">
@@ -100,6 +103,11 @@
             <li><span class="ok-mark">✓</span><span id="rearCheckText">背面・側面にも正しい構造が続く</span></li>
           </ul>
         </section>
+        <p class="guest-only model-measure" id="sizeComparison"></p>
+        <details class="guest-only concept-reference">
+          <summary>採用したイメージ画</summary>
+          <img src="./assets/mars-shopkeeper-concept-approved.png" alt="採用済みの紫色のクラゲ店主のイメージ画" loading="lazy">
+        </details>
       </aside>
     </section>
 
@@ -108,6 +116,6 @@
       <code id="modelIdReadout">star-white-hero-young-seed-walk-sky-cool-b-forest</code>
     </footer>
   </main>
-  <script type="module" src="./assets/imasora-character-360-dev.js?v=20260814-flowering-48-v1"></script>
+  <script type="module" src="./assets/imasora-character-360-dev.js?v=120ob"></script>
 </body>
 </html>

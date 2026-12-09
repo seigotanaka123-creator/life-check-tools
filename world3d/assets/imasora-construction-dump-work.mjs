@@ -1,11 +1,11 @@
 import {nativeDeckBoxes} from './imasora-construction-native-decks.mjs?v=120ps';
-import {transportArea,transportPoseKey,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
+import {transportArea,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
 import {nativeDumpPose,nativeDumpLocal,nativeDumpBox,nativeDumpAnchorPoint,boxExtent,boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
-import {nativeDumpHeightAt,nativeDumpHeightReader} from './imasora-construction-native-dump-support.mjs?v=120pv';
+import {nativeDumpHeightReader} from './imasora-construction-native-dump-support.mjs?v=120pv';
 import {ascentTravelFactor,quarryAscentFactor} from './imasora-construction-locomotion.mjs?v=121gf';
 import {canonical} from './imasora-construction-state.js';
-import {createShovelWork,validateShovelWork,shovelSoilBoxes,shovelNearbySoil,shovelMachines,shovelGroundHeight,shovelStanding,shovelDumpBody,shovelDumpPoint,walkShovelWork,turnShovelWork,startShovelWork,progressShovelWork,finishShovelWork,returnShovelWork} from './imasora-construction-shovel-work.mjs?v=120pv';
-import {soilTransportCommand,soilTransportCommands,soilVoxel,SOIL_CAPACITY,SOIL_LIMITS} from './imasora-construction-soil-transport.mjs?v=120pv';
+import {createShovelWork,validateShovelWork,shovelSoilContactCandidates,shovelNearbySoil,shovelMachines,shovelGroundHeight,shovelStanding,shovelDumpBody,shovelDumpPoint,walkShovelWork,turnShovelWork,startShovelWork,progressShovelWork,finishShovelWork,returnShovelWork} from './imasora-construction-shovel-work.mjs?v=120pv';
+import {soilTransportCommand,soilTransportCommands,soilVoxel,soilCanPlace,soilPlacementRow,NATIVE_SOIL_MAX_ROW,SOIL_CAPACITY,SOIL_LIMITS} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {LOADER,SITE} from './imasora-construction-loader-physics.js?v=120ov';
 import {nativeStorageBin} from './imasora-construction-transport-field.mjs?v=120ov';
 import {shovelStorageObstacles} from './imasora-construction-shovel-work.mjs?v=120pv';
@@ -20,11 +20,17 @@ const finite=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
 const exact=(s,keys)=>check(s&&Object.getPrototypeOf(s)===Object.prototype&&Object.keys(s).sort().join('|')===[...keys].sort().join('|'),'保存の項目が不正です。');
 const id=n=>typeof n==='string'&&/^[a-zA-Z0-9_-]{1,60}$/.test(n);
 const heading=n=>Math.atan2(Math.sin(n),Math.cos(n));
-const cachedObstacles=new WeakMap(),identity=new WeakMap();
+const identity=new WeakMap();
 const local=(s,p)=>nativeDumpLocal(s,p);
 const horizontalLocal=(s,p)=>{const dx=p[0]-s.dump.x,dz=p[2]-s.dump.z,c=Math.cos(s.dump.heading),sn=Math.sin(s.dump.heading);return[c*dx-sn*dz,p[1],sn*dx+c*dz];};
 export function dumpBoxesOverlap(a,b){return boxesOverlap3D(a,b);}
-function obstacles(frame){const key=frame.machineArm??frame.soil;let entry=cachedObstacles.get(key),boxes=entry?.soil===frame.soil&&entry.decks===frame.decks&&entry.pose===transportPoseKey(frame)?entry.boxes:null;if(!boxes){boxes=[...shovelMachines(frame),...nativeDeckBoxes(frame,{vehicleY:nativeDumpPose(frame).groundPosition[1]}),...shovelSoilBoxes(frame.soil).filter(b=>b.position[1]+b.size/2>.01)];cachedObstacles.set(key,{soil:frame.soil,decks:frame.decks,pose:transportPoseKey(frame),boxes});}return boxes;}
+function dumpContactVolume(frame,min,max,extra=[]){
+ const x=(min[0]+max[0])/2,z=(min[2]+max[2])/2,r=Math.max(max[0]-x,max[2]-z)+.01;
+ const deck=nativeDeckBoxes(frame,{vehicleY:nativeDumpPose(frame).groundPosition[1],x,z,r});
+ const soil=shovelSoilContactCandidates(frame.soil,min[0],max[0],min[2],max[2],Math.max(.01,min[1]));
+ const boxes=[...shovelMachines(frame),...deck,...soil.filter(b=>b.position[1]+b.size/2>.01),...extra];
+ return boxes.filter(b=>{const e=boxExtent(b);return e.every((r,i)=>b.position[i]+r>min[i]&&b.position[i]-r<max[i]);});
+}
 export function dumpRaisedBoxes(frame,angle){
  check(finite(angle,0,.8),'荷台の角度が不正です。');const c=Math.cos(angle),sn=Math.sin(angle),gate=Math.min(1.45,angle*2),gc=Math.cos(gate),gs=Math.sin(gate);
  return[nativeDumpBox(frame,[0,16+6*c+18*sn,-40-6*sn+18*c],[27,7*c+20*sn,7*sn+20*c]),nativeDumpBox(frame,[0,16+12*c-6*gc,-40-12*sn-6*gs],[26,6*gc+.7*gs,6*gs+.7*gc])];
@@ -32,7 +38,7 @@ export function dumpRaisedBoxes(frame,angle){
 export function dumpRaiseClear(frame,extra=[]){
  const SITE=transportArea(frame),path=[];for(let k=0;k<=16;k++)path.push(...dumpRaisedBoxes(frame,.8*k/16));
  const extents=path.map(boxExtent),min=[0,1,2].map(i=>Math.min(...path.map((b,j)=>b.position[i]-extents[j][i]))),max=[0,1,2].map(i=>Math.max(...path.map((b,j)=>b.position[i]+extents[j][i])));
- const blocks=[...obstacles(frame),...extra].filter(b=>{const e=boxExtent(b);return e.every((r,i)=>b.position[i]+r>min[i]&&b.position[i]-r<max[i]);});
+ const blocks=dumpContactVolume(frame,min,max,extra);
  return path.every((box,i)=>box.position[0]-extents[i][0]>=SITE.minX+1&&box.position[0]+extents[i][0]<=SITE.maxX-1&&box.position[2]-extents[i][2]>=SITE.minZ+1&&box.position[2]+extents[i][2]<=SITE.maxZ-1&&!blocks.some(b=>dumpBoxesOverlap(box,b)));
 }
 export function dumpPositionSafe(frame,{preciseArm=false,legacySupport=false}={}){
@@ -130,29 +136,68 @@ export const returnDumpHandWork=s=>next(s,returnShovelWork(s.frame));
 
 // Empty the full bed with one action, using bounded atomic batches. All planned
 // voxels have support and clear volume before any soil leaves the bed.
-export function dumpUnloadPlan(s){
- if(s.mode!=='driving'||s.frame.job||s.unload||s.frame.soil.pending||!s.frame.soil.containers.dump.amount)return null;
- if(!dumpPositionSafe(s.frame)||!nativeDumpTerrainUnloadReady(s.frame))return null;const support=nativeDumpSupport(s.frame);if(Math.abs(support.pitch)>8*Math.PI/180||Math.abs(support.roll)>6*Math.PI/180)return null;
- if(!dumpRaiseClear(s.frame))return null;
+const unloadBlocked='荷台の後ろに土を置けません。後ろに何もない平らな場所に停めてください。';
+function flatUnloadCell(heightAt,x,z,reference,height){
+ return [[-.99,-.99],[-.99,.99],[.99,-.99],[.99,.99]].every(([dx,dz])=>
+  Math.abs(heightAt(x+dx,z+dz,reference)-height)<=1e-8);
+}
+export function inspectDumpUnload(s){
+ if(s.mode!=='driving'||s.frame.job||s.unload||s.frame.soil.pending)return {problem:unloadBlocked};
+ if(!s.frame.soil.containers.dump.amount)return {problem:'ダンプの荷台に土がありません。'};
+ if(!dumpPositionSafe(s.frame)||!nativeDumpTerrainUnloadReady(s.frame))return {problem:unloadBlocked};
+ const support=nativeDumpSupport(s.frame);
+ if(Math.abs(support.pitch)>8*Math.PI/180||Math.abs(support.roll)>6*Math.PI/180)return {problem:unloadBlocked};
+ if(!dumpRaiseClear(s.frame))return {problem:'荷台を上げると物に当たります。上と後ろが空いた場所に停めてください。'};
  const frame=s.frame,area=transportArea(frame),centre=shovelDumpPoint(frame,0,0,-62),columns=[];
+ const heightAt=nativeDumpHeightReader(frame),reference=frame.dump.groundY??0;
+ let unsupportedHeight=false,unevenLanding=false;
  for(let x=Math.floor((centre[0]-40)/2);x<=Math.ceil((centre[0]+40)/2);x++)for(let z=Math.floor((centre[2]-40)/2);z<=Math.ceil((centre[2]+40)/2);z++){
   const p=[x*2+1,0,z*2+1],l=horizontalLocal(frame,p);if(Math.abs(l[0])>23||l[2]<-76||l[2]>-48||(frame.version===2?(p[0]<area.minX+24||p[0]>area.maxX-24||p[2]<area.minZ+34||p[2]>area.maxZ-34):(Math.abs(p[0])>296||Math.abs(p[2])>216)))continue;
   if(transportDigProtection(frame,p[0],p[2]))continue;
-  const h=nativeDumpHeightAt(frame,p[0],p[2],frame.dump.groundY??0);if(!Number.isFinite(h)||Math.abs(h/2-Math.round(h/2))>1e-8)continue;columns.push({x,z,l,y:Math.round(h/2)});
+  const h=heightAt(p[0],p[2],reference);
+  if(!Number.isFinite(h))continue;
+  const y=soilPlacementRow(h,!!frame.decks);
+  if(y===null||!Number.isInteger(y)){
+   if(!flatUnloadCell(heightAt,p[0],p[2],reference,h)){unevenLanding=true;continue;}
+   if(y===null){unsupportedHeight=true;continue;}
+  }
+  columns.push({x,z,l,y});
  }
  columns.sort((a,b)=>Math.abs(a.l[2]+62)-Math.abs(b.l[2]+62)||Math.abs(a.l[0])-Math.abs(b.l[0])||a.x-b.x||a.z-b.z);
  const positions=[],amount=frame.soil.containers.dump.amount;
- if(!columns.length)return null;
+ if(!columns.length){
+  if(unsupportedHeight)return {problem:'この高さには土を置けません。土の保管庫か、別の平らな場所へ運んでください。'};
+  if(unevenLanding)return {problem:'荷台の後ろが平らではありません。土の保管庫か、後ろが平らな場所で下ろしてください。'};
+  return {problem:unloadBlocked};
+ }
  const min=[Math.min(...columns.map(c=>c.x*2)),Math.min(...columns.map(c=>c.y*2)),Math.min(...columns.map(c=>c.z*2))],max=[Math.max(...columns.map(c=>c.x*2+2)),Math.max(...columns.map(c=>c.y*2+10)),Math.max(...columns.map(c=>c.z*2+2))];
  // The exact contacts below are unchanged. Unrelated native terrain cannot
  // touch this bounded drop volume and must not be scanned for every voxel.
- const blocked=[shovelDumpBody(frame),...obstacles(frame)].filter(b=>{const e=boxExtent(b);return e.every((r,i)=>b.position[i]+r>min[i]&&b.position[i]-r<max[i]);});
- for(let y=0;y<5&&positions.length<amount;y++)for(const c of columns){
-  if(positions.length===amount)break;const p=[c.x,c.y+y,c.z],box={position:p.map(n=>n*2+1),size:2},parent=frame.soil.blocks[p.map(n=>Math.floor(n/4)).join(',')];
-  if(soilVoxel(frame.soil,p)||parent&&parent.materialId!==frame.soil.containers.dump.materialId||blocked.some(b=>dumpBoxesOverlap(box,b)))return null;positions.push(p);
+ const blocked=dumpContactVolume(frame,min,max,[shovelDumpBody(frame)]);
+ // At a cured slab, settle the load on the surface under the outlet
+ // first. Sending grains sideways through the raised edge to ground
+ // at the same distance would have no clear path down.
+ const panels=frame.decks?.concrete??[],origin=frame.soil.field?.origin;
+ const contains=(p,x,z,edge=0)=>Math.abs(x+origin[0]-p.x)+edge<=p.w/2&&Math.abs(z+origin[1]-p.z)+edge<=p.d/2;
+ const landingPanel=panels.find(p=>contains(p,centre[0],centre[2])&&p.y+p.h/2<=reference+8);
+ const groups=[columns];
+ if(landingPanel){
+  const height=landingPanel.y+landingPanel.h/2;
+  const sameLevel=panels.filter(p=>Math.abs(p.y+p.h/2-height)<.01);
+  const onSlab=c=>c.y*2>=height-.01&&sameLevel.some(p=>contains(p,c.x*2+1,c.z*2+1,1));
+  groups.splice(0,1,columns.filter(onSlab),columns.filter(c=>!onSlab(c)));
  }
- if(positions.length!==amount)return null;return{positions,amount,materialId:frame.soil.containers.dump.materialId};
+ for(const area of groups)for(let y=0;y<5&&positions.length<amount;y++)for(const c of area){
+  if(positions.length===amount)break;
+  const p=[c.x,c.y+y,c.z],box={position:p.map(n=>n*2+1),size:2};
+  const limit=frame.decks?NATIVE_SOIL_MAX_ROW:127;
+  if(p[1]< -16||p[1]>limit||!soilCanPlace(frame.soil,p,frame.soil.containers.dump.materialId)||blocked.some(b=>dumpBoxesOverlap(box,b)))return {problem:unloadBlocked};
+  positions.push(p);
+ }
+ if(positions.length!==amount)return {problem:unloadBlocked};
+ return {plan:{positions,amount,materialId:frame.soil.containers.dump.materialId}};
 }
+export const dumpUnloadPlan=s=>inspectDumpUnload(s).plan??null;
 const batchId=j=>j.id+'_'+Math.floor(j.done/SOIL_LIMITS.transfer);
 function reserve(frame,j){const tid=batchId(j),storage=j.destination==='storage',positions=storage?[]:j.positions.slice(j.done,j.done+SOIL_LIMITS.transfer);return soilTransportCommand(frame.soil,{type:'reserve',id:tid+'_reserve',expectedRevision:frame.soil.revision,transferId:tid,from:'dump',to:storage?'storage':'terrain',materialId:j.materialId,amount:storage?Math.min(SOIL_LIMITS.transfer,j.total-j.done):positions.length,positions});}
 // The rendered stream and its swept contact test share these coordinates.
@@ -161,6 +206,41 @@ export function dumpStorageFlowPoint(frame,target,index,u){
  const start=shovelDumpPoint(frame,0,17,-42),dest=[target[0]+(index%6-2.5)*4,target[1],target[2]+(Math.floor(index/6)-1.5)*3];
  return start.map((v,k)=>v+(dest[k]-v)*u+(k===1?Math.sin(Math.PI*u)*4:0));
 }
+const DROP_ARC_HEIGHT=4;
+export function groundDumpFlowPoint(outlet,voxel,u){
+ return outlet.map((start,i)=>start+(voxel[i]*2+1-start)*u+(i===1?DROP_ARC_HEIGHT*Math.sin(Math.PI*u):0));
+}
+
+// Match the rendered two-unit grains. The sine arc stays above each
+// chord and within this bound, so a thin obstacle cannot be skipped
+// between successive positions. Subdivide only close approaches.
+export function groundDumpFlowClear(frame,positions,solids){
+ if(!solids.length)return true;
+ const outlet=shovelDumpPoint(frame,0,17,-42);
+ const minimum=[...outlet],maximum=[...outlet];
+ for(const q of positions)for(let i=0;i<3;i++){
+  const end=q[i]*2+1;minimum[i]=Math.min(minimum[i],end);maximum[i]=Math.max(maximum[i],end);
+ }
+ maximum[1]+=DROP_ARC_HEIGHT;
+ const envelope=(lo,hi)=>({position:lo.map((n,i)=>(n+hi[i])/2),half:lo.map((n,i)=>(hi[i]-n)/2+1)});
+ const bounds=envelope(minimum,maximum);
+ const near=solids.filter(solid=>boxesOverlap3D(bounds,solid));
+ if(!near.length)return true;
+ const arcBound=DROP_ARC_HEIGHT*Math.PI**2/8;
+ function blocked(q,solid,lo,hi,a,b){
+  const min=a.map((n,i)=>Math.min(n,b[i])),max=a.map((n,i)=>Math.max(n,b[i]));
+  max[1]+=arcBound*(hi-lo)**2;
+  if(!boxesOverlap3D(envelope(min,max),solid))return false;
+  const middle=(lo+hi)/2,point=groundDumpFlowPoint(outlet,q,middle);
+  if(boxesOverlap3D({position:point,size:2},solid))return true;
+  // At this point the envelope overestimates the world-space path
+  // by less than the contact tolerance of a soil box.
+  if(hi-lo<=1/8192)return true;
+  return blocked(q,solid,lo,middle,a,point)||blocked(q,solid,middle,hi,point,b);
+ }
+ return !positions.some(q=>near.some(solid=>blocked(q,solid,0,1,outlet,q.map(n=>n*2+1))));
+}
+
 const storageContacts=new WeakMap();
 export function dumpStorageContact(frame){
  const bin=nativeStorageBin(frame);
@@ -197,7 +277,7 @@ export function startDumpStorage(s,operationId){
  return next(s,{...s.frame,revision:s.frame.revision+1,soil:reserve(s.frame,unload)},{unload});
 }
 export function startDumpUnload(s,operationId){
- idle(s);check(id(operationId),'操作番号が不正です。');const plan=dumpUnloadPlan(s);check(plan,'荷台が空か、後ろの地面がふさがっています。平らで空いた場所へ移動してください。');
+ idle(s);check(id(operationId),'操作番号が不正です。');const {plan,problem}=inspectDumpUnload(s);check(plan,problem);
  check(s.frame.soil.journal.length+Math.ceil(plan.amount/SOIL_LIMITS.transfer)*3<=SOIL_LIMITS.history,'作業の記録が上限です。積荷を保持して止めます。');
  const unload={id:operationId,total:plan.amount,done:0,elapsed:0,returning:false,positions:plan.positions,materialId:plan.materialId};return next(s,{...s.frame,revision:s.frame.revision+1,soil:reserve(s.frame,unload)},{unload});
 }
@@ -229,7 +309,8 @@ export function validateDumpWork(s,{liveArm=false,aboardExcavator=false,bucketTr
   const j=s.unload,p=s.frame.soil.pending,storage=j.destination==='storage';exact(j,['id','total','done','elapsed','returning','positions','materialId',...(storage?['destination','target','retained']:[])]);
   check(dumpRaiseClear(s.frame),'上げる荷台の通り道がふさがっています。');
   check(s.mode==='driving'&&!s.frame.job&&id(j.id)&&Number.isSafeInteger(j.total)&&j.total>0&&j.total<=SOIL_CAPACITY.dump&&Number.isSafeInteger(j.done)&&j.done>=0&&j.done<j.total&&j.done%SOIL_LIMITS.transfer===0&&finite(j.elapsed,0,DUMP_UNLOAD_SECONDS)&&typeof j.returning==='boolean'&&Array.isArray(j.positions)&&j.positions.length===(storage?0:j.total),'荷下ろしの途中状態が不正です。');
-  check(j.positions.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isSafeInteger)&&q[1]>=-16&&q[1]<=127)&&new Set(j.positions.map(q=>q.join(','))).size===(storage?0:j.total),'盛土の座標が不正です。');
+  const elevated=!!s.frame.decks,rowLimit=elevated?NATIVE_SOIL_MAX_ROW:127;
+  check(j.positions.every(q=>Array.isArray(q)&&q.length===3&&Number.isSafeInteger(q[0])&&Number.isSafeInteger(q[2])&&typeof q[1]==='number'&&soilPlacementRow(q[1]*2,elevated)===q[1]&&q[1]>=-16&&q[1]<=rowLimit)&&new Set(j.positions.map(q=>q.join(','))).size===(storage?0:j.total),'盛土の座標が不正です。');
   check(p?.id===batchId(j)&&p.from==='dump'&&p.to===(storage?'storage':'terrain')&&p.phase==='reserved'&&p.materialId===j.materialId&&p.amount===Math.min(SOIL_LIMITS.transfer,j.total-j.done)&&canonical(p.positions)===canonical(j.positions.slice(j.done,j.done+p.amount)),'積荷と移送先の記録が一致しません。');
   if(storage){
    check(Array.isArray(j.target)&&j.target.length===3&&canonical(j.target)===canonical(dumpStorageContact(s.frame)),'保管箱への土の通り道が一致しません。');
@@ -242,12 +323,29 @@ export function validateDumpWork(s,{liveArm=false,aboardExcavator=false,bucketTr
    check(r.type==='reserve'&&r.id===tid+'_reserve'&&r.transferId===tid&&r.from==='dump'&&r.to===(storage?'storage':'terrain')&&r.materialId===j.materialId&&r.amount===amount&&canonical(r.positions)===canonical(j.positions.slice(k*SOIL_LIMITS.transfer,k*SOIL_LIMITS.transfer+amount)),'下ろした部分の履歴が一致しません。');
    if(k<j.done/SOIL_LIMITS.transfer)for(const [i,type]of[[1,'release'],[2,'complete']]){const c=journal[first+k*3+i];check(c.type===type&&c.id===tid+'_'+type&&c.transferId===tid,'荷下ろし完了の履歴が一致しません。');}
   }
-  const supporting=new Set(),blocked=[shovelDumpBody(s.frame),...obstacles(s.frame)];
+  if(storage)return s;
+  const remaining=j.positions.slice(j.done);
+  const min=[0,1,2].map(i=>Math.min(...remaining.map(q=>q[i]*2)));
+  const max=[0,1,2].map(i=>Math.max(...remaining.map(q=>q[i]*2+2)));
+  // Keep every actual contact in the receiving volume. Distant parts of
+  // the mountain cannot obstruct one of these remaining two-unit cubes.
+  const blocked=dumpContactVolume(s.frame,min,max,[shovelDumpBody(s.frame)]);
+  const heightAt=nativeDumpHeightReader(s.frame),supporting=new Set();
   for(let i=0;i<j.positions.length;i++){
    const q=j.positions[i],l=horizontalLocal(s.frame,q.map(n=>n*2+1)),box={position:q.map(n=>n*2+1),size:2};check(Math.abs(l[0])<=23.01&&l[2]>=-76.01&&l[2]<=-47.99,'荷台の後ろ以外へ土は下ろせません。');
    if(i<j.done)check(soilVoxel(s.frame.soil,q)===j.materialId,'下ろした土が見つかりません。');
-   else{check(!soilVoxel(s.frame.soil,q)&&!blocked.some(b=>dumpBoxesOverlap(box,b)),'置く場所に別の土や機械があります。');if(!supporting.has([q[0],q[1]-1,q[2]].join(',')))check(Math.abs(nativeDumpHeightAt(s.frame,q[0]*2+1,q[2]*2+1,q[1]*2-8)-q[1]*2)<.05,'盛土の足元に地面がありません。');}
-   if(q[1]>-16&&!supporting.has([q[0],q[1]-1,q[2]].join(',')))check(!!soilVoxel(s.frame.soil,[q[0],q[1]-1,q[2]])||q[1]===0||s.frame.decks&&Math.abs(nativeDumpHeightAt(s.frame,q[0]*2+1,q[2]*2+1,q[1]*2-8)-q[1]*2)<.05,'盛土に支えがありません。');supporting.add(q.join(','));
+   const below=[q[0],q[1]-1,q[2]],supportedByPlan=supporting.has(below.join(','));
+   const floorAtCell=()=>{
+    const [x,,z]=box.position,height=q[1]*2,reference=height-8;
+    return Math.abs(heightAt(x,z,reference)-height)<.05&&
+     (Number.isInteger(q[1])||flatUnloadCell(heightAt,x,z,reference,height));
+   };
+   if(i>=j.done){
+    check(soilCanPlace(s.frame.soil,q,j.materialId)&&!blocked.some(b=>dumpBoxesOverlap(box,b)),'置く場所に別の土や機械があります。');
+    if(!supportedByPlan)check(floorAtCell(),'盛土の足元に地面がありません。');
+   }
+   if(q[1]>-16&&!supportedByPlan)check(!!soilVoxel(s.frame.soil,below)||q[1]===0||s.frame.decks&&(i>=j.done||floorAtCell()),'盛土に支えがありません。');
+   supporting.add(q.join(','));
   }
  }else check(!s.frame.soil.pending||!!s.frame.job||bucketTransfer||storageTransfer,'途中の土に作業がありません。');return s;
 }

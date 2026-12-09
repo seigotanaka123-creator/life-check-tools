@@ -1,7 +1,7 @@
 // 9-1c2b2b2: isolated integration fixture. This format cannot be a live wallet
 // save, a loan-checkpoint import, or an inventory grant.
 import {canonical,SOIL_UNIT} from './imasora-construction-state.js';
-import {createWorldLedgerAPI} from './imasora-world-ledger-engine.js?v=120pv';
+import {createWorldLedgerAPI} from './imasora-world-ledger-engine.js?v=121si-native-vehicle-contact';
 import {contactTerrainProjection} from './imasora-construction-excavation-compatibility.js?v=120ov';
 import {initialContactWorldExcavation,EXCAVATION_YARDS} from './imasora-construction-world-excavation.js?v=120ov';
 import {readyExcavation,oneTouchCheckpoint} from './imasora-construction-excavator-one-touch.js?v=120ov';

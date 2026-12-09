@@ -1,11 +1,11 @@
 import {SNORKEL_NET,snorkelCatchNotice,snorkelNetAim,snorkelHandMotion} from './imasora-coast-snorkel-net.mjs?v=120ob';
 import * as T from './three.module.min.js';
 import {createHeldDashButton} from './imasora-hold-dash.mjs?v=120od';
-import {SNORKEL,REEF_FISH,snorkelInside,snorkelEntryNear,createSnorkelSimulation} from './imasora-coast-snorkeling.mjs?v=121my-tide';
-import {createSnorkelView} from './imasora-coast-snorkel-view.mjs?v=121my-tide';
-import {coastWave} from './imasora-coast-waves.mjs?v=120mx';
-import {coastCanWade} from './imasora-coast-layout.mjs?v=120mx';
-import {createCoastGroundCamera} from './imasora-coast-camera-ground.mjs?v=120mx';
+import {SNORKEL,REEF_FISH,snorkelInside,snorkelEntryNear,createSnorkelSimulation} from './imasora-coast-snorkeling.mjs?v=121rg';
+import {createSnorkelView} from './imasora-coast-snorkel-view.mjs?v=121rg';
+import {coastWave} from './imasora-coast-waves.mjs?v=121rg';
+import {coastCanWade} from './imasora-coast-layout.mjs?v=121rg';
+import {createCoastGroundCamera} from './imasora-coast-camera-ground.mjs?v=121rg';
 import {createFirstPersonLens,cameraDistanceIndex,cameraOrbitPreset} from './imasora-world-camera-distance.mjs?v=121fx';
 const swimCodes=Object.freeze({net:'KeyI',dive:'KeyL',surface:'KeyJ',kick:'KeyK'});
 import {celebrateGameEvent} from './imasora-construction-guide-data.mjs?v=121gy';
@@ -22,7 +22,7 @@ export function createSnorkelController({host,state,saved,context,input,getScene
  function releaseDepth(){keys.clear();diveHold.cancel();riseHold.cancel();kickHold.cancel();}
  function restoreBody(){if(!swimCharacter)return;swimCharacter.userData.collisionFootprint=swimBody;delete swimCharacter.userData.snorkelNeutralBody;swimCharacter.rotation.set(0,state.heading,0);swimCharacter=null;swimBody=null;swimShape=null;}
  function leave(){eyeLens.restore();s.active=s.diving=false;s.edit++;sim.stop();releaseDepth();restoreBody();clearInput();cameraReady=false;save();}
- start.onclick=()=>{const c=context();if(!eligible(c))return;if(s.active){if(!pose.swimming&&coastCanWade(state.position.x,state.position.z))leave();return;}if(!c.grounded||!snorkelEntryNear(state.position))return;s.active=true;s.diving=false;s.position={x:state.position.x,y:state.groundY,z:state.position.z};s.edit++;clearInput();sim.stop();dirty=true;say('海へ泳いでみよう。水色の浮きは潮が緩い浮上地点の目印だよ。');save();};
+ start.onclick=()=>{const c=context();if(!eligible(c))return;if(s.active){if(!pose.swimming&&coastCanWade(state.position.x,state.position.z))leave();return;}if(!c.grounded||!snorkelEntryNear(state.position))return;s.active=true;s.diving=false;s.position={x:state.position.x,y:state.groundY,z:state.position.z};s.edit++;clearInput();sim.stop();dirty=true;say('海へ泳いでみよう。岩棚の陰は潮がゆるいよ。水色の浮きは息つぎの目印だよ。');save();};
  const keyboard=globalThis.IMASORA_KEYS;
  function showSwimShortcuts(){
   const bindings=keyboard?.bindings;
@@ -115,5 +115,5 @@ export function createSnorkelController({host,state,saved,context,input,getScene
   feetSight.set(p.x,p.y+(swimShape?.r??23),p.z);
   camera.position.copy(resolveCamera(feetSight,eye,{near:camera.near,fov:camera.fov,aspect:camera.aspect}));cameraReady=true;camera.lookAt(target.x,target.y+pitch*35,target.z);return true;
  }
- return{update,characterPose,cameraFrame,get active(){return !disposed&&s.active&&state.map==='coast';},get swimming(){return !disposed&&s.active&&pose.swimming;},surface(){if(!s.active||paused||!eligible(context()))return false;sim.surface();releaseDepth();dirty=true;return true;},snapshot:()=>dirty?sim.snapshot():undefined,get autoSaveKey(){return s.edit+':'+Math.floor(s.clock/5);},dispose(){if(disposed)return;disposed=true;eyeLens.restore();releaseDepth();restoreBody();diveHold.dispose();riseHold.dispose();kickHold.dispose();window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',keyUp,true);window.removeEventListener('blur',releaseDepth);window.removeEventListener('pagehide',releaseDepth);window.removeEventListener('imasora-control-display-change',releaseDepth);removeKeyListener?.();document.body.classList.toggle('coast-snorkel-mode',false);buttons.remove();info.remove();note.remove();view.dispose();}};
+ return{update,characterPose,cameraFrame,releaseInput:releaseDepth,get active(){return !disposed&&s.active&&state.map==='coast';},get swimming(){return !disposed&&s.active&&pose.swimming;},surface(){if(!s.active||paused||!eligible(context()))return false;sim.surface();releaseDepth();dirty=true;return true;},snapshot:()=>dirty?sim.snapshot():undefined,get autoSaveKey(){return s.edit+':'+Math.floor(s.clock/5);},dispose(){if(disposed)return;disposed=true;eyeLens.restore();releaseDepth();restoreBody();diveHold.dispose();riseHold.dispose();kickHold.dispose();window.removeEventListener('keydown',key,true);window.removeEventListener('keyup',keyUp,true);window.removeEventListener('blur',releaseDepth);window.removeEventListener('pagehide',releaseDepth);window.removeEventListener('imasora-control-display-change',releaseDepth);removeKeyListener?.();document.body.classList.toggle('coast-snorkel-mode',false);buttons.remove();info.remove();note.remove();view.dispose();}};
 }

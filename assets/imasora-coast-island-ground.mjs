@@ -1,4 +1,4 @@
-import {COAST_ISLANDS,islandRelief} from './imasora-coast-sea-regions.mjs?v=120mu';
+import {COAST_ISLANDS,islandRelief} from './imasora-coast-sea-regions.mjs?v=121rg';
 
 // Rendering and foot contact must use the same Float32 vertices and diagonal.
 // Keep the analytic relief for waves/buoyancy; this is the visible walking face.

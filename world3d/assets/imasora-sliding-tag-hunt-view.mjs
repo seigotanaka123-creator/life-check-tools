@@ -38,6 +38,7 @@ import{createHuntMaterialState,withHuntCameraClearance}from'./imasora-sliding-ta
 import*as T from'./three.module.min.js';
 import*as Characters from'./imasora-character-360.js';
 import{buildEarlyMonsterCharacter360}from'./imasora-character-early-360.mjs';
+import{HUNT_RENDERED_TOUCH_UPDATES}from'./imasora-sliding-tag-hunt-rendered-touch-shapes.mjs';
 const {buildMatureStarCharacter360,buildFloweringHeroCharacter360,getFloweringHeroCharacter}=Characters;
 import{buildTagCompanion}from'./imasora-sliding-tag-companion.mjs';
 import{createHuntModelCache,disposeHuntModel,resetHuntModel}from'./imasora-sliding-tag-hunt-model-cache.mjs';
@@ -47,9 +48,9 @@ import{trampolineSurface}from'./imasora-sliding-tag-hunt-trampoline.mjs';
 import{createCharacterJumpAction}from'./imasora-character-jump-action.mjs?v=120yo';
 import{TOUCH_LAYOUT_KEY}from'./imasora-touch-layout.mjs';
 import{createHuntTouchSettings}from'./imasora-sliding-tag-hunt-touch.mjs';
-import{TAG_CHARACTERS,worldSurface,HUNT_CHARACTER_HEIGHT}from'./imasora-sliding-tag-hunt-world.mjs';
+import{TAG_CHARACTERS,worldSurface,HUNT_CHARACTER_HEIGHT,withHuntTerrain}from'./imasora-sliding-tag-hunt-world.mjs';
 import{huntTerrainTilt}from'./imasora-sliding-tag-hunt-dive.mjs';
-import{STEP,JUMP_ONSET_DELAY_RULES,huntEscapeTurnRate,huntBalloonCornerSteering,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,recordHunt,controlledHuntActor}from'./imasora-sliding-tag-hunt.mjs';
+import{STEP,DIVE_RAIL_CONTACT_RULES,huntEscapeTurnRate,huntBalloonCornerSteering,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,recordHunt,controlledHuntActor}from'./imasora-sliding-tag-hunt.mjs';
 import{readHuntDashMode,saveHuntDashMode,huntMenuCommand,HUNT_DIVE_KEY,huntDiveShortcutAvailable,huntItemShortcutAvailable,huntItemKeyCodes,createHuntJumpOwners,createHuntKeyboardTimeline,createHuntButtonOwners,releaseHuntPointerCaptures,bindHuntLifecycle,captureHuntPointer,createHuntActionInput,huntKeyboardContext,bindHuntTouchGuard}from'./imasora-sliding-tag-hunt-input.mjs';
 import{huntCompass}from'./imasora-sliding-tag-hunt-radar.mjs';
 import{huntCanObserve}from'./imasora-sliding-tag-hunt-sight.mjs';
@@ -99,11 +100,31 @@ function saveChoices(){try{storage?.setItem(PREF_KEY,JSON.stringify({version:5,m
 const soleShadowGeometry=new T.CircleGeometry(1,24),soleShadows=Array.from({length:4},()=>{const m=new T.Mesh(soleShadowGeometry,new T.MeshBasicMaterial({color:0x375363,transparent:true,opacity:.22,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m;});
 const models=[],balloons=[],handAttachments=createHuntHandAttachments();
 function avatar(id,player=false){
- const species=names.get(id),early=species&&['新芽期','青葉期'].includes(species.stage);
- const m=player&&companion?buildTagCompanion(companion):early?buildEarlyMonsterCharacter360(T,Characters,id):getFloweringHeroCharacter(id)?buildFloweringHeroCharacter360(id):buildMatureStarCharacter360(id),b=new T.Box3().setFromObject(m),scale=HUNT_CHARACTER_HEIGHT/(b.max.y-b.min.y);m.scale.multiplyScalar(scale);m.position.y=-b.min.y*scale;const root=new T.Group();root.add(m);root.rotation.order='YXZ';scene.add(root);return{root,model:m,contactKey:player?huntTouchShapeKey(companion):id,controlled:player,gait:createHuntGait(m),action:createCharacterJumpAction(m),diveLift:Math.max(1,(b.max.z-b.min.z)*scale/2+.1),diveBounds:{minX:b.min.x*scale,maxX:b.max.x*scale,minY:0,maxY:HUNT_CHARACTER_HEIGHT,minZ:b.min.z*scale,maxZ:b.max.z*scale},radius:Math.max(2,Math.min(6,Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*scale/2)),materials:new Set(),feet:(m.userData.feet??[]).map(f=>({part:f,x:f.rotation.x}))};}
+ const species=names.get(id);
+ const early=species&&['新芽期','青葉期'].includes(species.stage);
+ const model=player&&companion?buildTagCompanion(companion)
+  :early?buildEarlyMonsterCharacter360(T,Characters,id)
+  :getFloweringHeroCharacter(id)?buildFloweringHeroCharacter360(id):buildMatureStarCharacter360(id);
+ const bounds=new T.Box3().setFromObject(model);
+ const touchKey=player?huntTouchShapeKey(companion):id;
+ const rivalShape=!player&&early?HUNT_RENDERED_TOUCH_UPDATES[
+  species.stage==='新芽期'?'rival-sprout':id.endsWith('-sky')?'rival-young-sky':'rival-young-walk'
+ ]:null;
+ // A leaf can sit flatter without changing the size of the body and its tag area.
+ const scale=rivalShape&&bounds.min.y>0
+  ? -rivalShape.originY/bounds.min.y
+  : HUNT_CHARACTER_HEIGHT/(bounds.max.y-bounds.min.y);
+ model.scale.multiplyScalar(scale);
+ model.position.y=-bounds.min.y*scale;
+ const root=new T.Group();
+ root.add(model);root.rotation.order='YXZ';scene.add(root);
+ return {root,model,contactKey:touchKey,controlled:player,gait:createHuntGait(model),action:createCharacterJumpAction(model),
+  radius:Math.max(2,Math.min(6,Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)*scale/2)),
+  materials:new Set(),feet:(model.userData.feet??[]).map(part=>({part,x:part.rotation.x}))};
+}
 function balloon(){const root=new T.Group(),body=new T.Mesh(new T.SphereGeometry(1,12,9),new T.MeshStandardMaterial({color:0xffa9c7,roughness:.5}));body.scale.set(1.7,2.1,1.7);root.add(body);const knot=new T.Mesh(new T.ConeGeometry(.22,.5,8),new T.MeshStandardMaterial({color:0xf9df98}));knot.position.y=-2.15;root.add(knot);scene.add(root);const ropeGeo=new T.BufferGeometry(),ends=new Float32Array(6);ropeGeo.setAttribute('position',new T.BufferAttribute(ends,3));const rope=new T.Line(ropeGeo,new T.LineBasicMaterial({color:0xcba465}));rope.frustumCulled=false;scene.add(rope);root.visible=rope.visible=false;return{root,rope,ends};}
 const inkView=createHuntInkView(scene),inkNotice=createHuntItemNotice(),smoothCamera=createHuntSmoothCamera(),replayCamera=createHuntReplayCamera();
-const recordPlayableHunt=config=>recordHunt(config,{rules:JUMP_ONSET_DELAY_RULES});
+const recordPlayableHunt=config=>recordHunt(config,{rules:DIVE_RAIL_CONTACT_RULES});
 let wideRearView=false;
 const roundCue=createGameCue(document.body,'tag'),SKY_TITLE_MS=2000;
 let introRemaining=0;
@@ -132,7 +153,7 @@ function syncReplayShare(info){
  }
 }
 function saveReplayFile(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();}
-const results=createHuntResults({onSaveVideo:()=>recordShare.activate(saveReplayFile,{save:true}),onRetry:()=>begin(),onConfigure:()=>openResultConfig(),onShare:()=>{if(recordShare.snapshot().status!=='ready'){startReplay(undefined,recordShare.scope,{record:true});return;}return recordShare.activate(saveReplayFile);}}),resultBack=document.createElement('button');resultBack.id='result-back';resultBack.textContent='結果へ戻る';resultBack.hidden=true;$('#begin').insertAdjacentElement('afterend',resultBack);resultBack.onclick=showResult;
+const results=createHuntResults({onSaveVideo:()=>recordShare.activate(saveReplayFile,{save:true}),onRetry:()=>begin(),onConfigure:()=>openResultConfig(),onShare:()=>{if(recordShare.snapshot().status!=='ready'){startReplay(undefined,recordShare.scope,{record:true});return;}return recordShare.activate(saveReplayFile,{text:results.summary.postText});}}),resultBack=document.createElement('button');resultBack.id='result-back';resultBack.textContent='結果へ戻る';resultBack.hidden=true;$('#begin').insertAdjacentElement('afterend',resultBack);resultBack.onclick=showResult;
 
 document.querySelector('#round-result [data-configure]').textContent='対戦の準備に戻る';
 document.querySelector('#round-result [data-retry]').textContent='もう一戦';
@@ -169,7 +190,7 @@ function returnHuntHome(event){
 function refreshGrowthResult(){if(lastGrowthReply)showGrowthResult(lastGrowthReply.id,lastGrowthReply.reply);}
 addEventListener('storage',event=>{if(event.key===null||event.key===globalThis.ImasoraSlidingTagEntry?.HOME_KEY)refreshGrowthResult();});
 addEventListener('pageshow',refreshGrowthResult);
-const replayLabel=document.createElement('output');replayLabel.id='touch-replay-label';replayLabel.textContent='▶ リプレイ';replayLabel.hidden=true;replayLabel.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:9px 15px;background:#244b65d9;color:#fff7d9;border:2px solid #fff9;border-radius:24px;font:bold 15px system-ui;pointer-events:none;z-index:7';document.body.append(replayLabel);
+const replayLabel=document.createElement('output');replayLabel.id='touch-replay-label';replayLabel.textContent='▶ リプレイ';replayLabel.hidden=true;replayLabel.style.cssText='max-width:calc(100vw - 32px);width:max-content;box-sizing:border-box;text-align:center;position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:9px 15px;background:#244b65d9;color:#fff7d9;border:2px solid #fff9;border-radius:24px;font:bold 15px system-ui;pointer-events:none;z-index:7';document.body.append(replayLabel);
 const replayChoices=document.createElement('div');
 replayChoices.hidden=true;
 replayChoices.setAttribute('role','group');
@@ -190,7 +211,21 @@ replayButton('touch-replay-again','決着シーンを再生','finish');
 replayButton('touch-replay-full','試合全体を再生','full');
 $('#round-result .tr-actions').before(replayChoices);
 const videoScopeChoices=document.createElement('div');videoScopeChoices.className='tag-video-scope';videoScopeChoices.setAttribute('role','group');videoScopeChoices.setAttribute('aria-labelledby','tag-video-scope-title');videoScopeChoices.innerHTML='<h3 id="tag-video-scope-title">動画にする範囲</h3><div class="tag-video-scope-buttons"><button type="button" data-video-scope="finish" aria-pressed="true">決着シーン</button><button type="button" data-video-scope="full" aria-pressed="false">試合全体</button></div><p data-video-scope-note>決着の少し前からの短い動画です。</p>';
-$('#round-result .tr-video-actions').before(videoScopeChoices);
+const videoActions=$('#round-result .tr-video-actions');
+videoActions.before(videoScopeChoices);
+const xPost=document.createElement('a');
+xPost.id='tag-x-post';xPost.className='tr-x-post';xPost.target='_blank';xPost.rel='noopener noreferrer';xPost.referrerPolicy='no-referrer';
+xPost.textContent='Xの投稿画面を開く';
+videoActions.append(xPost);
+function showRoundHeadline(data){
+ const catcher=s.hunters.find(actor=>actor.owner===data.result.catcher);
+ results.show({...data,catcherName:roster.get(catcher?.id)?.name});
+ const summary=results.summary;
+ replayTitle.textContent=summary.headline;
+ const url=new URL('https://x.com/intent/tweet');
+ url.searchParams.set('text',summary.postText);
+ xPost.href=url.href;
+}
 function refreshVideoScopeChoices(info){
  for(const button of videoScopeChoices.querySelectorAll('[data-video-scope]')){button.setAttribute('aria-pressed',String(button.dataset.videoScope===info.scope));button.disabled=info.blocked;}
  videoScopeChoices.querySelector('[data-video-scope-note]').textContent=info.scope==='full'?'試合の長さと同じ時間をかけて動画を作ります。画面を開いたまま待ってね。途中で中止できます。':'決着の少し前からの短い動画です。';
@@ -297,12 +332,12 @@ function startReplay(state,scope='finish',{record=false}={}){
  if(record){
   recordShare.prepare(replayTicket,()=>{
    recordingReplay=true;recordingScope=scope;renderQuality.setCapture(true);
-   const summary=huntResultSummary({result:s.result,config:s.config,controlledOwner:controlledHuntActor(s).owner,ticket:replayTicket});
+   const summary=results.summary??huntResultSummary({result:s.result,config:s.config,controlledOwner:controlledHuntActor(s).owner,ticket:replayTicket});
    return replayVideo.start(canvas,summary,{scope,seconds:s.time});
   },{scope});
  }
  results.hide();$('#panel').hidden=true;resultBack.hidden=true;
- replayLabel.textContent=recordingReplay?(scope==='full'?'試合全体':'決着シーン')+'の動画を作成中':'▶ '+(scope==='full'?'試合全体':'決着シーン');
+ replayLabel.textContent=recordingReplay?(scope==='full'?'試合全体':'決着シーン')+'の動画を作成中':(results.summary?.headline??('▶ '+(scope==='full'?'試合全体':'決着シーン')));
  replayLabel.hidden=false;replayChoices.hidden=false;openReplayControls(scope);
  if(recordingReplay)replayControls.hidden=true;
  $('#pause').textContent=recordingReplay?'動画作成を中止':'リプレイをとばす';
@@ -355,7 +390,15 @@ function updateLiveInterruption(renderLost){
  if(renderLost)liveBroadcast.update(liveRenderRecoveryMessage);
  else if(document.hidden)liveBroadcast.update('ゲーム画面が非表示 · 映像を一時停止中');
 }
-const renderRecovery=createHuntRenderRecovery({canvas,isActive:()=>started&&!paused&&s.phase!=='finished',suspend(){rearMirror.hide();liveViews.showScreen(false);yaw=renderYaw;clear();audio.pause();paused=true;frameBudget.reset();last=performance.now();dirty=true;suspendReplay();},restore(wasPlaying){clear();liveViews.reset();frameBudget.reset();last=performance.now();dirty=true;if(wasPlaying&&$('#panel').hidden)resumeRound({focus:false});},onStatus(state){renderStatus.hidden=!state.lost;canvas.dataset.renderRecovery=JSON.stringify(state);updateLiveInterruption(state.lost);}});canvas.dataset.renderRecovery=JSON.stringify(renderRecovery.stats());
+function prepareHuntDrawing(){
+ const gl=renderer.getContext();
+ if(gl.isContextLost())return false;
+ // A second interruption can happen during the first shader rebuild.
+ // Keep the current round and clock paused until a frame can be drawn.
+ try{renderer.render(scene,camera);}catch(error){if(!gl.isContextLost())throw error;}
+ return !gl.isContextLost();
+}
+const renderRecovery=createHuntRenderRecovery({canvas,prepareRestore:prepareHuntDrawing,isActive:()=>started&&!paused&&s.phase!=='finished',suspend(){rearMirror.hide();liveViews.showScreen(false);yaw=renderYaw;clear();audio.pause();paused=true;frameBudget.reset();last=performance.now();dirty=true;suspendReplay();},restore(wasPlaying){clear();liveViews.reset();frameBudget.reset();last=performance.now();dirty=true;if(wasPlaying&&$('#panel').hidden)resumeRound({focus:false});},onStatus(state){renderStatus.hidden=!state.lost;canvas.dataset.renderRecovery=JSON.stringify(state);updateLiveInterruption(state.lost);}});canvas.dataset.renderRecovery=JSON.stringify(renderRecovery.stats());
 function begin(){
  if(renderRecovery.lost||!growth.canStart())return;
  if(!companionGuard())return;
@@ -378,7 +421,7 @@ function begin(){
  document.querySelector('.practice-note').textContent=growth.status();
  startNotice.hidden=true;startNotice.textContent='';
  lastGrowthReply=null;growthStatus.hidden=true;growthStatus.textContent='';
- padCamera=false;clear();delete inputMemory.balloonLandedAt;inkNotice.reset();itemStatus.reset();lastItemCue='';$('#use').dataset.itemCue='';$('#notice').hidden=true;$('#notice').dataset.kind='';$('#notice').dataset.until='0';roleMarkers.reset();replay.reset();replayQueued=false;replayLabel.hidden=true;replayChoices.hidden=true;feedback.reset();motionTrails.reset();replayVideo.cancel();recordingReplay=false;replayTicket=0;recordShare.reset();results.reset();resultBack.hidden=true;$('#resume').hidden=true;$('#pause').textContent='ひと休み';canvas.dataset.spawnLayout=JSON.stringify(s.spawnLayout);canvas.dataset.startItems=JSON.stringify([s.player,...s.hunters].map(a=>a.item));canvas.dataset.seed=String(s.config.seed);rebuild();props.prepare(models[0],{needed:s.player.item==='clone'});yaw=controlledHuntActor(s).yaw+Math.PI;renderYaw=yaw;smoothCamera.reset({yaw:renderYaw,pitch});paused=false;started=true;frameBudget.restart();last=performance.now();lastCount=-1;$('#panel').hidden=true;document.body.dataset.playingRole=s.config.mode;document.body.classList.add('playing','active');canvas.dataset.proof='recording';canvas.setAttribute('aria-label',mode==='hunt'?'広い氷の街で仲間の鬼と追いかけるフィールド':'広い氷の街で鬼3匹から逃げるフィールド');audio.activate();canvas.focus({preventScroll:true});}
+ padCamera=false;clear();delete inputMemory.balloonLandedAt;inkNotice.reset();itemStatus.reset();lastItemCue='';$('#use').dataset.itemCue='';$('#notice').hidden=true;$('#notice').dataset.kind='';$('#notice').dataset.until='0';roleMarkers.reset();replay.reset();replayQueued=false;replayLabel.hidden=true;replayChoices.hidden=true;feedback.reset();motionTrails.reset();replayVideo.cancel();recordingReplay=false;replayTicket=0;recordShare.reset();results.reset();xPost.removeAttribute('href');replayTitle.textContent='リプレイを見る';resultBack.hidden=true;$('#resume').hidden=true;$('#pause').textContent='ひと休み';canvas.dataset.spawnLayout=JSON.stringify(s.spawnLayout);canvas.dataset.startItems=JSON.stringify([s.player,...s.hunters].map(a=>a.item));canvas.dataset.seed=String(s.config.seed);rebuild();props.prepare(models[0],{needed:s.player.item==='clone'});yaw=controlledHuntActor(s).yaw+Math.PI;renderYaw=yaw;smoothCamera.reset({yaw:renderYaw,pitch});paused=false;started=true;frameBudget.restart();last=performance.now();lastCount=-1;$('#panel').hidden=true;document.body.dataset.playingRole=s.config.mode;document.body.classList.add('playing','active');canvas.dataset.proof='recording';canvas.setAttribute('aria-label',mode==='hunt'?'広い氷の街で仲間の鬼と追いかけるフィールド':'広い氷の街で鬼3匹から逃げるフィールド');audio.activate();canvas.focus({preventScroll:true});}
 function pause(){
  renderRecovery.cancelResume();
  if(suspendReplay())return;
@@ -476,7 +519,8 @@ addEventListener('keydown',e=>{
  const cameraKey=globalThis.IMASORA_KEYS.cameraKey;
  if(cameraKey&&e.code===cameraKey){
   e.preventDefault();
-  if(!e.repeat&&!e.isComposing){wideRearView=!wideRearView;dirty=true;}
+  // huntKeyboardContext already limits this to the focused playing field.
+  if(!e.repeat){wideRearView=!wideRearView;dirty=true;}
   return;
  }
  const diveKey=e.code===HUNT_DIVE_KEY&&s.config.mode==='hunt'&&huntDiveShortcutAvailable(b);
@@ -701,7 +745,7 @@ function screenActorNodes(actors,rivals){
  });
 }
 function foamRender(view,drawCamera,actors,draw){return props.withFoamView(view,drawCamera,()=>withHuntFoamOcclusion(view,drawCamera,actors,actor=>screenActorNodes(actors,[actor]),draw,{extraEntries:()=>props.occlusionEntries()}));}
-function draw(now){now=performance.now();const human=controlledHuntActor(s);const dt=Math.max(0,(now-last)/1000||0);last=Math.max(last,now);if(renderRecovery.lost){liveViews.showScreen(false);return;}const introducing=introRemaining>0;const frameSteps=frameBudget.consume(dt,{running:!paused&&!introducing,visible:!document.hidden});let physicsTicks=0;if(document.hidden){liveViews.showScreen(false);renderQuality.reset();return;}renderQuality.setCapture(recordingReplay||liveBroadcast.output.opened);renderQuality.sample(dt,started&&!paused&&!replay.active);if(replay.paused&&!dirty)return;let replayFrame=replay.advance(dt);if(replayFrame?.done){finishReplay(true);replayFrame=null;}
+function draw(now){now=performance.now();const human=controlledHuntActor(s);const dt=Math.max(0,(now-last)/1000||0);last=Math.max(last,now);if(renderRecovery.lost||renderer.getContext().isContextLost()){liveViews.showScreen(false);return;}const introducing=introRemaining>0;const frameSteps=frameBudget.consume(dt,{running:!paused&&!introducing,visible:!document.hidden});let physicsTicks=0;if(document.hidden){liveViews.showScreen(false);renderQuality.reset();return;}renderQuality.setCapture(recordingReplay||liveBroadcast.output.opened);renderQuality.sample(dt,started&&!paused&&!replay.active);if(replay.paused&&!dirty)return;let replayFrame=replay.advance(dt);if(replayFrame?.done){finishReplay(true);replayFrame=null;}
  // Reuse the final full-replay image during viewing. Capture must keep
  // producing frames through the hold so the exported video stays in sync.
  if(replayFrame?.progress===1&&replayFrame.delta===0&&replay.scope==='full'&&!recordingReplay&&!dirty&&!liveBroadcast.output.opened)return;
@@ -729,7 +773,7 @@ function draw(now){now=performance.now();const human=controlledHuntActor(s);cons
  if(s.phase==='playing'&&active('back')&&!active('forward')&&!human.flight&&!human.dive&&!human.hook&&
     Math.cos(human.yaw-oldFacing)<-.9)inputMemory.reverseCameraUntil=s.time+.95;
  physicsTicks++;const diveCue=huntDiveAudioCue(diveStage,human);if(diveCue)playMatchCue(diveCue);if(attempt&&item&&!huntItemUseAcknowledged(s,human.owner))failHint(failureHint);for(const e of s.events)frameEvent(e);if(itemStatus.sample(s))showItemNotice('道具は1つまで\n手持ちを使うと拾えます',1.6,'full');if(human.jumps>jumps)playMatchCue({type:'jump',stage:human.jumps});if(!grounded&&human.grounded&&!s.events.some(e=>e.type==='balloon-land'&&e.owner===human.owner))playMatchCue({type:'land'});motionTrails.sample(s);replay.record(s,{force:s.phase==="finished",lighting:scenery.lighting,feedbackCues:feedback.replayCues,motionCues:motionTrails.cues});
- if(s.phase==='finished'){yaw=renderYaw;paused=true;clear();for(const cue of huntResultAudioCues(s.result))audio.play(cue);audio.setGlide(0);const proof=round.proof(),id=++receiptId;const growthResult=growth.finish(proof,id);growthStatus.hidden=!companion;growthStatus.textContent=growthResult.formal?(growthResult.queued?'育成時間を確認中…':'この画面を閉じず、ホームで成果を受け取ってね。'):companion?'この対戦では育成の報酬はありません。ホームで相棒のようすを確かめてね。':'';growthHome.hidden=!companion;growthHome.textContent=growthResult.formal?'ホームで成果を受け取る':'ホームへ戻る';const submitted=proofClient.submit(proof,id);if(!submitted)canvas.dataset.proof='unavailable';$('#panel').hidden=true;$('#resume').hidden=true;resultBack.hidden=true;results.show({result:s.result,config:s.config,controlledOwner:human.owner,ticket:id});roundCue.show(results.summary?.title,true);if(growthResult.formal)showGrowthResult(id,submitted?null:{ok:false,unavailable:true});replayTicket=id;$('#pause').textContent='結果を隠す';replayQueued=true;document.body.classList.remove('playing','active');break;}}}
+ if(s.phase==='finished'){yaw=renderYaw;paused=true;clear();for(const cue of huntResultAudioCues(s.result))audio.play(cue);audio.setGlide(0);const proof=round.proof(),id=++receiptId;const growthResult=growth.finish(proof,id);growthStatus.hidden=!companion;growthStatus.textContent=growthResult.formal?(growthResult.queued?'育成時間を確認中…':'この画面を閉じず、ホームで成果を受け取ってね。'):companion?'この対戦では育成の報酬はありません。ホームで相棒のようすを確かめてね。':'';growthHome.hidden=!companion;growthHome.textContent=growthResult.formal?'ホームで成果を受け取る':'ホームへ戻る';const submitted=proofClient.submit(proof,id);if(!submitted)canvas.dataset.proof='unavailable';$('#panel').hidden=true;$('#resume').hidden=true;resultBack.hidden=true;showRoundHeadline({result:s.result,config:s.config,controlledOwner:human.owner,ticket:id});roundCue.show(results.summary?.title,true);if(growthResult.formal)showGrowthResult(id,submitted?null:{ok:false,unavailable:true});replayTicket=id;$('#pause').textContent='結果を隠す';replayQueued=true;document.body.classList.remove('playing','active');break;}}}
  const jumpWait=huntJumpRestRemaining(s,human);
  const visual=replayFrame?.state??s,visualHuman=controlledHuntActor(visual),visualGround=(x,z)=>trampolineSurface(visual,x,z),visualDt=replayFrame?replayFrame.delta:physicsTicks*STEP,visualPaused=replayFrame?visualDt<=0:paused;
  const fullReplay=!!replayFrame&&replay.scope==="full";
@@ -769,7 +813,7 @@ function draw(now){now=performance.now();const human=controlledHuntActor(s);cons
  const desktop=liveBroadcast.output.opened,screen=liveViews.showScreen(!paused&&!replayFrame&&s.phase==='playing');
  const output=desktop||screen?liveViews.begin(now,visual,visualHuman,{round:s,replaying:replayFrame?replay.scope:null,paused:visualPaused,desktop,screen,mainCamera:camera}):null;
  let curtainChanged=false;
- renderHuntActorPoses({actors,models,dt:visualDt,groundAt:visualGround,isIce:a=>worldSurface(a.x,a.z)==='ice',paused:visualPaused,human:visualHuman,onStep:replayFrame?null:stepSound,replayTime:replayFrame?.state.time},()=>{
+ renderHuntActorPoses({actors,models,match:visual,dt:visualDt,groundAt:visualGround,isIce:a=>worldSurface(a.x,a.z)==='ice',paused:visualPaused,human:visualHuman,onStep:replayFrame?null:stepSound,replayTime:replayFrame?.state.time},()=>{
   if(output?.opponent){
    const otherView={...visual,config:{...visual.config,mode:visual.config.mode==='hunt'?'escape':'hunt'}};
    actors.forEach((a,i)=>applyHuntActorVisibility(otherView,a,models[i],soleShadows[i]));
@@ -846,4 +890,7 @@ if(!homeMode&&new URLSearchParams(location.search).get('skyGallery')==='1'){
  document.body.classList.add('hunt-sky-gallery-mode');
  mountHuntSkyGallery(document,'blue',id=>{gallerySky=id;scenery.setMatchSky(id);dirty=true;});
 }
-startHuntFrameDriver(draw,{isInteractive:()=>started&&!paused&&!replay.active&&!renderRecovery.lost&&!document.hidden&&document.hasFocus()});
+function drawHuntFrame(now){
+ try{withHuntTerrain(s.rules,()=>draw(now));}catch(error){if(!renderer.getContext().isContextLost())throw error;}
+}
+startHuntFrameDriver(drawHuntFrame,{isInteractive:()=>started&&!paused&&!replay.active&&!renderRecovery.lost&&!document.hidden&&document.hasFocus()});

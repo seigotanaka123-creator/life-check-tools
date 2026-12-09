@@ -1,11 +1,34 @@
-import{huntDiveTilt}from'./imasora-sliding-tag-hunt-dive.mjs';
+import{huntDiveContactPose}from'./imasora-sliding-tag-hunt-body-touch.mjs';
 import{Vector3,Quaternion}from'./three.module.min.js';
-const divePoint=new Vector3();
 // Attachments live under the scene and must be placed while all actors' final
 // gait/jump matrices are applied, before those temporary poses are restored.
-export function renderHuntActorPoses({actors,models,dt,groundAt,isIce,paused,human,onStep,replayTime},draw){
- function next(i){if(i===models.length)return draw();const a=actors[i],m=models[i];if(a.dive){const root=m.root,position=root.position.clone(),pitch=root.rotation.x,angle=huntDiveTilt(a.dive),pivot=2.7,back=-pivot*Math.sin(angle),lift=m.diveLift??1.5;root.rotation.x+=angle;root.position.x+=Math.sin(a.yaw)*back;root.position.z+=Math.cos(a.yaw)*back;root.position.y+=(lift-pivot)*Math.sin(angle)**2+pivot*(1-Math.cos(angle));root.updateMatrixWorld(true);const b=m.diveBounds??{minX:-1,maxX:1,minY:0,maxY:5.4,minZ:-1,maxZ:1};let correction=0;for(const x of[b.minX,b.maxX])for(const y of[b.minY,b.maxY])for(const z of[b.minZ,b.maxZ]){divePoint.set(x,y,z).applyMatrix4(root.matrixWorld);correction=Math.max(correction,groundAt(divePoint.x,divePoint.z)+.03-divePoint.y);}root.position.y+=correction;root.updateMatrixWorld(true);try{return next(i+1);}finally{root.position.copy(position);root.rotation.x=pitch;root.updateMatrixWorld(true);}}return m.gait.render({owner:a,grounded:a.grounded,x:a.x,z:a.z,speed:Math.hypot(a.vx,a.vz),ice:a.slippery||isIce(a),groundAt,frozen:paused,onStep:a===human?onStep:null},dt,()=>m.action.render({owner:a,airborne:!a.grounded,stage:a.jumps,velocity:a.vy,height:a.y,elapsed:Number.isFinite(a.jumpAt)?replayTime-a.jumpAt:undefined,handsFree:!(a.item||a.pendingItem||a.flight||a.hook)},dt,()=>next(i+1)));}
- return next(0);
+export function renderHuntActorPoses({actors,models,match,dt,groundAt,isIce,paused,human,onStep,replayTime},draw){
+ function renderNext(index){
+  if(index===models.length)return draw();
+  const actor=actors[index],model=models[index],next=()=>renderNext(index+1);
+  if(actor.dive){
+   const root=model.root;
+   const position=root.position.clone(),rotation=root.rotation.clone();
+   const pose=huntDiveContactPose(actor,match);
+   root.position.fromArray(pose.position);
+   root.rotation.set(pose.pitch,pose.yaw,pose.roll,'YXZ');
+   root.updateMatrixWorld(true);
+   try{return next();}
+   finally{
+    root.position.copy(position);
+    root.rotation.copy(rotation);
+    root.updateMatrixWorld(true);
+   }
+  }
+  return model.gait.render({owner:actor,grounded:actor.grounded,x:actor.x,z:actor.z,
+   speed:Math.hypot(actor.vx,actor.vz),ice:actor.slippery||isIce(actor),groundAt,
+   frozen:paused,onStep:actor===human?onStep:null},dt,()=>model.action.render({
+    owner:actor,airborne:!actor.grounded,stage:actor.jumps,velocity:actor.vy,height:actor.y,
+    elapsed:Number.isFinite(actor.jumpAt)?replayTime-actor.jumpAt:undefined,
+    handsFree:!(actor.item||actor.pendingItem||actor.flight||actor.hook)
+   },dt,next));
+ }
+ return renderNext(0);
 }
 export function createHuntHandAttachments(){const handPosition=new Vector3(),offset=new Vector3(),rotation=new Quaternion();return{
  held(root,a,hand,pending){if(hand){hand.getWorldPosition(handPosition);hand.getWorldQuaternion(rotation);root.position.copy(handPosition).add(offset.set(0,.25,0).applyQuaternion(rotation));root.quaternion.copy(rotation);}else{root.position.set(a.x+.6,a.y+3.25,a.z);root.rotation.set(0,a.yaw,0);}root.scale.setScalar(pending?.55:.34);},

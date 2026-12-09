@@ -8,13 +8,13 @@
 main{max-width:1216px;margin:auto;padding:clamp(32px,8vh,88px) clamp(18px,5vw,72px)}h1{margin:0;font-size:clamp(32px,4vw,53px);line-height:1.25;letter-spacing:.015em}header p{margin:10px 0 28px;color:#e0d7c6}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}a{display:flex;flex-direction:column;color:inherit;text-decoration:none;background:#202a33eb;border:1px solid #6a7376;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px #090d172b}a:focus-visible,a:hover{outline:2px solid #f9d399;outline-offset:3px;background:#2b353d}
 canvas{width:100%;aspect-ratio:1.68;display:block;background:#33414c}article{display:flex;flex-direction:column;flex:1;padding:17px 20px 20px}.difficulty{color:#f3d2a4;font-weight:650;font-size:14px}h2{margin:4px 0 6px;font-size:25px}article p{margin:0 0 21px;color:#dddcd7;font-size:15px}footer{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid #58606a;font-size:14px}kbd{font:600 13px system-ui;color:#fcdeb7;border:1px solid #879094;border-radius:5px;padding:1px 6px;margin-right:4px}
-#stand-back,#control-display{margin-top:20px;padding:9px 16px;color:#fff4df;font:inherit;font-weight:650;border:1px solid #91a3a9;border-radius:10px;background:#243744;cursor:pointer}#stand-back:focus-visible,#control-display:focus-visible{outline:2px solid #f9d399;outline-offset:3px}
+#stand-back,#stand-back:focus-visible,#control-display:focus-visible{outline:2px solid #f9d399;outline-offset:3px}
 @media(max-width:780px){nav{grid-template-columns:1fr}a{display:grid;grid-template-columns:36% 1fr}canvas{align-self:center}article{padding:12px}article p{margin-bottom:8px}h2{font-size:21px}}
 html[data-control-display="touch"] kbd{display:none}
 </style></head>
-<body><main><header><h1>アマネ星を滑空する</h1><p>約3分の滑空で、谷の向こうの着陸地へ。水色の風の流れは飛ぶたびに変わります。</p></header><nav id="courses" aria-label="コース選択"></nav><button id="stand-back" type="button" aria-keyshortcuts="C" hidden>乗り場に戻る <kbd>C</kbd></button> <button id="control-display" type="button" aria-keyshortcuts="F2" hidden></button><p id="course-load-error" role="alert" hidden>コース一覧を読み込めませんでした。<button type="button" onclick="location.reload()">読み直す</button></p></main>
+<body><main><header><h1>アマネ星を滑空する</h1><p>約3分の滑空で、谷の向こうの着陸地へ。水色の風の流れは飛ぶたびに変わります。</p></header><nav id="courses" aria-label="コース選択"></nav><button id="stand-back" type="button" aria-keyshortcuts="C" hidden>乗り場に戻る <kbd>C</kbd></button> <p id="course-load-error" role="alert" hidden>コース一覧を読み込めませんでした。<button type="button" onclick="location.reload()">読み直す</button></p></main>
 <script type="module">
-  import('./flight-courses.mjs?v=121rf').catch(()=>{
+  import('./flight-courses.mjs?v=121u5-glide-courses').catch(()=>{
     document.getElementById('course-load-error').hidden=false;
     if(parent!==window&&new URLSearchParams(location.search).get('from')==='mountain-stand')
       parent.postMessage({type:'amane-glide-error'},location.origin);

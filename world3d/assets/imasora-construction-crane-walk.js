@@ -1,4 +1,4 @@
-import {cranePoint,craneChassisFrame,craneGroundHeight} from './imasora-construction-crane-ground.mjs?v=120ov';
+import {CRANE_ACCESS_STEP,cranePoint,craneChassisFrame,craneGroundHeight} from './imasora-construction-crane-ground.mjs?v=120ov';
 import {SKY_WALK_SPEED,SKY_JUMP_VELOCITY,SKY_JUMP_GRAVITY,beginThreeJump,landThreeJump,updateJumpHold} from './imasora-construction-locomotion.mjs?v=120od';
 import {inWorkArea,sharedSupply,assertVehicleField,workArea} from './imasora-construction-field-area.mjs?v=120ov';
 import {walkFactor} from './imasora-construction-travel-input.mjs?v=120lb';
@@ -15,7 +15,8 @@ export function craneWalkVolumes(s,{partsOnly=false}={}){
   if(partsOnly)return out;
   const v=s.rig.vehicle;
   const base=craneChassisFrame(s)?.position[1]??0;out.push({id:'vehicle',name:'車体',...v,y:base,w:68,h:44,d:86,angle:v.heading,step:false});
-  for(const side of[-1,1])out.push({id:'vehicle-step',name:'乗降ステップ',...cranePoint(s,side*35,0,-8),w:10,h:9.12,d:28,angle:v.heading,step:false});
+  const step=CRANE_ACCESS_STEP;
+  if(s.rig.mode!=='driving')for(const side of[-1,1])out.push({id:'vehicle-step',name:'乗降ステップ',...cranePoint(s,side*step.sideOffset,0,step.z),w:step.w,h:step.h,d:step.d,angle:v.heading,step:false});
   out.push(...craneOutriggerVolumes(s));
   return out;
 }

@@ -109,3 +109,9 @@
 .pump-direct-panel .pump-direct-action:disabled{opacity:1;background:linear-gradient(#f4f6f8,#dce9ee)!important;border-color:#b3cbd5;color:#5d727d!important}
 .pump-direct-panel button:active:not(:disabled),.pump-direct-mode:active:not(:disabled){transform:translateY(3px)}
 @media(max-height:450px){.pump-direct-mode{top:70px}.pump-direct-look{top:126px}.pump-direct-panel{bottom:max(8px,env(safe-area-inset-bottom));width:min(400px,calc(100% - 200px));padding:7px 10px}.pump-direct-panel p{font-size:14px!important}}
+.outdoor-sign-book{margin:8px 0;padding:8px;border:2px solid #97743c;border-radius:12px;background:#fff8e6}
+.outdoor-sign-book summary{padding:9px 2px;font-weight:750;cursor:pointer}
+.outdoor-sign-book select{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:6px;font:inherit}
+.outdoor-sign-book [data-colors]{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0}
+.outdoor-sign-book [data-colors] span{display:inline-flex;align-items:center;gap:5px}
+.outdoor-sign-book [data-colors] i{width:1em;height:1em;border:1px solid #615d53;border-radius:3px}

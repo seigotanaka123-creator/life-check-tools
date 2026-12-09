@@ -1,7 +1,7 @@
 import{receivingCargo,receivingCargoAligned,receivingCargoName}from'./imasora-construction-timber-cargo.mjs?v=120pv';
 import{BOARD_LIFT as H,BOARD_BAY as B,boardLiftInstalled,boardLiftHeight,boardBayLevels}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
 import{liftState,putLiftState,validateBoardLiftState}from'./imasora-construction-board-lift-state.mjs?v=120pv';
-import{highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=121rh';
 import{collides}from'./imasora-construction-crane.js?v=120pv';
 import{TIMBER_YARDS}from'./imasora-construction-yard-origins.mjs';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),key=r=>JSON.stringify([r.site,r.work.levels,r.work.blueprint,r.work.boardBayRetrofit,r.work.roomLayout,r.work.entranceDoor]),at=(a,b)=>Math.abs(a-b)<.001;

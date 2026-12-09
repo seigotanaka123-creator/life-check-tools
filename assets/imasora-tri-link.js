@@ -1,3 +1,4 @@
+import {bindArcadeGraphics} from "../world3d/assets/imasora-arcade-graphics.mjs?v=121t6-arcade-recovery";
 import {openArcadeCheckpoint,bindTriLinkSave} from './imasora-arcade-autosave.mjs?v=121gx';
 import {CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,createGameCue} from '../world3d/assets/imasora-construction-guide-data.mjs?v=121gx';
 import * as THREE from "./three.module.min.js";
@@ -713,7 +714,6 @@ class ImasoraTriLink3D {
     this.avatarTextureUrls = [];
     this.avatarLoadedCount = 0;
     this.lastTouch = null;
-    this.keeperAttackMemory = new Map();
     this.touchHistory = [];
     this.roundPath = [];
     this.decisivePath = [];
@@ -807,6 +807,8 @@ class ImasoraTriLink3D {
       keeperOffset: 0,
       keeperVelocity: 0,
       keeperTargetOffset: 0,
+      // This matchup resumes with the same three participants, including the flank each keeper learned.
+      keeperAttackBias: 0,
       keeperTravel: KEEPER_TRAVEL,
       keeperVisualHalfWidth: KEEPER_COLLIDER_RADIUS,
       keeperX: Math.cos(angle) * KEEPER_PATH_RADIUS,
@@ -1015,6 +1017,10 @@ class ImasoraTriLink3D {
     this.updateKeeperTelemetry(true);
     this.bindEvents();
     this.setupThree();
+    if (this.renderer) {
+      this.graphics = bindArcadeGraphics({renderer: this.renderer, stage: this.stage, onSuspend: () => this.releasePlayerInput()});
+      this.drawArena = () => this.paintScene();
+    }
     this.updateGoalPhysicsTelemetry();
     this.root.dataset.itl3GoalPhysicsSelfTest = JSON.stringify(this.goalPhysicsSelfTest());
     this.root.dataset.itl3WallSpringSelfTest = JSON.stringify(this.wallSpringSelfTest());
@@ -1034,7 +1040,7 @@ class ImasoraTriLink3D {
     const link = document.createElement("link");
     link.id = "imasora-tri-link-modern-style";
     link.rel = "stylesheet";
-    link.href = "./assets/imasora-tri-link-modern.css?v=120ds";
+    link.href = "./assets/imasora-tri-link-modern.css?v=121uz-map-output";
     document.head.appendChild(link);
   }
 
@@ -1188,7 +1194,7 @@ class ImasoraTriLink3D {
     this.onContextMenuBound = event => event.preventDefault();
     this.canvas?.addEventListener("contextmenu", this.onContextMenuBound);
     this.onKeyDown = event => {
-      if (this.previewOnly) return;
+      if (this.previewOnly || this.graphics?.blocked || this.gameplayOffscreen() || event.repeat) return;
       const key = event.key.toLowerCase();
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
         this.keyState.add(key);
@@ -1200,7 +1206,7 @@ class ImasoraTriLink3D {
       }
     };
     this.onKeyUp = event => {
-      if (this.previewOnly) return;
+      if (this.previewOnly || this.graphics?.blocked) return;
       const key = event.key.toLowerCase();
       this.keyState.delete(key);
       const movementKeys = ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"];
@@ -1210,6 +1216,15 @@ class ImasoraTriLink3D {
     };
     window.addEventListener("keydown", this.onKeyDown, { passive: false });
     window.addEventListener("keyup", this.onKeyUp);
+    if (!this.previewOnly) {
+      this.onPlayVisibility = () => {
+        this.lastTimestamp = 0;
+        if (this.gameplayOffscreen()) this.releasePlayerInput();
+      };
+      document.addEventListener("visibilitychange", this.onPlayVisibility);
+      window.addEventListener("blur", this.onPlayVisibility);
+      window.addEventListener("focus", this.onPlayVisibility);
+    }
     this.resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(this.boundResize) : null;
     this.resizeObserver?.observe(this.stage);
     window.addEventListener("resize", this.boundResize);
@@ -4247,7 +4262,7 @@ class ImasoraTriLink3D {
   }
 
   startMatch() {
-    if (this.running && !this.finished) return;
+    if (this.graphics?.blocked || this.running && !this.finished) return;
     this.resumeResult=null;
     this.matchSequence += 1;
     this.matchId = `${this.matchSessionId}-${this.matchSequence}`;
@@ -4604,9 +4619,32 @@ class ImasoraTriLink3D {
     brain.lastDecision = "ラリー再判断";
   }
 
+  gameplayOffscreen() {
+    return document.hidden || !this.previewOnly && !document.hasFocus();
+  }
+
+  releasePlayerInput() {
+    const wasDragging = this.dragging;
+    const usingKeys = this.keyState.size > 0;
+    this.keyState.clear();
+    this.onPointerUp({pointerId: this.pointerId});
+    if (usingKeys && !wasDragging) this.stopPlayerMalletMotion();
+  }
+
   loop(timestamp) {
     if (this.destroyed) return;
-    if(document.hidden||document.body.classList.contains('new-opening-active')||document.body.classList.contains('loading-screen-active')||this.autosaveBlocked){this.lastTimestamp=timestamp;this.keyState.clear();this.dragging=false;this.frame=requestAnimationFrame(this.boundLoop);return;}
+    if (this.graphics && !this.graphics.canAdvance(this.drawArena)) {
+      this.lastTimestamp = timestamp;
+      this.frame = requestAnimationFrame(this.boundLoop);
+      return;
+    }
+    if (this.gameplayOffscreen() || document.body.classList.contains('new-opening-active') ||
+        document.body.classList.contains('loading-screen-active') || this.autosaveBlocked) {
+      this.lastTimestamp = 0;
+      this.releasePlayerInput();
+      this.frame = requestAnimationFrame(this.boundLoop);
+      return;
+    }
     const delta = this.lastTimestamp ? Math.min(.05, Math.max(0, (timestamp - this.lastTimestamp) / 1000)) : 0;
     this.lastTimestamp = timestamp;
     const opening = this.running && !this.finished && this.openingRemaining > 0;
@@ -5143,10 +5181,8 @@ class ImasoraTriLink3D {
 
   rememberKeeperAttack(defender, scorer, lateral) {
     if (defender.index === 0 || scorer.index !== 0) return;
-    const matchup = JSON.stringify([defender.id, scorer.id]);
     const tendency = clamp(lateral / GOAL_PUCK_CENTER_HALF_WIDTH, -1, 1);
-    const previous = this.keeperAttackMemory.get(matchup) ?? 0;
-    this.keeperAttackMemory.set(matchup, previous * .35 + tendency * .65);
+    defender.keeperAttackBias = (defender.keeperAttackBias ?? 0) * .35 + tendency * .65;
   }
 
   keeperTrackingPlan(player, puck = this.puck) {
@@ -5177,9 +5213,7 @@ class ImasoraTriLink3D {
       && sectorDelta < MALLET_HALF_SECTOR * .92;
     const shouldTrack = player.active && puck.visible && this.serveTimer <= 0
       && (goalwardThreat || insideDefensiveSector);
-    const markup = player.active && player.index !== 0 && this.players?.[0]
-      ? this.keeperAttackMemory?.get(JSON.stringify([player.id, this.players[0].id])) ?? 0
-      : 0;
+    const markup = player.active && player.index !== 0 ? player.keeperAttackBias ?? 0 : 0;
     // The keeper anticipates before the shot, then reacts to the puck itself.
     const anticipation = goalwardThreat ? 0 : markup * keeperTravel * .53;
 
@@ -7481,10 +7515,14 @@ class ImasoraTriLink3D {
     this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, fov, .1);
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(lookTarget);
+    this.graphics.draw(this.drawArena);
+  }
+
+  paintScene() {
     if (this.sceneTarget && this.postScene && this.postCamera) {
       this.renderer.setRenderTarget(this.sceneTarget);
-      this.renderArenaWithOpaqueCharacters();
-      this.renderer.setRenderTarget(null);
+      try { this.renderArenaWithOpaqueCharacters(); }
+      finally { this.renderer.setRenderTarget(null); }
       this.renderer.render(this.postScene, this.postCamera);
     } else {
       this.renderArenaWithOpaqueCharacters();
@@ -7544,7 +7582,7 @@ class ImasoraTriLink3D {
   }
 
   onPointerDown(event) {
-    if (!this.running || this.finished || this.countdown > 0 || !this.players[0].active) return;
+    if (this.graphics?.blocked || this.gameplayOffscreen() || !this.running || this.finished || this.countdown > 0 || !this.players[0].active) return;
     this.resumeAudio();
     this.dragging = true;
     this.pointerId = event.pointerId;
@@ -7700,9 +7738,50 @@ class ImasoraTriLink3D {
       : "";
     panel.innerHTML = `<div class="itl3-result-card"><div class="itl3-result-rank">TERRITORY RESULT <b>01</b></div><small>COMMEMORATIVE MATCH CARD</small><h2>${escapeHtml(record.winnerName)}<em>TERRITORY CHAMPION</em></h2><p>${escapeHtml(formatDate(record.playedAt))}　//　${escapeHtml(record.reason)}</p>${constructionReward}<div class="itl3-photo">${record.participants.map((participant, index) => `<div class="itl3-photo-person${participant.id === record.winnerId ? " is-winner" : ""}"><span>0${index + 1}</span><div>${participant.art || fallbackArt(participant.name, participant.color)}</div><strong>${escapeHtml(participant.name)}</strong><small>AREA ${Number(participant.territory) || 0}/${record.territoryTotal || TERRITORY_SECTOR_COUNT}</small></div>`).join("")}</div><div class="itl3-result-actions"><button type="button" class="itl3-primary" data-itl3-rematch><span>REPLAY</span><b>もう一度対戦</b><i>›</i></button><button type="button" class="itl3-secondary" data-itl3-close-result>アリーナを見る</button>${returnToArcade}</div></div>`;
     this.stage.appendChild(panel);
+    this.bindResultImage(record, panel.querySelector('.itl3-result-actions'), panel.firstElementChild);
     panel.querySelector("[data-itl3-rematch]")?.addEventListener("click", () => this.startMatch());
     panel.querySelector("[data-itl3-close-result]")?.addEventListener("click", () => panel.remove());
     panel.querySelector("[data-itl3-return-arcade]")?.addEventListener("click", () => this.onReturnToArcade());
+  }
+
+  bindResultImage(record, actions, card, inHistory = false) {
+    const saveImage = document.createElement('button'), imageStatus = document.createElement('p');
+    saveImage.type = 'button';
+    saveImage.className = 'itl3-secondary';
+    saveImage.dataset.itl3SaveResultImage = '';
+    saveImage.textContent = inHistory ? '画像で保存' : '対戦結果を画像で保存';
+    if (inHistory) saveImage.setAttribute('aria-label', `${formatDate(record.playedAt || record.savedAt)}の対戦結果を画像で保存`);
+    imageStatus.className = 'itl3-result-image-note';
+    imageStatus.setAttribute('role', 'status');
+    imageStatus.hidden = true;
+    actions.append(saveImage);
+    card.append(imageStatus);
+    let photo;
+    const showPhotoStatus = text => { imageStatus.textContent = text; imageStatus.hidden = !text; };
+    saveImage.onclick = async () => {
+      if (saveImage.disabled) return;
+      saveImage.disabled = true;
+      showPhotoStatus('画像を準備しています。');
+      try {
+        if (!photo) {
+          const [{createGamePhotoOutput}, {drawTriLinkResultImage}] = await Promise.all([
+            import('../world3d/assets/imasora-game-photo-output.mjs?v=121uz-map-output'),
+            import('../world3d/assets/imasora-tri-link-result-image.mjs?v=121uz-map-output')
+          ]);
+          if (!card.isConnected || this.destroyed) return;
+          photo = createGamePhotoOutput({
+            canvas: drawTriLinkResultImage(record, PLAYER_ANGLES),
+            getScene: () => card.isConnected && !this.destroyed ? 'トライリンク対戦結果' : null,
+            onChange(text) { saveImage.disabled = photo.pending; showPhotoStatus(text); }
+          });
+        }
+        if (photo.request()) photo.captureFrame();
+        else saveImage.disabled = false;
+      } catch {
+        saveImage.disabled = false;
+        showPhotoStatus('画像を保存できませんでした。もう一度お試しください。');
+      }
+    };
   }
 
   renderMemories() {
@@ -7718,6 +7797,13 @@ class ImasoraTriLink3D {
       const territoryLabel = Number.isFinite(territory) ? `　AREA ${territory}/${Number(memory?.territoryTotal) || TERRITORY_SECTOR_COUNT}` : "";
       return `<article class="itl3-memory-card"><strong>${escapeHtml(winnerName)} WIN</strong><span>${escapeHtml(formatDate(memory?.playedAt || memory?.savedAt))}　${escapeHtml(reason)}${escapeHtml(territoryLabel)}</span></article>`;
     }).join("");
+    Array.from(this.memoryList.children).forEach((card, index) => {
+      const memory = this.memories[index];
+      if (!memory?.winnerName || !Array.isArray(memory.participants) || memory.participants.length !== 3 ||
+          !memory.participants.every(player => player?.name && Number.isFinite(Number(player.territory))) ||
+          !memory.participants.some(player => player.id === memory.winnerId)) return;
+      this.bindResultImage(memory, card, card, true);
+    });
   }
 
   updateScoreboard() {
@@ -7982,12 +8068,18 @@ class ImasoraTriLink3D {
     window.removeEventListener("resize", this.boundResize);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
+    if (this.onPlayVisibility) {
+      document.removeEventListener("visibilitychange", this.onPlayVisibility);
+      window.removeEventListener("blur", this.onPlayVisibility);
+      window.removeEventListener("focus", this.onPlayVisibility);
+    }
     this.canvas?.removeEventListener("pointerdown", this.onPointerDownBound);
     this.canvas?.removeEventListener("pointermove", this.onPointerMoveBound);
     this.canvas?.removeEventListener("pointerup", this.onPointerUpBound);
     this.canvas?.removeEventListener("pointercancel", this.onPointerUpBound);
     this.canvas?.removeEventListener("lostpointercapture", this.onPointerUpBound);
     this.canvas?.removeEventListener("contextmenu", this.onContextMenuBound);
+    this.graphics?.dispose();
     this.root.querySelectorAll("[data-itl3-character]").forEach(element => window.clearTimeout(element._itl3ReactionTimer));
     this.audioContext?.close?.().catch?.(() => {});
     if (this.scene) {

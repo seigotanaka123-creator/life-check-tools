@@ -27,6 +27,7 @@ function children(value){const id=get(value)?.id;return id?entries.filter(e=>e.p
 return Object.freeze({VERSION,entries:Object.freeze(entries),get,name,currentId,currentName,followChosenLineage,record,text,children});
 });
 /* END MONSTER NAME REGISTRY */
+import {bindArcadeGraphics} from "../world3d/assets/imasora-arcade-graphics.mjs?v=121t6-arcade-recovery";
 import * as THREE from "./three.module.min.js";
 import "./imasora-character-360.js";
 import {pulseGameMilestone} from '../world3d/assets/imasora-construction-guide-data.mjs?v=121gy';
@@ -4834,6 +4835,16 @@ class ImasoraJackpotCoinPusherGame {
       this.syncPinDrawBatches();
       this.renderer.compile(this.scene, this.camera);
     }
+    this.graphics = bindArcadeGraphics({
+      renderer: this.renderer, stage: this.els.stage,
+      onSuspend: () => {
+        this.endBottomRotaryHandleStopLeverHold();
+        this.endBottomRotaryHandleDrag();
+        this.suspendMachineAudio();
+      },
+      onResume: () => this.resumeNavigationAudio()
+    });
+    this.drawMachine = () => this.renderer.render(this.scene, this.camera);
     this.lastTimestamp = performance.now();
     this.frame = requestAnimationFrame(this.boundLoop);
   }
@@ -11813,7 +11824,7 @@ class ImasoraJackpotCoinPusherGame {
   }
 
   launchCoin() {
-    if (this.navigationPaused || this.pendingStationChange) return false;
+    if (this.gameplayOffscreen() || this.graphics?.blocked || this.navigationPaused || this.pendingStationChange) return false;
     if (
       this.gameOver
       || this.launchCooldown > 0
@@ -11921,7 +11932,7 @@ class ImasoraJackpotCoinPusherGame {
   }
 
   onStrokeInput(event) {
-    this.setStrokeDisplayValue(event.currentTarget.value);
+    if (!this.gameplayOffscreen() && !this.graphics?.blocked) this.setStrokeDisplayValue(event.currentTarget.value);
   }
 
   isPointerOnBottomRotaryHandleStopLever(event) {
@@ -11955,7 +11966,8 @@ class ImasoraJackpotCoinPusherGame {
 
   beginBottomRotaryHandleStopLeverHold(event) {
     if (
-      this.layoutEditing
+      this.gameplayOffscreen() || this.graphics?.blocked
+      || this.layoutEditing
       || this.gameOver
       || this.bottomRotaryHandleStopLeverPointerId !== null
       || event.isPrimary === false
@@ -12080,7 +12092,8 @@ class ImasoraJackpotCoinPusherGame {
 
   beginBottomRotaryHandleDrag(event) {
     if (
-      this.layoutEditing
+      this.gameplayOffscreen() || this.graphics?.blocked
+      || this.layoutEditing
       || this.gameOver
       || this.credits <= 0
       || this.bottomRotaryHandleDragging
@@ -15168,7 +15181,7 @@ class ImasoraJackpotCoinPusherGame {
   }
 
   toggleAuto() {
-    if (this.gameOver || this.credits <= 0 || this.layoutEditing) return;
+    if (this.gameplayOffscreen() || this.graphics?.blocked || this.gameOver || this.credits <= 0 || this.layoutEditing) return;
     this.primeLaunchSound();
     const wasHandleLocked = this.bottomRotaryHandleLocked;
     if (!this.autoEnabled) this.endBottomRotaryHandleDrag();
@@ -15182,7 +15195,7 @@ class ImasoraJackpotCoinPusherGame {
   }
 
   clearPachinkoJam() {
-    if (this.gameOver || this.layoutEditing) return 0;
+    if (this.gameplayOffscreen() || this.graphics?.blocked || this.gameOver || this.layoutEditing) return 0;
     const removedCount = this.pachinkoTokens.length;
     for (let index = removedCount - 1; index >= 0; index -= 1) {
       this.removePachinkoToken(index);
@@ -15237,6 +15250,10 @@ class ImasoraJackpotCoinPusherGame {
     window.addEventListener("pagehide", this.boundPageHide);
     window.addEventListener("storage", this.boundCheckpointStorage);
     document.addEventListener("visibilitychange", this.boundVisibility);
+    if (!this.previewOnly) {
+      window.addEventListener("blur", this.boundVisibility);
+      window.addEventListener("focus", this.boundVisibility);
+    }
     this.resizeObserver = new ResizeObserver(this.boundResize);
     this.resizeObserver.observe(this.els.stage);
   }
@@ -19993,7 +20010,7 @@ class ImasoraJackpotCoinPusherGame {
     const now = performance.now();
     const previous = this.rewardedCmLastTimestamp ?? now;
     this.rewardedCmLastTimestamp = now;
-    if (document.hidden || this.navigationPaused || this.checkpointSuperseded) return;
+    if (this.gameplayOffscreen() || this.graphics?.blocked || this.navigationPaused || this.checkpointSuperseded) return;
     this.rewardedCmElapsed = Math.min(
       ADDITIONAL_INVESTMENT_CM_SECONDS,
       this.rewardedCmElapsed + Math.max(0, (now - previous) / 1000)
@@ -20128,29 +20145,39 @@ class ImasoraJackpotCoinPusherGame {
     if (paused) {
       this.endBottomRotaryHandleStopLeverHold();
       this.endBottomRotaryHandleDrag();
-      this.navigationAudio.clear();
-      for (const sound of this.navigationSounds()) {
-        sound.navigationPaused = true;
-        if (sound.context && sound.context.state !== 'closed') {
-          try { sound.context.suspend().catch(() => {}); } catch {}
-        }
-        for (const audio of [sound.audio, ...(sound.instances || [])]) {
-          if (audio && (!audio.paused || sound.pendingPlay)) this.navigationAudio.add(audio);
-          audio?.pause();
-        }
-      }
-      this.launchSoundInstances.forEach(audio => audio.pause());
+      this.suspendMachineAudio();
     } else {
-      for (const sound of this.navigationSounds()) sound.navigationPaused = false;
-      if (!document.hidden) this.resumeNavigationAudio();
       this.lastTimestamp = performance.now();
-      if (!document.hidden) this.frame = requestAnimationFrame(this.boundLoop);
+      if (!this.gameplayOffscreen()) {
+        this.resumeNavigationAudio();
+        this.frame = requestAnimationFrame(this.boundLoop);
+      }
     }
     return true;
   }
 
-  resumeNavigationAudio() {
+  suspendMachineAudio() {
+    if (this.machineAudioSuspended) return;
+    this.machineAudioSuspended = true;
+    this.navigationAudio.clear();
     for (const sound of this.navigationSounds()) {
+      sound.navigationPaused = true;
+      if (sound.context && sound.context.state !== "closed") {
+        try { sound.context.suspend().catch(() => {}); } catch {}
+      }
+      for (const audio of [sound.audio, ...(sound.instances || [])]) {
+        if (audio && (!audio.paused || sound.pendingPlay)) this.navigationAudio.add(audio);
+        audio?.pause();
+      }
+    }
+    this.launchSoundInstances.forEach(audio => audio.pause());
+  }
+
+  resumeNavigationAudio() {
+    if (this.navigationPaused || this.graphics?.blocked || this.gameplayOffscreen()) return;
+    this.machineAudioSuspended = false;
+    for (const sound of this.navigationSounds()) {
+      sound.navigationPaused = false;
       if (sound.context && sound.context.state !== 'closed') {
         try { sound.context.resume().then(() => sound.sync(), () => {}); } catch {}
       }
@@ -20209,17 +20236,23 @@ class ImasoraJackpotCoinPusherGame {
     return true;
   }
 
+  gameplayOffscreen() {
+    return document.hidden || !this.previewOnly && !document.hasFocus();
+  }
+
   onVisibilityChange() {
+    const offscreen = this.gameplayOffscreen();
     this.rewardedCmLastTimestamp = performance.now();
     if (document.hidden) this.flushPlayCheckpoint();
-    else if (this.restartExpiredInterruption()) return;
+    else if (!offscreen && this.restartExpiredInterruption()) return;
     if (this.navigationPaused) {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       return;
     }
-    if (!document.hidden && this.navigationAudio.size) this.resumeNavigationAudio();
-    if (document.hidden) {
+    if (!offscreen && this.machineAudioSuspended) this.resumeNavigationAudio();
+    if (offscreen) {
+      this.suspendMachineAudio();
       this.checkerWaitSound.pause();
       this.wingOpenSound.stop();
       this.attackerEntrySound.stop();
@@ -20239,13 +20272,13 @@ class ImasoraJackpotCoinPusherGame {
     }
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    if (document.hidden) {
+    if (offscreen) {
       this.endBottomRotaryHandleStopLeverHold();
       this.endBottomRotaryHandleDrag();
       this.flushPinLayoutSave();
     }
     this.lastTimestamp = performance.now();
-    if (!document.hidden && !this.destroyed) {
+    if (!offscreen && !this.destroyed) {
       this.renderer.shadowMap.needsUpdate = true;
       this.frame = requestAnimationFrame(this.boundLoop);
     }
@@ -20307,8 +20340,13 @@ class ImasoraJackpotCoinPusherGame {
   loop(timestamp) {
     if (this.destroyed) return;
     if(document.body?.classList.contains('new-opening-active')||document.body?.classList.contains('loading-screen-active')){this.lastTimestamp=timestamp;this.frame=requestAnimationFrame(this.boundLoop);return;}
-    if (document.hidden || this.navigationPaused) {
+    if (this.gameplayOffscreen() || this.navigationPaused) {
       this.frame = 0;
+      return;
+    }
+    if (!this.graphics.canAdvance(this.drawMachine)) {
+      this.lastTimestamp = timestamp;
+      this.frame = requestAnimationFrame(this.boundLoop);
       return;
     }
     this.checkpointFrameActive = true;
@@ -20371,14 +20409,14 @@ class ImasoraJackpotCoinPusherGame {
       this.renderer.shadowMap.needsUpdate = true;
       this.lastShadowRenderTimestamp = timestamp;
     }
-    this.renderer.render(this.scene, this.camera);
-    if (this.updateStationChange(delta)) return;
+    if (this.graphics.draw(this.drawMachine) && this.updateStationChange(delta)) return;
     this.frame = requestAnimationFrame(this.boundLoop);
   }
 
   destroy() {
     if (this.destroyed) return;
     this.flushPlayCheckpoint();
+    this.graphics?.dispose();
     this.navigationAudio.clear();
     this.pendingStationChange = null;
     this.digitalSpinSound.destroy();
@@ -20447,6 +20485,8 @@ class ImasoraJackpotCoinPusherGame {
     window.removeEventListener("pagehide", this.boundPageHide);
     window.removeEventListener("storage", this.boundCheckpointStorage);
     document.removeEventListener("visibilitychange", this.boundVisibility);
+    window.removeEventListener("blur", this.boundVisibility);
+    window.removeEventListener("focus", this.boundVisibility);
     this.clearPinDrawBatches();
     disposePachicoinSceneResources(this.scene, this.textures);
     this.launchSoundInstances?.forEach(audio => {

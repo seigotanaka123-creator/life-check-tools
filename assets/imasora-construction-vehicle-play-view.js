@@ -20,7 +20,7 @@ export function createVehiclePlayGate(clearInput){
 
 // All working vehicles reserve their own dock beside/below the actual canvas.
 // Existing controls are moved, so their safety checks and handlers are retained.
-export function createVehiclePlayView({panel,canvas,prefix,groups,quick,clearInput,refresh}){
+export function createVehiclePlayView({panel,canvas,prefix,groups,quick,clearInput,refresh,attachVideoOutput=null}){
   // Idle vehicle information belongs beside the scene, never over its touch pad.
   // Reuse one adjacent dock; move the same controls back for an active session.
   const viewport=canvas.parentElement;
@@ -63,6 +63,7 @@ export function createVehiclePlayView({panel,canvas,prefix,groups,quick,clearInp
   for(const el of [...footer.children])menuActions.append(el);
   const helpButton=document.createElement('button');helpButton.type='button';helpButton.textContent='動きで使い方を見る';helpButton.onclick=()=>{clearInput();openConstructionGuide({ww:'water',ws:'soil',wt:'crane'}[prefix]||'controls');};menuActions.prepend(helpButton);
   menu.querySelector('.gv-menu-body').append(details);
+  const videoControls=attachVideoOutput?.(menu.querySelector('.gv-menu-body'));
   // An unclassified control must remain accessible rather than silently disappear.
   for(const el of active.querySelectorAll('button,select'))info.append(el.closest('label')||el);
   active.replaceChildren(nav,pages,quickRow,menu);
@@ -73,7 +74,7 @@ export function createVehiclePlayView({panel,canvas,prefix,groups,quick,clearInp
   details.addEventListener('toggle',()=>{if(gate.active&&details.open)setPaused(true);});
   function syncMenu(){menu.hidden=!menuOpened;menuButton.setAttribute('aria-expanded',String(menuOpened));panel.classList.toggle('gv-menu-open',menuOpened);}
   function closeMenu({force=false,focus=true}={}){if((lastBusy||restoreView?.locked)&&!force)return false;if(!force&&restoreView?.close()===false)return false;menuOpened=false;details.open=false;syncMenu();if(focus&&gate.active)menuButton.focus({preventScroll:true});refresh();return true;}
-  menuButton.addEventListener('click',()=>{if(!gate.active||lastBusy||menuOpened)return;pausedBeforeMenu=gate.paused;menuOpened=true;gate.setPaused(true);details.open=false;menu.querySelector('.gv-menu-vehicle').textContent=q('header strong').textContent.replace(/\s*v\d+(?:[.-]\S*)?\s*$/i,'');syncMenu();refresh();heading.focus({preventScroll:true});menu.querySelector('.gv-menu-body').scrollTop=0;});
+  menuButton.addEventListener('click',()=>{if(!gate.active||lastBusy||menuOpened)return;pausedBeforeMenu=gate.paused;menuOpened=true;gate.setPaused(true);details.open=false;menu.querySelector('.gv-menu-vehicle').textContent=q('header strong').textContent.replace(/\s*v\d+(?:[.-]\S*)?\s*$/i,'');syncMenu();refresh();void videoControls?.prepare();heading.focus({preventScroll:true});menu.querySelector('.gv-menu-body').scrollTop=0;});
   closeButton.addEventListener('click',()=>closeMenu());
   menu.addEventListener('pointerdown',event=>{backdropStart=event.target===menu;});
   menu.addEventListener('click',event=>{

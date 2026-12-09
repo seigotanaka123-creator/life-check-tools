@@ -10,7 +10,7 @@ const FULL_REPLAY_HZ=10,HIGHLIGHT_LIMIT=32;
 const EMPTY_GADGETS=Object.freeze([]);
 const immediateEffects=new Set(['cloak','sunglasses','radar','mirror','speed']);
 export const HUNT_FULL_REPLAY_CAPACITY=MATCH_SECONDS*FULL_REPLAY_HZ+2;
-const fields=['owner','id','kind','type','audience','x','y','z','vx','vy','vz','yaw','radius','grounded','jumps','slippery','item','readyAt','lift','bobPhase','until','ringingUntil','spawnedAt','attached','trampolineSupport','at','fake','used','usedAt','matRadius','top','launch'];
+const fields=['owner','id','contactKey','kind','type','audience','x','y','z','vx','vy','vz','yaw','radius','grounded','jumps','slippery','item','readyAt','lift','bobPhase','until','ringingUntil','spawnedAt','attached','trampolineSupport','at','fake','used','usedAt','matRadius','top','launch'];
 function row(a){if(!a)return null;const out={};for(const k of fields)if(['number','string','boolean'].includes(typeof a[k])||a[k]===null)out[k]=a[k];return out;}
 function shareEffects(source,previous){
  if(previous){

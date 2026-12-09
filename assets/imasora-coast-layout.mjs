@@ -1,5 +1,5 @@
-import {coastIslandHeight,coastReefCut,coastReefBed} from './imasora-coast-sea-regions.mjs?v=120mu';
-import {coastIslandGroundHeight} from './imasora-coast-island-ground.mjs?v=120mu';
+import {coastIslandHeight,coastReefCut,coastReefBed} from './imasora-coast-sea-regions.mjs?v=121rg';
+import {coastIslandGroundHeight} from './imasora-coast-island-ground.mjs?v=121rg';
 // World units match the existing avatar. Old plots keep their original origin.
 export const COAST_WORLD = Object.freeze({width:70000,depth:190000,layoutWidth:540,layoutDepth:360});
 export const COAST_WATER_Y = -4.5;

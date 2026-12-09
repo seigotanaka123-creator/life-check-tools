@@ -1,8 +1,8 @@
 // Explicit rollback of one closed vehicle work scope, never its material ledger.
 import {canonical} from './imasora-construction-state.js';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {unpackRecoveryBundle,MAX_RECOVERY_FILE} from './imasora-world-recovery-bundle.js?v=120pv';
-import * as W from './imasora-construction-world-water.js?v=120ov';
+import * as W from './imasora-construction-world-water.js?v=121rh';
 import * as S from './imasora-construction-world-soil.js?v=120pv';
 import * as T from './imasora-construction-world-timber.js?v=120pv';
 export const MAX_VEHICLE_RESTORE_INPUT=MAX_RECOVERY_FILE;
@@ -44,6 +44,7 @@ function validateCandidate(current,kind,candidate){
   exact(candidate,['work','boundary']);const boundary=vehicleRestoreBoundary(current,kind);
   const old=current.world[vehicleRestoreSpec(kind).key],field=w=>(w?.work?.loader??w?.work?.rig)?.vehicle?.field??null;
   check(old.schema===candidate.work?.schema&&equal(field(old),field(candidate.work)),'この記録は駐車場へ移す前のものです。車だけを前の場所へ戻すことはできません。');
+  if(kind==='water'){const gardenEntries=t=>t.events.filter(e=>e.kind==='garden'||e.kind==='garden-undo');check(equal(gardenEntries(old),gardenEntries(candidate.work)),'花壇へ水を渡した記録が異なるため、給水車だけを前の状態へ戻せません。');}
   check(equal(boundary,candidate.boundary),'購入・受取・保管量または区画が現在と違います。この控えでは復元できません。');
   safeWork(kind,candidate.work,boundary.received);
   check(candidate.work.siteIndex===boundary.siteIndex&&inUse(kind,candidate.work)===boundary.inUse,'復元する作業の区画・使用量が一致しません。');

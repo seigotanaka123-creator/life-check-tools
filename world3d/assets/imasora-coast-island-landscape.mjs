@@ -1,8 +1,8 @@
 import {FRUITS,islandTreeRecords,fruitLanding} from './imasora-coast-tree-fruits.mjs?v=120ne';
-import {buildIslandTerrain,finishIslandTerrain} from './imasora-coast-island-terrain.mjs?v=120mu';
+import {buildIslandTerrain,finishIslandTerrain} from './imasora-coast-island-terrain.mjs?v=121rg';
 import {islandRockRecords,readCoastPebbles} from './imasora-coast-pebble-crabs.mjs?v=120nd';
 import * as T from './three.module.min.js';
-import {COAST_ISLANDS,islandRelief} from './imasora-coast-sea-regions.mjs?v=120mu';
+import {COAST_ISLANDS,islandRelief} from './imasora-coast-sea-regions.mjs?v=121rg';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs?v=120mt';
 // Alpha-tested leaf sprays keep the crown open, with visible branches and sky gaps.
 function leafSpray(){const size=128,data=new Uint8Array(size*size*4);for(let n=0;n<160;n++){const a=n*2.399,r=Math.sqrt(rnd(n+34))*.43,cx=.5+Math.cos(a)*r,cy=.5+Math.sin(a)*r,rx=.022+rnd(n+20)*.025,ry=.018+rnd(n+90)*.025;for(let y=Math.max(0,Math.floor((cy-ry)*size));y<Math.min(size,(cy+ry)*size);y++)for(let x=Math.max(0,Math.floor((cx-rx)*size));x<Math.min(size,(cx+rx)*size);x++){const d=((x/size-cx)/rx)**2+((y/size-cy)/ry)**2;if(d>1)continue;const k=(y*size+x)*4,v=150+rnd(n+99)*90;data[k]=v*.85;data[k+1]=v;data[k+2]=v*.71;data[k+3]=255;}}const t=new T.DataTexture(data,size,size,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}

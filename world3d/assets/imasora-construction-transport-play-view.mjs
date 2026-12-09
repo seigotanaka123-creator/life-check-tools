@@ -1,29 +1,29 @@
 import {setConstructionNoticeTone} from './imasora-construction-vehicle-play-view.js?v=121gg';
 import {EX} from './imasora-construction-excavator.js?v=120ov';
 import {createParkingReturn,createDumpArrivalMarkers} from './imasora-construction-parking-view.mjs?v=121gg';
-import{createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=120pv';
-import{gardenEarthReserved}from'./imasora-construction-garden.mjs?v=120ps';
+import{createTransportSoilGuard,createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
+import{gardenEarthReserved}from'./imasora-construction-garden.mjs?v=121rh';
 import {unopenedGround,hasQuarryRange,hasContinuousQuarry,hasSummitFace} from './imasora-construction-field-earth.mjs?v=120ov';
-import {transportSiteHoles} from './imasora-construction-transport-site.mjs?v=120pv';
+import {transportSiteHoles} from './imasora-construction-transport-site.mjs?v=121t3-reservation-index';
 import {nativeQuarryWorldHeight} from './imasora-construction-native-dump-support.mjs?v=120pv';
 import {quarryDropPose} from './imasora-construction-transport-drive.mjs?v=121gf';
 import {CONSTRUCTION_STEERING_FACTOR} from './imasora-construction-shared-field.mjs?v=120ey';
-import {transportSceneActionAllowed,transportSceneScoopTargetAllowed} from './imasora-construction-transport-scene-contact.mjs?v=121ea';
+import {transportSceneActionAllowed,transportSceneHandDigTargetAllowed,transportSceneScoopTargetAllowed} from './imasora-construction-transport-scene-contact.mjs?v=121ul-shovel-hint-contact';
 import {clusteredStorageBin,nativeStorageBin,transportFences} from './imasora-construction-transport-field.mjs?v=120ov';
-import {shovelMachines,shovelDumpObstacles,shovelSegmentHits,shovelNearbySoil} from './imasora-construction-shovel-work.mjs?v=120pv';
+import {shovelMachines,shovelDumpObstacles,shovelSegmentHits,shovelNearbySoil} from './imasora-construction-shovel-work.mjs?v=121ug-shovel-concrete';
 import {createThreeJump,bindJumpButton,SKY_RUN_SPEED,jumpClearance,createTravelAcceleration} from './imasora-construction-locomotion.mjs?v=121d1';
 import {constructionVehicleLock} from './imasora-construction-shared-field.mjs?v=120ey';
-import {EXCAVATOR_KEYS,rainWorksCutZones,rainExcavatorRoute,rainExcavatorPoint,rainExcavatorParked,rainConstructionTrialLimit,rainExcavatorTrialCut,rainDumpArrivalRoute,rainDumpHaulRoute,rainDumpWorldPoint,rainDumpRouteStart,rainDumpRoutePosition,rainDumpParked,rainDumpOutsideGarage,rainDumpGuidancePoints,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue} from './imasora-construction-guide-data.mjs?v=121id';
+import {EXCAVATOR_KEYS,rainWorksCutZones,rainExcavatorRoute,rainExcavatorPoint,rainExcavatorParked,rainConstructionTrialLimit,rainExcavatorTrialCut,rainDumpArrivalRoute,rainDumpHaulRoute,rainDumpWorldPoint,rainDumpRouteStart,rainDumpRoutePosition,rainDumpParked,rainDumpOutsideGarage,rainDumpGuidancePoints,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue} from './imasora-construction-guide-data.mjs?v=121sf-summit-approach';
 import {openConstructionGuide,constructionOverlayOpen} from './imasora-construction-overlays.mjs?v=120gm';
 import {createWorldExcavationModel,disposeWorldExcavationModel,EXCAVATION_FENCES} from './imasora-construction-world-excavation-model.js?v=121cy';
-import {createShovelWorkView} from './imasora-construction-shovel-work-view.mjs?v=121fx';
+import {createShovelWorkView} from './imasora-construction-shovel-work-view.mjs?v=121u9-dump-clearance';
 import {WorldTransportWorkSession} from './imasora-construction-transport-work-session.mjs?v=121e8';
 import {TransportPlaySession,transportWorkMoving,deferShortScoopAutosave} from './imasora-construction-transport-play-session.mjs?v=121ci';
-import {transportSiteOrigin,transportWorldPose,transportSiteOpening,transportSiteReserved,transportGroundHeightReader,transportGroundUpperBound,createTransportVehicleProbe,createTransportWalkingColliders} from './imasora-construction-transport-site.mjs?v=121gz';
+import {transportSiteOrigin,transportWorldPose,transportSiteOpening,transportSiteReserved,transportGroundHeightReader,transportGroundUpperBound,createTransportVehicleProbe,createTransportWalkingColliders} from './imasora-construction-transport-site.mjs?v=121t3-reservation-index';
 import * as m from './imasora-construction-fragment-scoop.mjs?v=120pv';
 import {bucketPlanPose,linkedExcavatorSeat} from './imasora-construction-bucket-dump.mjs?v=120pv';
-import {dumpUnloadReady,dumpUnloadVisual,dumpStorageContact} from './imasora-construction-dump-work.mjs?v=121gf';
-import {shovelJobReady,shovelDigTargets,shovelLoadTarget,shovelDropTarget,shovelStorageTarget,shovelStorageContact,shovelVisibleSource,shovelToolPose,shovelDumpPoint} from './imasora-construction-shovel-work.mjs?v=120pv';
+import {dumpUnloadReady,dumpUnloadVisual,dumpStorageContact,inspectDumpUnload} from './imasora-construction-dump-work.mjs?v=121ud-concrete-soil';
+import {shovelJobReady,shovelDigTargets,shovelLoadTarget,shovelDropTarget,shovelStorageTarget,shovelStorageContact,shovelVisibleSource,shovelToolPose,shovelDumpPoint} from './imasora-construction-shovel-work.mjs?v=121ug-shovel-concrete';
 import {transportWorkProgress} from './imasora-construction-transport-play-progress.mjs?v=120pv';
 import {storageDisplay,storageAmountText} from './imasora-construction-storage-display.mjs?v=120pv';
 import {soilTransportTotals,SOIL_CAPACITY} from './imasora-construction-soil-transport.mjs?v=120pv';
@@ -43,6 +43,7 @@ import {createConstructionAutoSaveGate,constructionLifecycleSave} from './imasor
 export function constructionTravelDirection(code,mode){return ['KeyX','x'].includes(code)&&['excavating','driving'].includes(mode)?'south':travelDirection(code);}
 const SCOOP_APPROACH_RATE=9;
 const SCOOP_WORK_RATE=3;
+const scoopOperation=(basin,aimed)=>basin?'startBasinScoop':aimed?'startAimedScoop':'startScoopDump';
 const scoopApproachRate=plan=>plan.kind?.startsWith('basin')?4.5:SCOOP_APPROACH_RATE;
 const driveDirections=[['forward','前進'],['back','後進'],['secondary','後進']];
 const transportDirections={
@@ -60,6 +61,7 @@ const excavatorActions={
  ['Key'+EXCAVATOR_KEYS.pourDump]:'pourDump',
  KeyQ:'leaveExc',
 };
+const dumpActions={KeyH:'storeDump',KeyG:'unload',KeyO:'leave'};
 export function constructionPressedActions(keys,mode){
  const actions=new Set(),has=(...codes)=>codes.some(code=>keys.has(code));
  if(mode==='excavating'){
@@ -70,7 +72,7 @@ export function constructionPressedActions(keys,mode){
   if(has('KeyL'))actions.add('right');
   for(const [id,code] of excavatorArmControls)if(has(code))actions.add(id);
  }else if(mode==='driving'){
-  if(has('KeyH'))actions.add('storeDump');
+  for(const code of keys){const action=dumpActions[code];if(action&&action!=='leave')actions.add(action);}
  }else if(mode==='foot'){
   if(has('KeyG'))actions.add('earthPlace');
   if(has('KeyR'))actions.add('earthRemove');
@@ -82,8 +84,9 @@ export function constructionPressedActions(keys,mode){
 
 export function constructionCameraBaseYaw(work){const f=work.frame;return work.mode==='excavating'?(f.machineVehicle?.heading??f.player.heading-(f.machineArm?.slew??0)):f.player.heading;}
 
-export function createWorldTransportPlayController({service,session,state,scene,camera,character,shadow,canvas,snapshot,clearInput,readout,onExit=()=>{},onFleet=null,onBlockedSave=null,onSaveRecovered=()=>{},contactRevision=()=>undefined,chapterHint=()=>'',chapterTrialKind=()=>null,verification=false,resumeAtSavedPose=true,progressiveQuarry=false}){
+export function createWorldTransportPlayController({service,session,state,scene,camera,character,shadow,canvas,snapshot,clearInput,readout,onExit=()=>{},onFleet=null,onBlockedSave=null,onSaveRecovered=()=>{},contactRevision=()=>undefined,chapterHint=()=>'',chapterTrialKind=()=>null,verification=false,resumeAtSavedPose=true,progressiveQuarry=false,attachVideoOutput=null}){
  const loadGuard=createVehicleLoadGuard(()=>service.ledger?.world);let vehicleLoadNotice='';
+ const scoopSoilGuard=createTransportSoilGuard(()=>service.ledger?.world);
  session??=new WorldTransportWorkSession({service,snapshot});
  if(!session.state)throw Error('保存した現場を読み取ってから開いてください。');
  storageDisplay(session.state.frame.soil,gardenEarthReserved(service.ledger.world.constructionHighBuild)); // Check before acquiring input or scene ownership.
@@ -91,7 +94,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
  let excavatorDriving=true,basinDig=false,quietBoarding=false;let disposed=false,pendingPaint=null,saveFailed=false,saveNoticeShown=false;const jump=createThreeJump();
  let handEarthMode=false,handEarthShape='step',handEarthPoint=null,handEarthPreview=null,lastHandEarthEdit=-Infinity;
  const travelAcceleration=createTravelAcceleration();
- const feedbackKeys=new Set(),feedbackPointers=new Map(),feedbackIds=['steerLeft','steerRight','left','right','scoop','pour','pourDump','storeDump','dash','jump','earthPlace','earthRemove',...excavatorArmControls.map(([id])=>id)];
+ const feedbackKeys=new Set(),feedbackPointers=new Map(),feedbackIds=['steerLeft','steerRight','left','right','scoop','pour','pourDump','storeDump','unload','dash','jump','earthPlace','earthRemove',...excavatorArmControls.map(([id])=>id)];
  let lastGuideChange=-Infinity;
  let previewSoil=null,previewDecks=null,previewScene=null,readSceneContact=null,previewRetryAt=0,previewRequest=0,previewAbort=null,savingApproach=null;
  const play=new TransportPlaySession(session,{clearInput:reset,savedLanding:resumeAtSavedPose}),host=canvas.parentElement;canvas.tabIndex=0;let keyCount=0,lastKey=null;
@@ -109,6 +112,9 @@ export function createWorldTransportPlayController({service,session,state,scene,
  body.world-player-game .transport-play .transport-actions button[data-id=scoop]:not(:disabled){background:#cceede!important;color:#244d47!important;border-color:#73ae98!important;box-shadow:0 3px 0 #91b9a9!important;opacity:1!important;transform:none!important;transition:none!important}
  body.world-player-game .transport-play :is(.transport-actions,.transport-dash,.transport-exc-aux) button[data-key-held=true]:not(:disabled){background:#a5d8c0!important;color:#173c32!important;border-color:#659b83!important;box-shadow:inset 0 2px 3px #527e6b88!important;transform:translateY(2px)!important;opacity:1!important;transition:none!important}
  .transport-header{position:absolute;top:12px;right:12px;left:12px;display:grid;justify-items:end;gap:8px}.transport-top{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:100%;gap:8px}.transport-note{max-width:min(310px,88%);padding:9px 12px;background:#17313dde;border-radius:12px;font-size:13px}.transport-note p{font-size:15px;line-height:1.42;margin:5px 0}
+ .transport-play .transport-entry{position:absolute;left:50%;bottom:max(150px,calc(env(safe-area-inset-bottom) + 138px));
+  transform:translateX(-50%);max-width:calc(100% - 36px);white-space:nowrap;}
+ @media(max-height:500px){.transport-play .transport-entry{bottom:max(100px,calc(env(safe-area-inset-bottom) + 90px));}}
  .transport-actions{position:absolute;right:var(--transport-right);bottom:var(--transport-bottom);display:flex;flex-wrap:wrap;gap:7px;max-width:min(350px,calc(100% - 32px));justify-content:flex-end}.transport-actions>div{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
  .transport-play [data-id=excActions]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.transport-play [data-id=excActions]>button{min-width:0}
  @media(max-width:740px){.transport-header{top:52px}}
@@ -306,7 +312,10 @@ export function createWorldTransportPlayController({service,session,state,scene,
  }
  `;document.head.append(style);
  const panel=document.createElement('section');panel.className='transport-play';panel.hidden=true;
- panel.innerHTML=`<div class="transport-header"><div class="transport-top"><button data-id="view" data-game-action="camera">視点</button><button data-id="face" hidden>正面に戻す</button><button data-id="menu" data-game-action="menu" aria-keyshortcuts="F8">メニュー</button><button data-id="begin" class="primary">保存した現場を再開</button></div><div class="transport-note"><strong data-id="amount"></strong><dl class="transport-stock" aria-label="土の積み荷"><div data-id="toolStock"><dt data-id="toolStockLabel">バケットの土</dt><dd data-id="toolStockAmount"></dd></div><div><dt>ダンプ荷台の土</dt><dd data-id="dumpStockAmount"></dd></div></dl><p data-id="chapterHint" class="transport-chapter-hint"></p><button type="button" data-id="startTrial" class="primary transport-trial-start" aria-keyshortcuts="1" hidden><span data-id="trialTitle"></span><span data-id="trialStartLabel"></span></button><p data-id="storageNearby" hidden></p><p data-id="status" role="status"></p><p data-id="toolHelp" hidden>手作業にはシャベルが必要です。</p><p data-id="aimHelp" hidden>地面をタップして置き先を選び、「ここに置く」を押します。近くも遠くも選べます。必要なときは自動で近づいて置きます。スライドで向きを変えられます。</p><div data-id="stroke" hidden><progress data-id="progress" max="100"></progress><span data-id="stage"></span></div></div></div><output data-id="trialTime" role="timer" class="transport-trial-time" hidden></output><div data-id="trialSignal" class="transport-trial-signal" role="status" hidden></div><div class="transport-pad" data-id="movement">${constructionMovePadTemplate()}</div><div class="transport-actions" data-id="actions"><div data-id="footActions"><button data-id="dig" class="primary">土をすくう</button><button data-id="load" class="primary">荷台へ入れる</button><button data-id="drop">土を置く</button><button data-id="stopPlace" hidden>移動をやめる</button><button data-id="storage" hidden>保管箱を使う</button><button data-id="boardExc" aria-keyshortcuts="F" class="primary" hidden>ショベルに乗る</button><button data-id="board" aria-keyshortcuts="F" class="primary" hidden>ダンプに乗る</button></div><button data-id="excMode" hidden>走行に切りかえる</button><button data-id="driveExcLeave" hidden>ショベルを降りる</button><button data-id="digKind" hidden>掘り方：土をすくう</button><div data-id="excActions" class="transport-work-grid" hidden><button data-id="left" title="上部旋回体を左へ旋回">上部 左［J］</button><button data-id="right" title="上部旋回体を右へ旋回">上部 右［L］</button><button data-id="scoop" aria-keyshortcuts="${EXCAVATOR_KEYS.scoop}" class="primary">すくう</button><button data-id="pour" aria-keyshortcuts="${EXCAVATOR_KEYS.pour}" class="primary">保管庫へ預ける</button><button data-id="pourDump" aria-keyshortcuts="${EXCAVATOR_KEYS.pourDump}" class="primary">ダンプへ積む</button><button data-id="leaveExc">降りる［Q］</button></div><div data-id="driveActions" class="transport-work-grid" hidden><button data-id="storeDump" class="primary" hidden>保管庫へ下ろす［H］</button><button data-id="leave">降りる［O］</button></div></div><div class="transport-dash" data-id="dash">${holdDashButtonTemplate()}</div><dialog class="transport-sheet" data-id="sheet"><header class="transport-menu-head"><span class="menu-kicker">イマソラーズウォーク</span><h2>こうじの休けい所</h2><p>ひと休みして、つづきをつくろう！</p></header><p data-id="menuStatus" role="status"></p><button type="button" data-id="cancelTrial" hidden>ミッションを中止する</button><section data-id="storageSection" hidden class="storage-section"><h3>土の保管箱</h3><p data-id="storageHelp"></p><button data-id="store" class="primary">土を預ける（1すくい）</button><button data-id="take" class="primary">土を取り出す（1すくい）</button></section><button data-id="resume" class="primary" data-game-action="menu" aria-keyshortcuts="F8"><span aria-hidden="true">▶ </span>あそびにもどる</button><button data-id="fleet" hidden>重機を選ぶ</button><button data-id="help">動きで使い方を見る</button><div class="transport-menu-pair"><button data-id="save" data-confirm-handler aria-keyshortcuts="S"><span class="transport-menu-icon" aria-hidden="true">✓</span>セーブする<span class="transport-menu-sub">いまの作業をのこす</span></button><button data-id="recovery" aria-keyshortcuts="R"><span class="transport-menu-icon" aria-hidden="true">↶</span>前にもどす<span class="transport-menu-sub">前のセーブをえらぶ</span></button></div><button data-id="exit" data-confirm-handler aria-keyshortcuts="F9"><span aria-hidden="true">⚑ </span>セーブして工事現場へ戻る</button><p class="transport-menu-foot">重機を降りると、作業をセーブして工事現場へ戻れます。</p><p data-id="storageStatus"></p><p class="transport-menu-foot">ここでは作業が止まるから、ゆっくりえらんでね。</p><button data-id="retry" class="primary" hidden>セーブをやり直す</button><details data-id="diagnostics"><summary>現場の記録</summary><pre data-id="proof"></pre></details></dialog>`;
+ panel.innerHTML=`<div class="transport-header"><div class="transport-top"><button data-id="view" data-game-action="camera">視点</button><button data-id="face" hidden>正面に戻す</button><button data-id="menu" data-game-action="menu" aria-keyshortcuts="F8">メニュー</button></div><div class="transport-note"><strong data-id="amount"></strong><dl class="transport-stock" aria-label="土の積み荷"><div data-id="toolStock"><dt data-id="toolStockLabel">バケットの土</dt><dd data-id="toolStockAmount"></dd></div><div><dt>ダンプ荷台の土</dt><dd data-id="dumpStockAmount"></dd></div></dl><p data-id="chapterHint" class="transport-chapter-hint"></p><button type="button" data-id="startTrial" class="primary transport-trial-start" aria-keyshortcuts="1" hidden><span data-id="trialTitle"></span><span data-id="trialStartLabel"></span></button><p data-id="storageNearby" hidden></p><p data-id="status" role="status"></p><p data-id="toolHelp" hidden>手作業にはシャベルが必要です。</p><p data-id="aimHelp" hidden>地面をタップして置き先を選び、「ここに置く」を押します。近くも遠くも選べます。必要なときは自動で近づいて置きます。スライドで向きを変えられます。</p><div data-id="stroke" hidden><progress data-id="progress" max="100"></progress><span data-id="stage"></span></div></div></div><button data-id="begin" class="primary transport-entry" hidden>保存した現場を再開</button><output data-id="trialTime" role="timer" class="transport-trial-time" hidden></output><div data-id="trialSignal" class="transport-trial-signal" role="status" hidden></div><div class="transport-pad" data-id="movement">${constructionMovePadTemplate()}</div><div class="transport-actions" data-id="actions"><div data-id="footActions"><button data-id="dig" class="primary">土をすくう</button><button data-id="load" class="primary">荷台へ入れる</button><button data-id="drop">土を置く</button><button data-id="stopPlace" hidden>移動をやめる</button><button data-id="storage" hidden>保管箱を使う</button><button data-id="boardExc" aria-keyshortcuts="F" class="primary" hidden>ショベルに乗る</button><button data-id="board" aria-keyshortcuts="F" class="primary" hidden>ダンプに乗る</button></div><button data-id="excMode" hidden>走行に切りかえる</button><button data-id="driveExcLeave" hidden>ショベルを降りる</button><button data-id="digKind" hidden>掘り方：土をすくう</button><div data-id="excActions" class="transport-work-grid" hidden><button data-id="left" title="上部旋回体を左へ旋回">上部 左［J］</button><button data-id="right" title="上部旋回体を右へ旋回">上部 右［L］</button><button data-id="scoop" aria-keyshortcuts="${EXCAVATOR_KEYS.scoop}" class="primary">すくう</button><button data-id="pour" aria-keyshortcuts="${EXCAVATOR_KEYS.pour}" class="primary">保管庫へ預ける</button><button data-id="pourDump" aria-keyshortcuts="${EXCAVATOR_KEYS.pourDump}" class="primary">ダンプへ積む</button><button data-id="leaveExc">降りる［Q］</button></div><div data-id="driveActions" class="transport-work-grid" hidden><button data-id="storeDump" class="primary" aria-keyshortcuts="H" hidden>保管庫へ下ろす</button><button data-id="unload" aria-keyshortcuts="G" hidden>ここで荷下ろし</button><button data-id="leave">降りる［O］</button></div></div><div class="transport-dash" data-id="dash">${holdDashButtonTemplate()}</div><dialog class="transport-sheet" data-id="sheet"><header class="transport-menu-head"><span class="menu-kicker">イマソラーズウォーク</span><h2>こうじの休けい所</h2><p>ひと休みして、つづきをつくろう！</p></header><p data-id="menuStatus" role="status"></p><button type="button" data-id="cancelTrial" hidden>ミッションを中止する</button><section data-id="storageSection" hidden class="storage-section"><h3>土の保管箱</h3><p data-id="storageHelp"></p><button data-id="store" class="primary">土を預ける（1すくい）</button><button data-id="take" class="primary">土を取り出す（1すくい）</button></section><button data-id="resume" class="primary" data-game-action="menu" aria-keyshortcuts="F8"><span aria-hidden="true">▶ </span>あそびにもどる</button><button data-id="fleet" hidden>重機を選ぶ</button><button data-id="help">動きで使い方を見る</button><div class="transport-menu-pair"><button data-id="save" data-confirm-handler aria-keyshortcuts="S"><span class="transport-menu-icon" aria-hidden="true">✓</span>セーブする<span class="transport-menu-sub">いまの作業をのこす</span></button><button data-id="recovery" aria-keyshortcuts="R"><span class="transport-menu-icon" aria-hidden="true">↶</span>前にもどす<span class="transport-menu-sub">前のセーブをえらぶ</span></button></div><button data-id="exit" data-confirm-handler aria-keyshortcuts="F9"><span aria-hidden="true">⚑ </span>セーブして工事現場へ戻る</button><p class="transport-menu-foot">重機を降りると、作業をセーブして工事現場へ戻れます。</p><p data-id="storageStatus"></p><p class="transport-menu-foot">ここでは作業が止まるから、ゆっくりえらんでね。</p><button data-id="retry" class="primary" hidden>セーブをやり直す</button><details data-id="diagnostics"><summary>現場の記録</summary><pre data-id="proof"></pre></details></dialog>`;
+ const videoMount=document.createElement('div');
+ if(attachVideoOutput)panel.querySelector('[data-id=help]').after(videoMount);
+ const videoControls=attachVideoOutput?.(videoMount);
  const armPanel=panel.querySelector('[data-id=excActions]');
  armPanel.setAttribute('role','group');
  armPanel.setAttribute('aria-label','上部旋回と掘削操作');
@@ -429,7 +438,20 @@ export function createWorldTransportPlayController({service,session,state,scene,
  function setHostPose(p){state.position.set(p.x,0,p.z);state.groundY=p.y;state.heading=p.heading;state.jumpY=state.jumpVelocity=0;state.falling=state.moving=false;}
  function syncEntry(){const can=play.canBegin({x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z});setDisabled(el('begin'),!can);setHidden(el('begin'),play.active||(!resumeAtSavedPose&&!can));setHidden(el('amount').parentElement,!play.active&&!resumeAtSavedPose&&!can);}
  function proof(){if(disposed||!verification)return;const world=service.ledger.world;el('proof').textContent=JSON.stringify({保存世代:service.generation,保存待ち:!!session.intent,作業中:play.active,一時停止:play.paused,キー入力回数:keyCount,最後のキー:lastKey,モード:session.state.mode,人物:session.state.frame.player,車両:session.state.frame.dump,接地:nativeDumpSupport(session.state.frame),腕:session.state.frame.machineArm,土予約:session.state.frame.soil.pending,受取:world.constructionPackTrialLedger,手作業:session.state.frame.job,掘削:session.state.scoop?{id:session.state.scoop.id,elapsed:session.state.scoop.elapsed}:null,積込み:session.state.link?{kind:session.state.link.kind,elapsed:session.state.link.elapsed}:null,荷下ろし:session.state.unload,道具:service.constructionToolkit,土量:soilTransportTotals(session.state.frame.soil)['earth-soil'],金貨:world.ufoResources.spaceCoins,置き先:dropSelection?{point:dropSelection.point,target:dropSelection.target,valid:!!targets.drop,issue:dropSelection.plan?.issue??null}:null,置き先への移動:dropApproach?{remaining:dropApproach.points.length,point:dropApproach.point}:null,保管箱表示:view?.storage??null,運搬視点:view?.cameraProof??null,描画:'本体3Dのscene・正式モンスター',旧地形描画:!!root?.userData.terrain?.visible,建築:world.builtByMap},null,2);}
+ let scannedDecks=null;
  let groundPreviewKey='',groundPreviewSoil=null;function preparedGround(s){const patches=unopenedGround(s);if(!patches.length)return s;const key=JSON.stringify([s.frame.soil.revision,patches]);if(key!==groundPreviewKey){try{groundPreviewSoil=m.openScoopGround(s).frame.soil;groundPreviewKey=key;}catch{return s;}}return {...s,frame:{...s.frame,soil:groundPreviewSoil}};}
+ function scanHandDig(s){
+  const direct=shovelDigTargets(s.frame)[0];
+  if(direct){
+   const clear=transportSceneHandDigTargetAllowed(s.frame,direct,readSceneContact?.()??{});
+   return {dig:clear?direct:null,digNeedsSurvey:false};
+  }
+  const prepared=preparedGround(s);
+  if(prepared===s)return {dig:null,digNeedsSurvey:false};
+  const candidate=shovelDigTargets(prepared.frame)[0];
+  const dig=candidate&&transportSceneHandDigTargetAllowed(prepared.frame,candidate,readSceneContact?.()??{})?candidate:null;
+  return {dig,digNeedsSurvey:!!dig};
+ }
  function selectedShovelDrop(frame){
   if(!dropSelection)return shovelDropTarget(frame);
   const plan=dropSelection.plan;
@@ -445,10 +467,10 @@ export function createWorldTransportPlayController({service,session,state,scene,
    if(scanKey!==s.mode){scanKey=s.mode;targets={};}
    return;
   }
-  const k=[s.mode,JSON.stringify(f.machineVehicle),f.soil.revision,f.dump.x,f.dump.z,f.dump.heading,f.player.x.toFixed(1),f.player.z.toFixed(1),f.player.heading.toFixed(2),JSON.stringify(dropSelection?.point??dropSelection),!!s.link,!!s.unload].join(',');
-  if(k===scanKey)return;
-  scanKey=k;
-  targets=s.mode==='foot'?{exc:m.linkedAccessTarget(s),dump:m.dumpBoardTarget(s),dig:shovelDigTargets(preparedGround(s).frame)[0]??null,load:shovelLoadTarget(f),drop:selectedShovelDrop(f),storage:shovelStorageContact(f),store:shovelStorageTarget(f,'store'),take:shovelStorageTarget(f,'take')}:s.mode==='driving'?{storeDump:m.dumpStoragePlan(s),storageCamera:dumpStorageContact(f)}:{};
+  const k=[s.mode,JSON.stringify(f.machineVehicle),f.soil.revision,f.dump.x,f.dump.z,f.dump.heading,f.player.x.toFixed(1),f.player.y.toFixed(2),f.player.z.toFixed(1),f.player.heading.toFixed(2),JSON.stringify(dropSelection?.point??dropSelection),!!s.link,!!s.unload,contactRevision()].join(',');
+  if(k===scanKey&&f.decks===scannedDecks)return;
+  scanKey=k;scannedDecks=f.decks;
+  targets=s.mode==='foot'?{exc:m.linkedAccessTarget(s),dump:m.dumpBoardTarget(s),...scanHandDig(s),load:shovelLoadTarget(f),drop:selectedShovelDrop(f),storage:shovelStorageContact(f),store:shovelStorageTarget(f,'store'),take:shovelStorageTarget(f,'take')}:s.mode==='driving'?{storeDump:m.dumpStoragePlan(s),storageCamera:dumpStorageContact(f)}:{};
  }
  function tryJump(){if(!enabled()||session.state.mode!=='foot'||jump.count>=3)return false;if(!jump.start())return false;status(jump.count+'段ジャンプ！');buttons();return true;}
  const jumpControl=bindJumpButton({element:jumpButton,enabled:()=>enabled()&&session.state.mode==='foot'&&jump.count<3,canHold:()=>enabled()&&session.state.mode==='foot',activate:tryJump,release:()=>jump.release()});
@@ -544,6 +566,15 @@ export function createWorldTransportPlayController({service,session,state,scene,
   setButtonText(el('earthShape'),'形　'+shape.label);
   setButtonText(el('earthStock'),`保管箱の土　${shape.label}${Math.floor(available/shape.amount)}個分`);
  }
+ let unloadCheckedWork=null,unloadProblemText=null;
+ function freeUnloadProblem(s){
+  if(input.vector.x||input.vector.z)return '停車してから土を下ろしてください。';
+  if(unloadCheckedWork!==s){
+   unloadCheckedWork=s;
+   unloadProblemText=inspectDumpUnload(s).problem??'';
+  }
+  return unloadProblemText;
+ }
  function buttons(){const offer=syncTrialControls(),instruction=trial?trialInstruction(trial):!offer&&play.active&&['excavating','driving'].includes(session.state.mode)?chapterHint():'';setButtonText(el('chapterHint'),instruction);const statusLine=el('status'),repeated=!!instruction&&statusLine.textContent===instruction,hasNotice=!!statusLine.dataset.constructionNotice;statusLine.classList.toggle('transport-repeated-message',repeated&&!hasNotice);el('chapterHint').classList.toggle('transport-repeated-message',repeated&&hasNotice);parkingReturn.sync();syncBankButton();if(disposed)return;const s=session.state,ok=enabled()&&!jump.airborne;setHidden(el('jump'),!play.active||s.mode!=='foot'||play.paused);setDisabled(el('jump'),!enabled()||jump.count>=3);const aboard=s.mode==='excavating',exc=aboard,dr=s.mode==='driving'||aboard&&excavatorDriving;setHidden(el('excMode'),!aboard||s.frame.version!==2);el('excMode').dataset.workBlocked=String(!ok);setButtonText(el('excMode'),excavatorDriving?'作業視点［N］':'走行視点［N］');setHidden(el('driveExcLeave'),true);setDisabled(el('driveExcLeave'),!ok);
   const showExcavator=play.active&&aboard;
   panel.classList.toggle('transport-excavator',showExcavator);
@@ -573,6 +604,11 @@ export function createWorldTransportPlayController({service,session,state,scene,
   setHidden(el('digKind'),s.mode!=='excavating');el('digKind').dataset.workBlocked=String(!ok);setButtonText(el('digKind'),'掘り方 '+(basinDig?'穴':'土')+'［M］');setButtonText(el('scoop'),(basinDig?'穴を掘る':'すくう')+(keyLabel?'［'+EXCAVATOR_KEYS.scoop+'］':''));
   setButtonText(el('pour'),'保管庫へ預ける'+(keyLabel?'［'+EXCAVATOR_KEYS.pour+'］':''));
   setButtonText(el('pourDump'),'ダンプへ積む'+(keyLabel?'［'+EXCAVATOR_KEYS.pourDump+'］':''));setDisabled(el('scoop'),!scoopAim(s));el('pour').dataset.workBlocked=String(!ok||!s.frame.soil.containers.bucket.amount);el('pourDump').dataset.workBlocked=String(!ok||!s.frame.soil.containers.bucket.amount);setHidden(el('storeDump'),false);el('storeDump').dataset.workBlocked=String(!ok||!targets.storeDump);
+  setButtonText(el('storeDump'),'保管庫へ下ろす'+(keyLabel?'［H］':''));
+  const freeUnload=s.mode==='driving'&&!trial&&!(service.ledger.world.constructionCourseV1&&offer);
+  setHidden(el('unload'),!freeUnload);
+  setButtonText(el('unload'),'ここで荷下ろし'+(keyLabel?'［G］':''));
+  el('unload').dataset.workBlocked=String(!freeUnload||!ok||!!freeUnloadProblem(s));
   setHidden(el('fleet'),!onFleet||s.mode!=='foot');setDisabled(el('fleet'),!play.canExit||ending||planning||jump.airborne||saveFailed);setDisabled(el('resume'),ending||play.busy||session.blocked||!!session.intent||failed||saveFailed);setHidden(el('save'),saveFailed||!!trial);setDisabled(el('save'),!!trial||ending||play.busy||session.blocked||!!session.intent||planning||saveFailed);setDisabled(el('exit'),!!trial||ending||!play.canExit||planning||saveFailed);setHidden(el('retry'),!saveFailed);setDisabled(el('retry'),ending||play.busy);setHidden(el('recovery'),!!trial);setDisabled(el('recovery'),!!trial||ending||play.busy||session.blocked||!!session.intent||planning||failed||saveFailed);syncEntry();
   const v=m.linkedPourVisual(s),g=m.scoopVisual(s),d=dumpUnloadVisual(s),hand=shovelToolPose(s.frame);const bin=nativeStorageBin(s.frame),storageText='保管庫の土　'+storageAmountText(s.frame.soil.containers.storage.amount-gardenReserved());
   setButtonText(el('storageStatus'),storageText);
@@ -607,7 +643,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
   finally{if(!disposed){if(token===dropToken)dropPlanning=false;scanKey='';scan();buttons();}}
  }
  el('stopPlace').onclick=()=>{if(!dropApproach)return;reset();status('移動をやめました。土は手元に残っています。');buttons();};
- function menu(){if(disposed||!play.active||recovery.open)return;tickTrialClock();if(trial)trial.lastAt=null;stopPreviewPlan();play.pause();el('sheet').showModal();proof();buttons();}
+ function menu(){if(disposed||!play.active||recovery.open)return;tickTrialClock();if(trial)trial.lastAt=null;stopPreviewPlan();play.pause();el('sheet').showModal();void videoControls?.prepare();proof();buttons();}
  // Give the saving notice a painted frame before synchronous validation. A
  // hidden page may stop animation frames, so visibility/fallback also release
  // the wait. One owner cancels all pending callbacks on completion/disposal.
@@ -852,6 +888,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
   if(kind==='scoop'&&s.frame.soil.journal.length>SOIL_LIMITS.history-3)return '土の作業記録が上限に達しました。';
   if(['pour','pourDump'].includes(kind)&&!bucket.amount)return 'バケットに土が入っていません。先に土をすくってください。';
   if(kind==='pour'&&storage.amount>=SOIL_CAPACITY.storage)return '保管庫がいっぱいです。手で土を使うと空きができます。';
+  if(kind==='unload')return freeUnloadProblem(s);
   if(kind==='storeDump'){
    if(!dump.amount)return 'ダンプの荷台に土がありません。';
    if(!targets.storeDump)return storage.amount>=SOIL_CAPACITY.storage?'保管庫がいっぱいです。手で土を使うと空きができます。':'荷台の後ろを土の保管庫に合わせてください。';
@@ -900,7 +937,8 @@ export function createWorldTransportPlayController({service,session,state,scene,
   const boarding=kind==='boardExc'||kind==='board';
   if(boarding){quietBoarding=true;status('');}
   try{
-   if(['scoop','dig'].includes(kind))play.move('openScoopGround');
+   if(kind==='dig')scan();
+   if(kind==='scoop'||kind==='dig'&&targets.digNeedsSurvey)play.move('openScoopGround');
    const s=session.state,id=crypto.randomUUID().replaceAll('-','');
    if(kind==='drop'&&dropSelection?.point){await selectedDrop(id);return;}
    if(kind==='leaveExc'&&chapterTrialKind()==='dump-haul'){
@@ -933,7 +971,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
     // immediately and play its opening motion during the save.
     if(!plan)throw Error(kind==='scoop'?(basinDig?'この場所からは水をためる穴を掘れません。舗装の外の平らな地面にバケットを向けてください。':(aimedScoop?'この位置から刃が届く土がありません。バケットの高さやアームの伸びを調整しよう。':'爪が届く土へ向きを変えてください。')):kind==='pourDump'?'アームが荷台まで動けません。荷台側に向き直し、車体が近すぎるときはショベルカーを少し離してください。':'アームの届く位置へ移動し、保管庫の空きと通り道を確認してください。');
    }
-  planning=false;if(kind==='pour')storageFocus=true;if(kind==='pourDump'||kind==='leaveExc'||kind==='scoop')storageFocus=false;['dig','load','drop','store','take'].includes(kind)?(kind==='drop'&&dropSelection?.point?play.move('startBucketSiteHand',kind,id,[...dropSelection.point]):play.move('startBucketSiteHand',kind,id)):kind==='scoop'?play.move(basinDig?'startBasinScoop':aimedScoop?'startAimedScoop':'startScoopDump',id):kind==='pour'?play.move('startBucketStorageDeposit',id):kind==='pourDump'?play.move('startBucketPour',id):kind==='boardExc'?play.move('startBucketAccess',true):kind==='leaveExc'?play.move('startBucketAccess',false):kind==='board'?play.move('boardBucketSiteDump'):kind==='leave'?play.move('leaveBucketSiteDump'):kind==='storeDump'?play.move('startBucketSiteStorage',id):play.move('startBucketSiteUnload',id);
+  planning=false;if(kind==='pour')storageFocus=true;if(kind==='pourDump'||kind==='leaveExc'||kind==='scoop')storageFocus=false;['dig','load','drop','store','take'].includes(kind)?(kind==='drop'&&dropSelection?.point?play.move('startBucketSiteHand',kind,id,[...dropSelection.point]):play.move('startBucketSiteHand',kind,id)):kind==='scoop'?play.move(scoopOperation(basinDig,aimedScoop),id):kind==='pour'?play.move('startBucketStorageDeposit',id):kind==='pourDump'?play.move('startBucketPour',id):kind==='boardExc'?play.move('startBucketAccess',true):kind==='leaveExc'?play.move('startBucketAccess',false):kind==='board'?play.move('boardBucketSiteDump'):kind==='leave'?play.move('leaveBucketSiteDump'):kind==='storeDump'?play.move('startBucketSiteStorage',id):play.move('startBucketSiteUnload',id);
   if(attempt){
    attempt.returnYaw=null;
    if(kind==='leaveExc'||kind==='leave')attempt.scoopYaw=null;
@@ -983,7 +1021,7 @@ export function createWorldTransportPlayController({service,session,state,scene,
   status(aimedScoop?'高さとアームの伸びを合わせ、すくう場所を狙おう。':'すくうときはアームが基本位置から土に向かいます。');
   buttons();
  };
- el('digKind').onclick=()=>{const problem=workProblem('digKind');if(problem){refuseWork(problem);return;}reset();stopPreviewPlan();basinDig=!basinDig;previewKey='';previewBoxes=previewPlan=null;buttons();status(basinDig?'水をためる穴を掘るよ。枠の土はすべてバケットに入り、ダンプへ運べるよ。':'爪が触れる土をすくうよ。');};el('excMode').onclick=()=>{const problem=workProblem('view');if(problem){refuseWork(problem);return;}reset();excavatorDriving=!excavatorDriving;previewKey='';previewBoxes=previewPlan=null;buttons();status(excavatorDriving?'走行の視点。車体のまわりを見ながら移動できます。':'作業の視点。A・Dで車体、J・Lで上部旋回体の向きを変えられます。');};el('driveExcLeave').onclick=()=>work('leaveExc');el('exit').onclick=()=>globalThis.IMASORA_CONFIRM_ACTION('今の状態をセーブして工事現場へ戻りますか？',()=>void leave());for(const id of ['dig','load','drop','scoop','pour','pourDump','boardExc','leaveExc','board','leave','storeDump'])el(id).onclick=()=>work(id);
+ el('digKind').onclick=()=>{const problem=workProblem('digKind');if(problem){refuseWork(problem);return;}reset();stopPreviewPlan();basinDig=!basinDig;previewKey='';previewBoxes=previewPlan=null;buttons();status(basinDig?'水をためる穴を掘るよ。枠の土はすべてバケットに入り、ダンプへ運べるよ。':'爪が触れる土をすくうよ。');};el('excMode').onclick=()=>{const problem=workProblem('view');if(problem){refuseWork(problem);return;}reset();excavatorDriving=!excavatorDriving;previewKey='';previewBoxes=previewPlan=null;buttons();status(excavatorDriving?'走行の視点。車体のまわりを見ながら移動できます。':'作業の視点。A・Dで車体、J・Lで上部旋回体の向きを変えられます。');};el('driveExcLeave').onclick=()=>work('leaveExc');el('exit').onclick=()=>globalThis.IMASORA_CONFIRM_ACTION('今の状態をセーブして工事現場へ戻りますか？',()=>void leave());for(const id of ['dig','load','drop','scoop','pour','pourDump','boardExc','leaveExc','board','leave','storeDump','unload'])el(id).onclick=()=>work(id);
  for(const [id,axis] of [['left',-1],['right',1]]){const b=el(id);b.addEventListener('pointerdown',e=>{const problem=workProblem('slew');if(problem){refuseWork(problem);return;}e.preventDefault();held.set(e.pointerId,axis);b.setPointerCapture(e.pointerId);});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>held.delete(e.pointerId));}
  for(const id of feedbackIds){const b=id==='dash'?el('dash').firstElementChild:el(id);b.addEventListener('pointerdown',e=>{if(!enabled()||b.disabled)return;if(b.dataset.armJoint||b.dataset.steer){e.preventDefault();b.setPointerCapture(e.pointerId);play.cancelAutomaticSave();}feedbackPointers.set(e.pointerId,id);syncActionFeedback();});b.addEventListener('lostpointercapture',e=>{feedbackPointers.delete(e.pointerId);syncActionFeedback();});}
  const releaseActionPointer=e=>{feedbackPointers.delete(e.pointerId);syncActionFeedback();};
@@ -1003,7 +1041,6 @@ export function createWorldTransportPlayController({service,session,state,scene,
   const jumpKey=e.code==='KeyE'||e.code==='KeyB'||e.code==='KeyJ'||session.state.mode==='foot'&&e.code==='Space';
   const vehicleKey=['KeyF','KeyQ','KeyR','KeyI','KeyN','KeyM','KeyO'].includes(e.code);
   const mode=session.state.mode;
-  const dumpActions={KeyH:'storeDump',KeyO:'leave'};
   const action=(mode==='excavating'?excavatorActions:mode==='driving'?dumpActions:{})[e.code];
   const slewKey=mode==='excavating'&&['KeyJ','KeyL'].includes(e.code);
   const armKey=mode==='excavating'&&session.state.frame.version===2&&excavatorArmControls.some(([,code])=>code===e.code);
@@ -1064,6 +1101,10 @@ export function createWorldTransportPlayController({service,session,state,scene,
  };window.addEventListener('keydown',keyEvent,true);window.addEventListener('keyup',keyEvent,true);
  const onBlur=()=>{clearActionFeedback();if(!disposed&&play.active)menu();};
  const onVisibility=()=>{if(savingApproach)savingApproach.updatedAt=performance.now();if(document.hidden)clearActionFeedback();if(!disposed&&document.hidden&&play.active&&!recovery.open){menu();if(!ending&&!play.busy&&!session.blocked&&!session.intent&&!planning&&play.dirty)void write('セーブできたよ！');}};
+ function resetGraphicsTime(){if(trial)trial.lastAt=null;if(savingApproach)savingApproach.updatedAt=performance.now();}
+ function stopGraphicsInput(){input.reset();pad.cancel();dash.cancel();jumpControl.cancel();held.clear();clearActionFeedback();travelAcceleration.reset();resetGraphicsTime();}
+ canvas.addEventListener('webglcontextlost',stopGraphicsInput);
+ canvas.addEventListener('webglcontextrestored',resetGraphicsTime);
  window.addEventListener('blur',onBlur);document.addEventListener('visibilitychange',onVisibility);
  for(const type of ['contextmenu','selectstart','dragstart','gesturestart','gesturechange'])panel.addEventListener(type,e=>e.preventDefault(),{passive:false});
  const down=e=>{if(!enabled()||session.state.mode!=='foot'||!handEarthMode&&!session.state.frame.soil.containers.shovel.amount||e.button!==0)return;if(tapStart){tapStart=null;return;}tapStart={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};};
@@ -1118,26 +1159,16 @@ export function createWorldTransportPlayController({service,session,state,scene,
  // groups. Layout measurements are invalidated by UI changes, not driving.
  const rearHud=[panel.querySelector('.transport-top'),el('amount').parentElement,aux,
   el('movement'),el('actions'),thumbs,el('trialTime')];
- let rearRegions=null,rearToggle=null;
+ let rearRegions=null;
  const invalidateRearView=()=>{rearRegions=null;};
  const rearResize=new ResizeObserver(invalidateRearView);
  for(const item of [canvas,...rearHud])rearResize.observe(item);
- const rearToggleObserver=new MutationObserver(invalidateRearView);
  function rearViewRegions(){
-  const toggle=document.querySelector('.imasora-control-display-toggle');
-  if(toggle!==rearToggle){
-   if(rearToggle)rearResize.unobserve(rearToggle);
-   rearToggleObserver.disconnect();rearToggle=toggle;invalidateRearView();
-   if(toggle){
-    rearResize.observe(toggle);
-    rearToggleObserver.observe(toggle,{attributes:true,attributeFilter:['style','hidden']});
-   }
-  }
   if(rearRegions)return rearRegions;
   const viewport=canvas.getBoundingClientRect();
   if(viewport.width<1||viewport.height<1)return [];
   const clamp=n=>Math.max(0,Math.min(1,n)),gap=9;
-  const obstacles=[...rearHud,toggle].filter(item=>item?.getClientRects().length&&
+  const obstacles=rearHud.filter(item=>item?.getClientRects().length&&
    getComputedStyle(item).visibility==='visible').map(item=>{
    const rect=item.getBoundingClientRect();
    return {left:clamp((rect.left-viewport.left-gap)/viewport.width),
@@ -1245,16 +1276,21 @@ export function createWorldTransportPlayController({service,session,state,scene,
     if(digPreviewKey(current)!==key||current.frame.soil!==soil||current.frame.decks!==decks||!digPreviewIdle(current))return;
     lastGuideChange=performance.now();
     const cut=restricted?rainExcavatorTrialCut(current,plan):null;
-    let sceneAllowsCut=!!surveyed&&surveyed.frame.soil.journal.length<=SOIL_LIMITS.history-3;
-    if(sceneAllowsCut&&plan&&(!restricted||cut)&&readSceneContact){
-     // Basin work can turn the arm before cutting. Its scene guard covers
-     // that extra motion using the exact tentative reservation.
-     if(basin){
-      const draft=m.startBasinScoop(surveyed,crypto.randomUUID().replaceAll('-',''));
-      sceneAllowsCut=transportSceneActionAllowed(surveyed,draft,'startBasinScoop',readSceneContact);
-     }else sceneAllowsCut=transportSceneScoopTargetAllowed(surveyed.frame,plan,readSceneContact());
+    let eligible=!!(surveyed&&plan&&(!restricted||cut)&&surveyed.frame.soil.journal.length<=SOIL_LIMITS.history-3);
+    const contact=eligible?readSceneContact?.():null;
+    if(eligible&&!basin&&contact)eligible=transportSceneScoopTargetAllowed(surveyed.frame,plan,contact);
+    if(eligible&&(surveyed.frame.decks||basin&&contact)){
+     // A swept bucket can reach soil that would leave an unsupported layer.
+     // Check the exact reservation against the same guard as the H action
+     // before sharing either the mark or the enabled input.
+     const operation=scoopOperation(basin,aimed);
+     const draft=m[operation](surveyed,crypto.randomUUID().replaceAll('-',''));
+     try{
+      scoopSoilGuard(current,surveyed);
+      scoopSoilGuard(surveyed,draft);
+     }catch{eligible=false;}
+     if(eligible&&basin&&contact)eligible=transportSceneActionAllowed(surveyed,draft,operation,contact);
     }
-    const eligible=plan&&(!restricted||cut)&&sceneAllowsCut;
     previewKey=key;previewSoil=soil;previewDecks=decks;previewScene=contactRevision();
     previewPlan=eligible?plan:null;
     previewBoxes=eligible?plan.cuts.flatMap(c=>c.boxes):null;
@@ -1362,8 +1398,11 @@ export function createWorldTransportPlayController({service,session,state,scene,
     return true;
    }catch(e){refuseWork(e.message);return false;}
   },
-  beginHandEarth(){
-   if(disposed||!root||blocked||ending||failed||planning||state.map!=='construction'||state.jumpY||state.falling)return false;
+  beginHandEarth(onRefused=()=>{}){
+   if(disposed||!root||blocked||ending||failed||planning||state.map!=='construction'||state.jumpY||state.falling){
+    onRefused('作業を終え、足元が安定した場所から「土でつくる」を開いてください。');
+    return false;
+   }
    try{
     if(!play.active){
      const yaw=state.viewHeading;
@@ -1371,26 +1410,26 @@ export function createWorldTransportPlayController({service,session,state,scene,
      initialLanding=false;owns(true);view.attachActor();view.setYaw(yaw);play.resume();
     }
     return setHandEarthMode(true);
-   }catch(error){refuseWork(error.message);return false;}
+   }catch(error){refuseWork(error.message);onRefused(error.message);return false;}
   },
   install({group,blockedAt,reserved,collider,fieldSolids=()=>[],fieldBlocked=()=>false,fieldHeightAt=null,moveCollider=null}){if(disposed)return null;view?.dispose();disposeWorldExcavationModel(root);root=null;view=null;panel.hidden=true;if(state.map!=='construction')return null;const record=play.record,o=transportSiteOrigin(record);if(transportFences(record.work.frame)&&(blockedAt(o[0],o[2],425)||reserved([o[0],0,o[2]],[720,0,600]))){blocked=true;status('作品に重なるため、現場を開けません。保存は保持しています。');panel.hidden=false;return null;}blocked=false;readSceneContact=()=>({
    solids:fieldSolids({x:o[0],z:o[2]}).map(b=>({position:[b.x,b.y+b.h/2,b.z],half:[b.w/2,b.h/2,b.d/2],heading:b.angle??0,supportSurface:b.supportSurface})),
    blocked:fieldBlocked,heightAt:fieldHeightAt
-  });session.setMovementGuard?.((before,next,name,flight)=>{if(next.frame.soil.containers.storage.amount<gardenReserved())throw Error('花壇で使っている土は取り出せないよ。先に花壇を片付けよう。');vehicleLoadNotice=loadGuard('constructionTransport',{...session.record,work:before},{...session.record,work:next},{heightAt:fieldHeightAt});if(vehicleLoadNotice){status(vehicleLoadNotice);return false;}return transportSceneActionAllowed(before,next,name,readSceneContact,flight);});root=createWorldExcavationModel({shared:!transportFences(record.work.frame)});root.name='construction-transport-yard';root.position.fromArray(o);group.add(root);const d=root.userData;d.particles.visible=d.pile.visible=d.machine.visible=false;const bin=nativeStorageBin(session.state.frame);storageCollider=collider(o[0]+bin.x,o[2]+bin.z,[bin.width,bin.depth],0,"construction-excavation-storage",0,{minY:0,maxY:bin.height,obstacleHeight:bin.height});moveStorageCollider=moveCollider;view=createShovelWorkView(canvas,session.state.frame,{group:root,scene,camera,character,gardenReserved,progressiveQuarry});view.setYaw(constructionCameraBaseYaw(session.state));renderWork();if(!initialLanding)view.releaseActor();character.visible=true;for(const b of transportFences(record.work.frame)?EXCAVATION_FENCES:[])collider(o[0]+b.x,o[2]+b.z,[b.w,b.d],0,'construction-excavation-fence',0,{minY:0,maxY:40,obstacleHeight:40});panel.hidden=false;owns(play.active);proof();syncEntry();status(play.active?'':'「保存した現場を再開」で作業を続けられます。');return transportSiteOpening(record);},
+  });session.setMovementGuard?.((before,next,name,flight)=>{if(next.frame.soil.containers.storage.amount<gardenReserved())throw Error('花壇で使っている土は取り出せないよ。先に花壇を片付けよう。');vehicleLoadNotice=loadGuard('constructionTransport',{...session.record,work:before},{...session.record,work:next},{heightAt:fieldHeightAt});if(vehicleLoadNotice){status(vehicleLoadNotice);return false;}const allowed=transportSceneActionAllowed(before,next,name,readSceneContact,flight);if(!allowed&&name==='startBucketSiteUnload')throw Error('荷台や土が周りの物に当たります。後ろが空いた場所へ移動してください。');return allowed;});root=createWorldExcavationModel({shared:!transportFences(record.work.frame)});root.name='construction-transport-yard';root.position.fromArray(o);group.add(root);const d=root.userData;d.particles.visible=d.pile.visible=d.machine.visible=false;const bin=nativeStorageBin(session.state.frame);storageCollider=collider(o[0]+bin.x,o[2]+bin.z,[bin.width,bin.depth],0,"construction-excavation-storage",0,{minY:0,maxY:bin.height,obstacleHeight:bin.height});moveStorageCollider=moveCollider;view=createShovelWorkView(canvas,session.state.frame,{group:root,scene,camera,character,gardenReserved,progressiveQuarry});view.setYaw(constructionCameraBaseYaw(session.state));renderWork();if(!initialLanding)view.releaseActor();character.visible=true;for(const b of transportFences(record.work.frame)?EXCAVATION_FENCES:[])collider(o[0]+b.x,o[2]+b.z,[b.w,b.d],0,'construction-excavation-fence',0,{minY:0,maxY:40,obstacleHeight:40});panel.hidden=false;owns(play.active);proof();syncEntry();status(play.active?'':'「保存した現場を再開」で作業を続けられます。');return transportSiteOpening(record);},
   async syncGardenCommit(){if(play.active)throw Error('土の作業を終えてから庭を開こう。');await session.synchronizeCommitted();initialLanding=false;renderWork();buttons();},
   get earthStorageWorld(){
    if(!root)return null;
    const f=session.state.frame,bin=nativeStorageBin(f),[x,,z]=transportSiteOrigin(play.record);
    return {...bin,x:bin.x+x,z:bin.z+z};
   },
-  walkingColliders(fromX,fromZ,toX,toZ){
+  walkingColliders(fromX,fromZ,toX,toZ,margin){
    if(!root||disposed||play.active)return [];
    const frame=session.state.frame;
    if(frame!==walkingFrame){
     readWalkingColliders=createTransportWalkingColliders(play.record);
     walkingFrame=frame;
    }
-   return readWalkingColliders(fromX,fromZ,toX,toZ);
+   return readWalkingColliders(fromX,fromZ,toX,toZ,margin);
   },
   groundUpperBound:b=>root?transportGroundUpperBound(play.record,b):undefined,quarryHeightAt(x,z){
    return root?nativeQuarryWorldHeight(session.state.frame,x,z):undefined;
@@ -1516,6 +1555,6 @@ export function createWorldTransportPlayController({service,session,state,scene,
   }
    advanceSavingApproach();
    if(play.canAdvance&&session.state.mode==='foot'&&!transportWorkMoving(session.state))jump.tick(dt,jumpClearance(session.state.frame.player,[...shovelMachines(session.state.frame),...shovelDumpObstacles(session.state.frame),...shovelNearbySoil(session.state.frame.soil,session.state.frame.player.x,session.state.frame.player.z,16)],shovelSegmentHits,Math.max(64,jump.height+2)));jumpControl.sync();scan();preview();setHostPose(transportWorldPose(play.record));state.jumpY=jump.height;state.jumpVelocity=jump.velocity;state.jumpCount=jump.count;shadow.visible=false;renderWork();readout();buttons();return true;}catch(e){failed=true;play.pause();status('作業を止め、土を保持しました：'+e.message,'error');menu();return true;}},
-  dispose(){if(disposed)return;arrivalMarkers?.dispose();stopPreviewPlan();play.pause();if(play.active)owns(false);disposed=true;pendingPaint?.();window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVisibility);reset();for(const[type,fn]of[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancelTap],['lostpointercapture',cancelTap]])canvas.removeEventListener(type,fn,true);window.removeEventListener('blur',cancelTap);for(const type of ['pointerup','pointercancel'])window.removeEventListener(type,releaseActionPointer,true);clearActionFeedback();rearResize.disconnect();rearToggleObserver.disconnect();recovery.dispose();view?.dispose();disposeWorldExcavationModel(root);root=null;panel.remove();style.remove();jumpControl.dispose();input.dispose();pad.dispose();dash.dispose();window.removeEventListener('keydown',keyEvent,true);window.removeEventListener('keyup',keyEvent,true);}
+  dispose(){if(disposed)return;videoControls?.dispose();arrivalMarkers?.dispose();stopPreviewPlan();play.pause();if(play.active)owns(false);disposed=true;pendingPaint?.();window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVisibility);canvas.removeEventListener('webglcontextlost',stopGraphicsInput);canvas.removeEventListener('webglcontextrestored',resetGraphicsTime);reset();for(const[type,fn]of[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancelTap],['lostpointercapture',cancelTap]])canvas.removeEventListener(type,fn,true);window.removeEventListener('blur',cancelTap);for(const type of ['pointerup','pointercancel'])window.removeEventListener(type,releaseActionPointer,true);clearActionFeedback();rearResize.disconnect();recovery.dispose();view?.dispose();disposeWorldExcavationModel(root);root=null;panel.remove();style.remove();jumpControl.dispose();input.dispose();pad.dispose();dash.dispose();window.removeEventListener('keydown',keyEvent,true);window.removeEventListener('keyup',keyEvent,true);}
  };
 }

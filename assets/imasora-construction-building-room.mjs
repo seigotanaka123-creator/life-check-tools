@@ -4,7 +4,7 @@ import{wallDoorForPart,wallDoorPaintPatches}from'./imasora-construction-wall-doo
 import {buildingPaintPart,buildingPaintPatches} from './imasora-construction-building-paint.mjs?v=120pv';
 import {highRoomRoute,highRoomNodes,highWorkSolids,highWorkBodyHits,highWorkSegmentClear} from './imasora-construction-high-work-position.mjs?v=120ov';
 import {highInnerRoute,highStairSpine} from './imasora-construction-high-interior.mjs?v=120gn';
-import {highLocalPoint,highWorldPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highLocalPoint,highWorldPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {upperSegmentHitsBox} from './imasora-construction-high-casting.mjs?v=120pv';
 const ok=(v,m)=>{if(!v)throw Error(m);},point=(x,y,z,heading=0)=>({x,y,z,heading});
 const nodes=y=>[-48,-16,16,48].flatMap(z=>[16,48].map(x=>point(x,y,z)));

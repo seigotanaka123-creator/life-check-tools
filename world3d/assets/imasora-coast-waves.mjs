@@ -1,6 +1,6 @@
 import {coastPortExposure,COAST_PORT_WAVE_GLSL} from './imasora-coast-island-harbors.mjs?v=120lr';
-import {COAST_ISLAND_GLSL} from './imasora-coast-sea-regions.mjs?v=120mu';
-import {coastHeight,COAST_WATER_Y,coastTownCanalDepth} from './imasora-coast-layout.mjs?v=120mx';
+import {COAST_ISLAND_GLSL} from './imasora-coast-sea-regions.mjs?v=121rg';
+import {coastHeight,COAST_WATER_Y,coastTownCanalDepth} from './imasora-coast-layout.mjs?v=121rg';
 // Deterministic sea time is supplied by the caller. Live play uses the real
 // clock even on shore; tests may supply a fixed clock. No catch-up simulation.
 export const WAVE=Object.freeze({period:48,transition:12,tidePeriod:180,tideAmplitude:4.2,kz:.024,kx:.008,speed:1.18,kz2:.041,kx2:-.019,speed2:1.61});

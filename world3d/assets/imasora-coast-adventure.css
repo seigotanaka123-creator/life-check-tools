@@ -116,6 +116,8 @@ dialog.coast-rig-screen.coast-rig-shop[open]{position:fixed;inset:0;width:100vw;
 .sea-sailing-end>button{grid-column:1/-1}
 .sea-sailing-end>strong{color:#366c77;font-size:18px}
 .sea-sailing-end>span{font-size:14px;line-height:1.55;white-space:pre-line}
+.sea-sailing-end>.sea-retry-wave{background:#e8f5f1;color:#274f4a;border:1px solid #b7ddd1;border-radius:10px;padding:5px 9px;font-weight:700}
+.sea-sailing-end>.sea-retry-wave.is-rough{background:#fff0d8;color:#66370f;border-color:#e6bc7d}
 @media(max-width:600px){.sea-sailing-end{bottom:max(12px,env(safe-area-inset-bottom));width:min(380px,calc(100% - 24px));padding:10px;gap:6px}.sea-sailing-end>strong{font-size:16px}}
 
 /* Rescue completion stays below the header, clear of the sailing controls. */

@@ -1,7 +1,7 @@
 // Read one live-earth candidate from a verified whole-save backup. This module
 // never opens storage and never returns any other world or account data to apply.
 import {unpackRecoveryBundle,MAX_RECOVERY_FILE} from './imasora-world-recovery-bundle.js?v=120pv';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {inspectEarthRestore} from './imasora-construction-earth-restore.js?v=120pv';
 
 export const MAX_EARTH_BUNDLE_RESTORE_INPUT=MAX_RECOVERY_FILE;

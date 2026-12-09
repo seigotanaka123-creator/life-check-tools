@@ -4,7 +4,7 @@ import {freePourLimit} from './design-levels.mjs?v=120hb';
 import {castingProblem} from './free-casting.mjs?v=120pv';
 import {highCastings} from './high-casting-state.mjs?v=120hc';
 import {upperCastingCapacity,upperShapeTiles,upperLevelCasting,upperCastingHeight} from './high-casting-shape.mjs?v=120hb';
-import {highProjects,highWorldPoint} from '../imasora-construction-high-world.mjs?v=120pv';
+import {highProjects,highWorldPoint} from '../imasora-construction-high-world.mjs?v=121rh';
 import {upperCastingLocal} from '../imasora-construction-high-casting.mjs?v=120pv';
 
 // A view plan only. Every mutation still goes through the normal project writer.

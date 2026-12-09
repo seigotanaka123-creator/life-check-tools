@@ -1,6 +1,6 @@
 import {upperShapeTiles} from './imasora-construction-concrete/high-casting-shape.mjs?v=120hb';
 import {highWorkSolids} from './imasora-construction-high-work-position.mjs?v=120ov';
-import {highLocalPoint,highWorldPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highLocalPoint,highWorldPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {upperSegmentHitsBox} from './imasora-construction-high-casting.mjs?v=120pv';
 import {upperPaintPatch,upperPaintPlan} from './imasora-construction-concrete/high-paint.mjs?v=120hb';
 // A jointed extension pole travels above the worker, below the next ceiling,

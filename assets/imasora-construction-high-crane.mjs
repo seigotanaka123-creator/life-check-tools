@@ -1,15 +1,15 @@
 import{receivingCargo,receivingCargoAligned,receivingCargoName}from'./imasora-construction-timber-cargo.mjs?v=120pv';
 import{girderTarget,girderSupply,girders,GIRDER_MATERIALS}from'./imasora-construction-girder-shape.mjs?v=120pl';
 import{isCapturedConstructionJson}from'./imasora-construction-json-capture.mjs';
-import{reelDeck,deckFits,structuralPlacement}from'./imasora-construction-structure-performance.mjs?v=120pv';
+import{reelDeck,deckFits,structuralPlacement}from'./imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
 import{isKitCargo,kitPad,kitOnPad}from'./imasora-construction-kit-cargo.mjs?v=120pl';
 import{isBeamBundle}from'./imasora-construction-timber-cargo.mjs?v=120pv';
 import{boardLiftInstalled,boardBayLevels as liftLevels,BOARD_LIFT as H}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
 import{liftState}from'./imasora-construction-board-lift-state.mjs?v=120pv';
-import {highProjects,highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highProjects,highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {highFloorPieces} from './imasora-construction-high-shape.mjs?v=120gn';
 import {highPlatform} from './imasora-construction-high-build.mjs?v=120pv';
-import {CRANE,hook,collides} from './imasora-construction-crane.js?v=120pv';
+import {CRANE,hook,tip,collides} from './imasora-construction-crane.js?v=120pv';
 import {craneChassisFrame} from './imasora-construction-crane-ground.mjs?v=120ov';
 import{BOARD_BAY as B,hasBoardBay,boardBayLevels}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
 import{boardBayFits,boardBayLevel}from'./imasora-construction-board-bay.mjs?v=120pv';
@@ -46,9 +46,52 @@ export function reelCraneTargets(collection,s,origin={x:0,z:0}){
  for(let x=r.x0+8;x<r.x1;x+=8)for(let z=r.z0+8;z<r.z1;z+=8){const target={x:Math.round((x-origin.x)/6)*6,y:deck.top,z:Math.round((z-origin.z)/6)*6};if(!deckFits(deck,{...part,...target},origin))continue;fit=true;const aim=craneAim(s,{...part,...target});if(aim.reach<CRANE.minReach+.5||aim.reach>CRANE.maxReach-.5||Math.abs(aim.yaw)>Math.PI*.8-.01||aim.cable<4||aim.cable>100)continue;const score=Math.abs(aim.yaw-s.boom.yaw)*100+Math.abs(aim.reach-s.boom.reach);if(!best||score<best.score)best={target,aim,score,route:{kind:'dock'}};}
  return best?{...entry,...best,ok:true,reason:'黄色い枠へ木材を運ぼう。'}:{...entry,reason:fit?'この床には届かないよ。車を床の近くへ移そう。':'木材がはみ出すよ。床や階段の穴をたしかめよう。'};});
 }
+function structuralGirderTargets(collection, state, part, origin) {
+ const binding = state.buildingKits?.find(kit => kit.partId === part.id);
+ const girder = girders(collection?.reel?.rooms ?? []).find(({room, item}) => room.id === binding?.roomId && item.id === binding.detailId);
+ if (!girder) return [];
+ const {room, item} = girder;
+ const highestTipY = tip({...state, boom: {...state.boom, reach: CRANE.maxReach - .5}}).y;
+ const lowestTipY = tip({...state, boom: {...state.boom, reach: CRANE.minReach + .5}}).y;
+ const choices = [false, true].map(returning => {
+  const point = returning ? girderSupply(item.corner, room) : girderTarget(room, item);
+  const target = {x:point.x-origin.x, y:point.y, z:point.z-origin.z};
+  const aim = craneAim(state, {...part, ...target});
+  const angle = returning || point.axis === 'x' ? 0 : Math.PI/2;
+  const hookY = target.y + part.h + 4;
+  const destination = returning ? '地上の置き場' : '柱';
+  let reason = '', move = '';
+  if (state.rig.mode !== 'driving' || !state.work || state.deployment !== 1) reason = '停車して支持脚を開こう。';
+  else if (state.rotation || state.joining || state.rig.transition) reason = '回転が止まるまで待とう。';
+  else if (Math.abs(Math.sin(part.angle-angle)) > .001) reason = returning?'梁を90°回し、床の脇の置き場に向きを合わせよう。':'梁を90°回し、柱の向きに合わせよう。';
+  else if (hookY + 4 > highestTipY) {reason = 'この高さまでアームが届かないよ。';move = '支持脚を置ける高い場所から作業しよう。';}
+  else if (hookY + 100 < lowestTipY) {reason = 'ワイヤーが下まで届かないよ。';move = '梁に近い高さから作業しよう。';}
+  else if (Math.abs(aim.yaw) > Math.PI*.8-.01) {reason = destination+'がアームの旋回範囲の外だよ。';move = 'クレーンの前側を'+destination+'へ向けよう。';}
+  else if (aim.reach < CRANE.minReach + .5 || aim.cable < 4) {
+   reason = aim.cable < 4 ? '今の位置では柱の高さまでフックが上がらないよ。' : destination+'に近すぎるよ。';
+   move = '少し離れて、アームを伸ばせる位置に停めよう。';
+  }else if (aim.reach > CRANE.maxReach - .5 || aim.cable > 100) {reason = destination+'から遠すぎるよ。';move = 'クレーンを近くへ停めよう。';}
+  return {
+   id:'girder-'+binding.roomId+'-'+binding.detailId+(returning?'-return':''),
+   girderReturn:returning, roomId:binding.roomId, detailId:binding.detailId,
+   key:reelCraneKey(collection), surface:'girder', level:0,
+   label:returning?'梁を床の脇へ戻す':GIRDER_MATERIALS[binding.material].name+'をつなぐ場所',
+   target, aim, route:{kind:'dock'}, ok:!reason,
+   reason:reason || (returning?'床の脇へ運んでから「梁を用意した場所へ戻す」を押そう。':'柱へ運んだあと「梁を据え付ける」を押そう。'),
+   move,
+  };
+ });
+ const [install,back] = choices;
+ if (install.move) {
+  const lower = back.ok ? '梁を床の脇へ戻そう。' : '先に梁を安全に置こう。';
+  install.reason += lower + '支持脚をしまってから、' + install.move;
+ }
+ if (back.move) back.reason += '梁を安全に置き、支持脚をしまってから、' + back.move;
+ return choices.map(({move,...choice})=>choice);
+}
 export function craneUpperTargets(collection,s,{origin={x:0,z:0},includePlatforms=false}={}){
  const part=cargo(s),base=craneChassisFrame(s)?.position[1]??0;
- if(part?.id.startsWith('structural-kit-')){const b=s.buildingKits?.find(b=>b.partId===part.id),g=girders(collection?.reel?.rooms??[]).find(g=>g.room.id===b?.roomId&&g.item.id===b.detailId);if(!g)return[];return[false,true].map(source=>{const q=source?girderSupply(g.item.corner,g.room):girderTarget(g.room,g.item),target={x:q.x-origin.x,y:q.y,z:q.z-origin.z},aim=craneAim(s,{...part,...target}),angle=source||q.axis==='x'?0:Math.PI/2,reason=s.rig.mode!=='driving'||!s.work||s.deployment!==1?'停車して支持脚を開こう。':s.rotation||s.joining||s.rig.transition?'回転が止まるまで待とう。':Math.abs(Math.sin(part.angle-angle))>.001?'梁を90°回し、柱の向きに合わせよう。':aim.reach<42.5||aim.reach>151.5||Math.abs(aim.yaw)>Math.PI*.8-.01||aim.cable<4||aim.cable>100?'車を柱の近くへ移そう。この高さには今の位置から届かないよ。':'';return{id:'girder-'+b.roomId+'-'+b.detailId+(source?'-return':''),girderReturn:source,roomId:b.roomId,detailId:b.detailId,key:reelCraneKey(collection),surface:'girder',level:0,label:source?'梁を床の脇へ戻す':GIRDER_MATERIALS[b.material].name+'をつなぐ場所',target,aim,route:{kind:'dock'},ok:!reason,reason:reason||(source?'床の脇へ運んでから「梁を用意した場所へ戻す」を押そう。':'柱へ運んだあと「梁を据え付ける」を押そう。')};});}
+ if(part?.id.startsWith('structural-kit-'))return structuralGirderTargets(collection,s,part,origin);
  if(isKitCargo(part)){
   const b=s.buildingKits?.find(b=>b.partId===part.id),project=highProjects(collection).find(p=>p.id===b?.projectId);if(!project)return[];
   const r=project.record;return[false,true].map(source=>{const pad=kitPad(r.work,source),q=highWorldPoint(r.site,pad),target={x:q.x-origin.x,y:q.y,z:q.z-origin.z},aim=craneAim(s,{...part,...target});
@@ -156,14 +199,24 @@ export function startUpperDelivery(s,target){
  return{target:structuredClone(target),partId:s.held,vehicle:JSON.stringify(s.rig.vehicle),phase:at?5:0,elapsed:0,stall:0,last:null,settled:at?.4:0};
 }
 const phases=['木材を持ち上げているよ','アームを伸ばしているよ','床の方へ回しているよ','置き先に合わせているよ','ゆっくり下ろしているよ','揺れが止まるのを待っているよ'];
-const deliveryMessage=j=>j.target.route?.kind==='side'&&j.phase===1?'アームを縮め、天井の下へ入る準備をしているよ':j.target.route?.kind==='side'&&j.phase===3?'作業台へ横から運んでいるよ':phases[j.phase];
+function deliveryMessage(job){
+ if(job.target.surface==='girder'){
+  if(job.phase===0)return '梁を持ち上げているよ';
+  if(job.phase===2)return job.target.girderReturn?'床の脇の置き場へ回しているよ':'柱の方へ回しているよ';
+ }
+ if(job.target.route?.kind==='side'){
+  if(job.phase===1)return 'アームを縮め、天井の下へ入る準備をしているよ';
+  if(job.phase===3)return '作業台へ横から運んでいるよ';
+ }
+ return phases[job.phase];
+}
 // This produces motor inputs only. The existing swept contact/spring solver is
 // the sole authority for boom and cargo movement; no position is assigned here.
 export function stepUpperDelivery(job,s,dt,currentKey){
  if(!Number.isFinite(dt)||dt<=0||dt>.1)throw Error('更新刻みをたしかめよう。');
  const j={...job},p=cargo(s),stop=reason=>({job:null,input:{brake:true},reason});
  if(!p||p.id!==j.partId||s.rig.mode!=='driving'||!s.work||s.deployment!==1||s.rotation||s.joining||s.paused||s.rig.transition||JSON.stringify(s.rig.vehicle)!==j.vehicle||currentKey!==j.target.key)return stop('現場が変わったので止めたよ。置き先をもう一度えらぼう。');
- j.elapsed+=dt;if(j.elapsed>45)return stop('ここでは運べなかったよ。荷は吊ったまま。車の位置を変えて試そう。');
+ j.elapsed+=dt;if(j.elapsed>45)return stop(j.target.surface==='girder'?'運べなかったよ。梁を手動で安全に下ろし、支持脚をしまってから車の位置を変えよう。':'ここでは運べなかったよ。荷は吊ったまま。車の位置を変えて試そう。');
  // The thicker bundle needs a short extra retreat radius to clear the chassis,
  // while staying inside the lift uprights. Motors still sweep the entire path.
  const aim=j.target.aim,side=j.target.route?.kind==='side',reach=j.target.surface==='lift'?Math.min(CRANE.maxReach,60+Math.max(0,p.h-6)/2):side?j.target.route.stageReach:j.target.route?.kind==='dock'?aim.reach:CRANE.maxReach;
@@ -172,7 +225,7 @@ export function stepUpperDelivery(job,s,dt,currentKey){
  for(const[k,want]of Object.entries(desired)){const delta=want-s.boom[k];error+=Math.abs(delta)* (k==='yaw'?100:1);input[names[k]]=clamp(delta/(rates[k]*Math.max(.04,dt)),-1,1)*(k==='cable'?-1:1);}
  if(error<.08){j.stall=0;j.last=null;if(j.phase<5){j.phase++;return{job:j,input:{brake:true},message:deliveryMessage(j)};}
   const at=Math.hypot(p.x-j.target.target.x,p.z-j.target.target.z)<1.2&&Math.abs(p.y-j.target.target.y)<.15,still=Math.hypot(p.vx,p.vy,p.vz)<.4;
-  j.settled=at&&still?j.settled+dt:0;if(j.settled>.4)return{job:j,input:{brake:true},place:true,message:'床に置くよ。'};
+  j.settled=at&&still?j.settled+dt:0;if(j.settled>.4)return{job:j,input:{brake:true},place:true,message:j.target.surface==='girder'?(j.target.girderReturn?'梁を床の脇へ戻すよ。':'梁を柱に合わせたよ。'):'床に置くよ。'};
  }else{j.stall=j.last!==null&&error>=j.last-.002?j.stall+dt:0;j.last=error;if(j.stall>1.5)return stop('何かに当たっているよ。荷はそのまま止めたよ。手動でも動かせるよ。');}
  return{job:j,input,message:deliveryMessage(j)};
 }

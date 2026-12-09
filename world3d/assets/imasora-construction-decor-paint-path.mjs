@@ -4,7 +4,7 @@ import{decorToolDetour}from'./imasora-construction-decor-tool-route.mjs?v=120pv'
 import{decorItem,decorParts,decorPatches,decorPoint,validateDecorTarget}from'./imasora-construction-decor-paint.mjs?v=120hd';
 import{roomGraphRoute,roomPaintRoute,roomPaintVisiblePart}from'./imasora-construction-building-room.mjs?v=120pv';
 import{highRoomNodes,highWorkSolids,highWorkBody,highWorkBodyHits}from'./imasora-construction-high-work-position.mjs?v=120ov';
-import{highWorldPoint,highLocalPoint}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highWorldPoint,highLocalPoint}from'./imasora-construction-high-world.mjs?v=121rh';
 import{upperSegmentHitsBox}from'./imasora-construction-high-casting.mjs?v=120pv';
 const ok=(v,m)=>{if(!v)throw Error(m);},point=(x,y,z,heading=0)=>({x,y,z,heading}),all=Array.from({length:16},(_,i)=>i),sameBox=(a,b)=>['x','y','z','w','h','d'].every(k=>a[k]===b[k]);
 export function decorInstalledItem(w,t){if(t.kind!=='fixture')return null;const i=w.roomLayout?.items.find(i=>i.id===t.itemId);ok(i&&i.floor===t.floor,'家具をえらび直そう。');return decorItem(i);}

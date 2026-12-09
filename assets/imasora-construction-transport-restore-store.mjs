@@ -5,7 +5,7 @@ const proofOptions=typeof WorkerGlobalScope!=='undefined'&&globalThis instanceof
 const backgroundStorage=store=>typeof document!=='undefined'&&typeof Worker==='function'&&store.indexedDB===globalThis.indexedDB&&!store.failNext;
 import {CONSTRUCTION_STORE} from './imasora-construction-storage.js';
 import {snapshotTransportRestoreJournal,prepareTransportRestoreCommit,sameTransportRestoreValue,linkCheckedTransportRestorePoints} from './imasora-construction-transport-restore.mjs?v=120pv';
-import {runWorldSaveTask,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=120pv';
+import {runWorldSaveTask,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=121rh';
 import {captureConstructionJson,captureOwnedConstructionJson,isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
 // IndexedDB has already produced ordinary data properties. Keep exact types,
 // prototypes, array order and field presence, without repeating millions of

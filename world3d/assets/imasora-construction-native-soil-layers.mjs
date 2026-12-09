@@ -5,7 +5,7 @@ import {isCapturedConstructionJson} from './imasora-construction-json-capture.mj
 // Keep the void between them. A highest-top-only map turns that void into land.
 const cache=new WeakMap(),immutable=new WeakSet();
 function stable(v){if(!v||typeof v!=='object')return true;if(isCapturedConstructionJson(v)||immutable.has(v))return true;if(!Object.isFrozen(v)||!Object.values(v).every(stable))return false;immutable.add(v);return true;}
-function build(soil,extra){
+function build(soil){
  const columns=new Map(),insertionOrder=[],baseAt=earthBaseReader(soil);
  function add(x,z,lo,hi){
   let row=columns.get(x);if(!row){row=new Map();columns.set(x,row);}
@@ -14,7 +14,6 @@ function build(soil,extra){
   intervals.push([lo,hi]);
  }
  for(const b of soilTransportGeometry({blocks:soil.blocks,loose:{}})){const r=b.size/2;for(let x=Math.floor((b.position[0]-r)/2);x<Math.ceil((b.position[0]+r)/2);x++)for(let z=Math.floor((b.position[2]-r)/2);z<Math.ceil((b.position[2]+r)/2);z++)add(x,z,b.position[1]-r,b.position[1]+r);}
- for(const [x,y,z] of extra)add(x,z,y*2,y*2+2);
  const floating=[];
  for(const {x,z,row,intervals:a} of insertionOrder){a.sort((p,q)=>p[0]-q[0]);const merged=[];for(const p of a){const last=merged.at(-1);if(last&&p[0]<=last[1]+.001)last[1]=Math.max(last[1],p[1]);else merged.push([...p]);}const base=baseAt(x*2+1,z*2+1);let ground=base;
   for(const [lo,hi] of merged){if(lo<=ground+.001)ground=Math.max(ground,hi);else floating.push({key:x+','+z+'/'+lo,x:x*2+1,z:z*2+1,lo,hi,w:2,d:2});}
@@ -99,6 +98,22 @@ function scoopLayers(soil,old,command){
    ]));
   }
  }
+ return updateLayerColumns(baseAt,old,intervals);
+}
+function addLayerPositions(soil,old,positions){
+ const intervals=new Map();
+ for(const [x,y,z] of positions){
+  const key=x+','+z;
+  let column=intervals.get(key);
+  if(!column){
+   column={x,z,ranges:[...(old.columnAt(x*2+1,z*2+1)?.intervals??[])]};
+   intervals.set(key,column);
+  }
+  column.ranges.push([y*2,y*2+2]);
+ }
+ return updateLayerColumns(earthBaseReader(soil),old,intervals);
+}
+function updateLayerColumns(baseAt,old,intervals){
  if(!intervals.size)return old;
  const changed=new Map(),newFloating=[];
  for(const [key,{x,z,ranges}] of intervals){
@@ -117,8 +132,9 @@ function scoopLayers(soil,old,command){
  return overlayLayers(baseAt,old,changed,newFloating);
 }
 export function nativeSoilLayers(soil,extra=[]){
+ if(extra.length)return addLayerPositions(soil,nativeSoilLayers(soil),extra);
  const scoop=scoopTerrainDelta(soil);
- if(extra.length||!scoop&&!stable(soil))return build(soil,extra);
+ if(!scoop&&!stable(soil))return build(soil);
  let c=cache.get(soil);if(c?.revision===soil.revision)return c.value;
  const hand=handEarthSoilDelta(soil);
  let link=hand??scoop;
@@ -143,7 +159,7 @@ export function nativeSoilLayers(soil,extra=[]){
   }
   return old.value;
  }
- c={revision:soil.revision,value:build(soil,[])};
+ c={revision:soil.revision,value:build(soil)};
  cache.set(soil,c);
  return c.value;
 }

@@ -2,7 +2,7 @@ import{assertRoomDeliveryRoute as assertRoomKitRoute}from'./imasora-construction
 import{roomLayoutPlan,assertRoomUndoSafe}from'./imasora-construction-room-layout.mjs?v=120pv';
 import{roomItemParts}from'./imasora-construction-room-layout-shape.mjs?v=120hd';
 import{highWorkBodyHits}from'./imasora-construction-high-work-position.mjs?v=120ov';
-import{highSelected,highLocalPoint,highProjects}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highSelected,highLocalPoint,highProjects}from'./imasora-construction-high-world.mjs?v=121rh';
 import{upperCastingGeometry,upperSegmentHitsBox}from'./imasora-construction-high-casting.mjs?v=120pv';
 import{TIMBER_YARDS}from'./imasora-construction-yard-origins.mjs?v=120gb';
 const hit=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+.1&&Math.abs(a.y-b.y)<(a.h+b.h)/2+.1&&Math.abs(a.z-b.z)<(a.d+b.d)/2+.1;

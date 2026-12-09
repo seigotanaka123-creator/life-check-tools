@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {buildMatureStarCharacter360,buildFloweringHeroCharacter360,getMatureStarCharacter,getFloweringHeroCharacter,MATURE_CHARACTER_FAMILIES,applyMonsterBaseExpression} from './imasora-character-360.js';
+import {buildMatureStarCharacter360,buildFloweringHeroCharacter360,getMatureStarCharacter,getFloweringHeroCharacter,MATURE_CHARACTER_FAMILIES,makeCharacterBodyMaterial,applyMonsterBaseExpression} from './imasora-character-360.js';
 // Early growth uses the existing family colors and an attached-palm silhouette.
 // All sizes are presentation only; every participant retains the same body physics.
 export function buildTagCompanion(entry){
@@ -7,7 +7,8 @@ export function buildTagCompanion(entry){
  if(entry.stage==='star'){if(!getMatureStarCharacter(entry.artId))throw Error('COMPANION_ART_UNAVAILABLE');return buildMatureStarCharacter360(entry.artId,options);}
  if(entry.stage==='hero'){if(!getFloweringHeroCharacter(entry.artId))throw Error('COMPANION_ART_UNAVAILABLE');return buildFloweringHeroCharacter360(entry.artId,options);}
  const seed=JSON.parse(entry.subject)[1].replace('seed-',''),family=MATURE_CHARACTER_FAMILIES.find(f=>f.key===seed);if(!family)throw Error('COMPANION_ART_UNAVAILABLE');
- const g=new T.Group(),mat=color=>new T.MeshStandardMaterial({color,roughness:.6}),bodyMat=mat(entry.stage==='seed'&&!family.whiteVariant?0xb87943:family.bodyColor);bodyMat.emissive.copy(bodyMat.color);bodyMat.emissiveIntensity=.3;bodyMat.toneMapped=false;
+ const g=new T.Group(),mat=color=>new T.MeshStandardMaterial({color,roughness:.6});
+ const bodyMat=makeCharacterBodyMaterial(family);
  const sphere=new T.SphereGeometry(1,20,14),part=(x,y,z,sx,sy,sz,material)=>{const m=new T.Mesh(sphere,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;};
  const body=part(0,28,0,18,23,15,bodyMat),hands=[],feet=[],eyes=[];
  if(entry.stage!=='seed'){const palm=mat(options.handColor),foot=mat(options.footColor);for(const side of [-1,1]){hands.push(part(side*20,25,2,5,5,5,palm));feet.push(part(side*10,5,3,8,5,10,foot));}const eye=mat(0x202e41);for(const side of [-1,1])eyes.push(part(side*6,34,14,2.2,2.2,1.5,eye));}

@@ -2,10 +2,10 @@ import {reelWorldParts} from './imasora-construction-reel-world.mjs?v=120ps';
 import {transportSiteOrigin} from './imasora-construction-transport-site.mjs?v=120pv';
 import {nativeEarthHeightReader,nativeQuarryWorldHeight} from './imasora-construction-native-dump-support.mjs?v=120pv';
 import {worldSoilFloors} from './imasora-construction-world-soil.js?v=120pv';
-import {outdoorSignObstacles} from './imasora-construction-outdoor-sign-guard.mjs?v=120pv';
+import {outdoorSignObstacles} from './imasora-construction-outdoor-sign-guard.mjs?v=121rh';
 import {createVehicleSurfaceIndex} from './imasora-construction-vehicle-elevation.mjs?v=120ov';
-import {highWorldGeometry,highProjects} from './imasora-construction-high-world.mjs?v=120pv';
-import {freeWorkCells} from './imasora-construction-concrete/free-work-parts.mjs?v=120hb';
+import {highWorldGeometry,highProjects} from './imasora-construction-high-world.mjs?v=121rh';
+import {completedConcreteGeometry} from './imasora-construction-concrete/projects.mjs?v=121uh-concrete-wheel-contact';
 import {vehicleSweepProblem} from './imasora-construction-concrete/free-vehicle-contact.mjs?v=121e6';
 import {createConcreteVehicleProbe} from './imasora-construction-concrete/workshop-fence.mjs?v=120ov';
 import {overlaps} from './imasora-construction-concrete/free-vehicle-shape.mjs?v=120ov';
@@ -14,10 +14,12 @@ import {createVehicleGroundReader} from './imasora-construction-concrete/free-ve
 // create a floor or turn an arbitrary claimed height into a supported position.
 export function concreteElevationEnvironment(world){
  const parts=reelWorldParts(world.constructionHighBuild),decks=parts.filter(p=>p.kind==='floor'||p.kind==='ramp-tread');
- const concrete=(world.constructionProfileProject?.freeBuild?.completed??[]).filter(w=>!w.stored).flatMap(freeWorkCells).filter(p=>p.height>0).map(p=>({x:p.x,z:p.z,halfX:(p.w??16)/2,halfZ:(p.d??16)/2,height:(p.baseY??0)+p.height}));
+ // Finished floors and their approach steps use the same contact shapes
+ // during the drive and when a saved pose is checked again.
+ const concrete=world.constructionProfileProject?completedConcreteGeometry(world.constructionProfileProject):[];
  const high=highProjects(world.constructionHighBuild).flatMap(p=>{const g=highWorldGeometry(p.record);return g.surfaces.map(b=>({...b,height:b.y,halfX:b.w/2,halfZ:b.d/2,rotation:g.angle}));});
  const inside=(x,z,p)=>{const c=Math.cos(p.rotation??0),s=Math.sin(p.rotation??0),dx=x-p.x,dz=z-p.z;return Math.abs(c*dx-s*dz)<=p.halfX+.001&&Math.abs(s*dx+c*dz)<=p.halfZ+.001;};
- const index=createVehicleSurfaceIndex(decks.map(p=>({x:p.x,z:p.z,halfX:p.w/2,halfZ:p.d/2,height:p.y+p.h/2,supportSlopeX:p.supportSlopeX,supportSlopeZ:p.supportSlopeZ})).concat(concrete,high),inside);
+ const index=createVehicleSurfaceIndex(decks.map(p=>({x:p.x,z:p.z,halfX:p.w/2,halfZ:p.d/2,height:p.y+p.h/2,supportSlopeX:p.supportSlopeX,supportSlopeZ:p.supportSlopeZ})).concat(concrete,high),inside,{edgeMargin:.02});
  const soil=world.constructionSoil?worldSoilFloors(world.constructionSoil):[],tr=world.constructionTransport,o=tr?transportSiteOrigin(tr):[0,0,0],native=tr?nativeEarthHeightReader(tr.work.frame):()=>0;
  const supportHeightAt=(x,z,reference=0)=>{let earth=native(x-o[0],z-o[2],reference);if(!Number.isFinite(earth))return undefined;for(const p of soil)if(Math.abs(x-p.x)<=p.size[0]/2&&Math.abs(z-p.z)<=p.size[1]/2)earth=Math.max(earth,p.height);return index.heightAt(x,z,earth,reference);};
  supportHeightAt.quarryHeight=(x,z)=>nativeQuarryWorldHeight(tr?.work.frame,x,z);

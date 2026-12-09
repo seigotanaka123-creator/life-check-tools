@@ -5,7 +5,7 @@ import {updateExcavatorModel} from './imasora-construction-excavator-model.js?v=
 import {nativeDumpPose,nativeDumpPoint,nativeDumpWheelOffsets} from './imasora-construction-native-dump-pose.mjs?v=120pv';
 import {createDumpModel,updateDumpModel,orientDumpObject} from './imasora-construction-dump-model.js?v=120ov';
 import {shovelSoilBoxes,shovelMachineState} from './imasora-construction-shovel-work.mjs?v=120pv';
-import {transportSiteOrigin,transportWorldPose,transportSiteOpening,transportSiteReserved,transportGroundHeightAt,transportVehicleBlockedAt,visibleTransportSources,requireTransportSceneCheckpoint} from './imasora-construction-transport-site.mjs?v=120pv';
+import {transportSiteOrigin,transportWorldPose,transportSiteOpening,transportSiteReserved,transportGroundHeightAt,transportVehicleBlockedAt,visibleTransportSources,requireTransportSceneCheckpoint} from './imasora-construction-transport-site.mjs?v=121t3-reservation-index';
 import {validateWorldTransport,worldTransportSoil} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {soilTransportTotals} from './imasora-construction-soil-transport.mjs?v=120pv';
 // First scene connection only. It displays the shared source and closes the old

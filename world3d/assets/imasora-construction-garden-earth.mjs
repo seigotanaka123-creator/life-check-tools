@@ -2,7 +2,7 @@ import{soilTransportCommand,soilTransportCommands}from'./imasora-construction-so
 import{validateScoopDumpWork}from'./imasora-construction-fragment-scoop.mjs?v=120pv';
 import{assertTransportShovel}from'./imasora-construction-transport-hand.mjs';
 import{projectStarterToolkit}from'./imasora-construction-toolkit.mjs?v=120ho';
-import{gardenItems,gardenEarthReserved,assertGardenEarthStock}from'./imasora-construction-garden.mjs?v=120ps';
+import{gardenItems,gardenEarthReserved,assertGardenEarthStock}from'./imasora-construction-garden.mjs?v=121rh';
 import{transportSiteOrigin}from'./imasora-construction-transport-site.mjs?v=120pv';
 const ok=(v,m)=>{if(!v)throw Error(m);};
 // The existing storage owner is the conserved soil inventory. Garden quantities

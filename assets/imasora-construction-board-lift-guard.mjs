@@ -1,6 +1,6 @@
 import{BOARD_LIFT as H,BOARD_BAY as B,boardLiftInstalled,boardLiftHeight,boardBayLevels}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
 import{validateBoardLiftState,liftState}from'./imasora-construction-board-lift-state.mjs?v=120pv';
-import{highProjects,highLocalPoint,highWorldPoint}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highProjects,highLocalPoint,highWorldPoint}from'./imasora-construction-high-world.mjs?v=121rh';
 import{boardBayFits}from'./imasora-construction-board-bay.mjs?v=120pv';
 import{liftSweep,liftLocal}from'./imasora-construction-board-lift.mjs?v=120pv';
 import{TIMBER_YARDS,SOIL_YARDS,WATER_YARDS}from'./imasora-construction-yard-origins.mjs';

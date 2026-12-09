@@ -1,7 +1,7 @@
 import{paintColor}from'./imasora-construction-concrete/paint-colors.mjs';
 // Areas exclude the two joined 2x2 faces and the foot's 26x4 ground contact.
 export const OUTDOOR_PAINT_AREA=Object.freeze({board:716,stand:332});
-export const outdoorSignPaintUsed=c=>c?.version>=3&&c.outdoorSigns.version===2?c.outdoorSigns.paintUsed:0;
+export const outdoorSignPaintUsed=c=>c?.version>=3&&c.outdoorSigns.version>=2?c.outdoorSigns.paintUsed:0;
 export function outdoorPaintPlan(i,part,color){if(!i||!Object.hasOwn(OUTDOOR_PAINT_AREA,part)||!/^#[0-9a-f]{6}$/.test(color))throw Error('看板と、ぬる場所・色をえらぼう。');const same=i.paint?.[part]===color;return{part,color,cost:same?0:OUTDOOR_PAINT_AREA[part]/64,changed:!same};}
 export function outdoorPaintBudget(world){return(world.constructionPackTrialLedger?.quantities.paintSurfaceCredits??0)-(world.constructionProfileProject?.paintUsed??0)-outdoorSignPaintUsed(world.constructionHighBuild);}
 export function assertOutdoorPaintBudget(world){const left=outdoorPaintBudget(world);if(!Number.isFinite(left)||left< -1e-8)throw Error('ペンキが足りないよ。建材受取所で受け取ろう。');return left;}

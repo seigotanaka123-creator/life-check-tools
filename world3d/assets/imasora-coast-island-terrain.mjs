@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js';
-import {islandTerrainAxes} from './imasora-coast-island-ground.mjs?v=120mu';
-import {islandRelief} from './imasora-coast-sea-regions.mjs?v=120mu';
+import {islandTerrainAxes} from './imasora-coast-island-ground.mjs?v=121rg';
+import {islandRelief,snorkelShelfWeight} from './imasora-coast-sea-regions.mjs?v=121rg';
 
 // Generate the original samples and normals in small resumable batches. The
 // shoreline, colours and resolution are deliberately unchanged.
@@ -13,7 +13,9 @@ export function* buildIslandTerrain(i,segments){
   const x=Math.fround(xs[n%xs.length]),z=Math.fround(zs[Math.floor(n/xs.length)]),y=islandRelief(i,x+i.x,z+i.z),k=n*3;
   p[k]=x;p[k+1]=y;p[k+2]=z;
   const slope=Math.hypot(islandRelief(i,x+i.x+2,z+i.z)-y,islandRelief(i,x+i.x,z+i.z+2)-y)/2;
-  const patch=.5+.5*Math.sin(x*.013+Math.sin(z*.009)*2)*Math.cos(z*.016),grass=T.MathUtils.smoothstep(y,8,26),stone=T.MathUtils.smoothstep(slope,.5,.95);
+  const patch=.5+.5*Math.sin(x*.013+Math.sin(z*.009)*2)*Math.cos(z*.016),grass=T.MathUtils.smoothstep(y,8,26);
+  const shelf=i.id==='tide-island'?snorkelShelfWeight(x+i.x,z+i.z):0;
+  const stone=Math.max(T.MathUtils.smoothstep(slope,.5,.95),shelf);
   col.copy(sand).lerp(grassColor,grass).lerp(stoneColor,stone).multiplyScalar(.82+patch*.17+Math.sin(y*.14+x*.003)*stone*.055);c[k]=col.r;c[k+1]=col.g;c[k+2]=col.b;uv[n*2]=x/45;uv[n*2+1]=z/45;
   point.fromArray(p,k);min.min(point);max.max(point);if(n%32===31)yield;
  }

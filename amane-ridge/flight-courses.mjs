@@ -1,5 +1,6 @@
-import {installFlightDisplay} from './flight-display.mjs?v=121re';
+import {installFlightDisplay} from './flight-display.mjs?v=121sf-race-input';
 import {COURSES,makeCourse} from './cross-country.mjs?v=121qr';
+import {isRaceCommandEvent} from '../assets/imasora-race-controls.mjs?v=121sf-race-input';
 
 // Draw the shaded relief from the same ground heights used by the wheels and wing tips.
 function drawMap(canvas,course){
@@ -27,13 +28,13 @@ function drawMap(canvas,course){
   ctx.strokeRect(px(goal.x0),py(goal.z0),c.length/ratio,c.width/(transverse));
   ctx.fillStyle='#fff7de';ctx.beginPath();ctx.moveTo(px(12)+10,py(0));ctx.lineTo(px(12)-7,py(0)-7);ctx.lineTo(px(12)-4,py(0));ctx.lineTo(px(12)-7,py(0)+7);ctx.closePath();ctx.fill();
 }
-installFlightDisplay(document.getElementById('control-display'));
+installFlightDisplay();
 const atStand=window.parent!==window&&new URLSearchParams(location.search).get('from')==='mountain-stand';
 const send=(type,extra={})=>window.parent.postMessage({type,...extra},location.origin);
 const back=document.getElementById('stand-back');
 if(atStand){back.hidden=false;back.onclick=()=>send('amane-glide-return');}
 const nav=document.querySelector('nav');
-const maps = Object.entries(COURSES).map(([id,c],index)=>{
+for(const [index,[id,c]] of Object.entries(COURSES).entries()){
   const a=document.createElement('a');
   a.href='./field-trials.html?v=121rf&trial=distance&course='+id;
   if(atStand)a.onclick=event=>{event.preventDefault();send('amane-glide-course',{course:id});};
@@ -44,14 +45,14 @@ const maps = Object.entries(COURSES).map(([id,c],index)=>{
   canvas.width=580;canvas.height=344;
   // Lossless renders from drawMap. Use the same relief if an asset is missing.
   image.src='./course-map-'+id+'.webp';
-  return image.decode().then(()=>canvas.getContext('2d').drawImage(image,0,0))
+  image.decode().then(()=>canvas.getContext('2d').drawImage(image,0,0))
     .catch(()=>drawMap(canvas,makeCourse(id)));
-});
+}
 addEventListener('keydown',event=>{
-  if(event.ctrlKey||event.metaKey||event.altKey||event.repeat)return;
+  if(!isRaceCommandEvent(event)||event.repeat)return;
   if(atStand&&event.code==='KeyC'){event.preventDefault();back.click();return;}
   if(/^[1-3]$/.test(event.key)){event.preventDefault();nav.children[Number(event.key)-1].click();}
 });
 
-await Promise.all(maps);
+// A card can be selected while its relief image is still decoding.
 if(atStand)send('amane-glide-ready');

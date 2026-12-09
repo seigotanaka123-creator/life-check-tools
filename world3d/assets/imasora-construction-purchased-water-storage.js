@@ -1,6 +1,6 @@
 import {IndexedConstructionStore} from './imasora-construction-storage.js';
 import {WorldPurchaseStore} from './imasora-world-purchase-storage.js?v=120pv';
-import {WorldAuthorityStore} from './imasora-world-save-service.js?v=120pv';
+import {WorldAuthorityStore} from './imasora-world-save-service.js?v=121rh';
 import {initialPurchasedWater,packPurchasedWater,unpackPurchasedWater} from './imasora-construction-purchased-water.js?v=120pv';
 export const PURCHASED_WATER_DB='imasora-construction-purchased-water-copy-development-v1';
 export class PurchasedWaterStore extends IndexedConstructionStore{constructor(idb=globalThis.indexedDB){super(idb);this.name=PURCHASED_WATER_DB;}}

@@ -84,10 +84,18 @@ export function validateWorldWater(s,receivedML){
   ok([1,2].includes(s.schema)&&s.scope===WORLD_WATER_SCOPE&&int(s.revision)&&Number.isInteger(s.siteIndex)&&!!WATER_YARDS[s.siteIndex],'給水作業の版・位置が不正です。');
   assertWorkField(s,WATER_YARDS[s.siteIndex]);
   ok(Number.isFinite(s.phase)&&s.phase>=0&&s.phase<1/120+1e-8&&int(receivedML)&&receivedML%250===0,'水量・更新時刻が不正です。');
-  ok(int(s.allocated)&&s.allocated<=768&&s.allocated<=receivedML/250&&Array.isArray(s.events)&&s.events.length<=2000,'保管量を超えた出庫です。');
-  let amount=0,moving=null;const seen=new Set();
+  ok(int(s.allocated)&&s.allocated<=768&&s.allocated<=receivedML/250&&Array.isArray(s.events)&&s.events.length<=2010&&s.events.slice(2000).every(e=>e.kind==='garden-undo'),'保管量を超えた出庫です。');
+  let amount=0,moving=null;const seen=new Set(),garden=new Set();
   for(let i=0;i<s.events.length;i++){
     const e=s.events[i];exact(e,['id','kind','q','status']);ok(idOK(e.id)&&!seen.has(e.id),'出庫番号が重複・不正です。');seen.add(e.id);
+    if(e.kind==='garden'||e.kind==='garden-undo'){
+      const undo=e.kind==='garden-undo',receipt=undo?e.id.slice(5):e.id;
+      ok(e.q===1&&e.status==='done'&&/^garden-truck-[0-9]+$/.test(receipt)&&(!undo||e.id.startsWith('undo-')&&garden.delete(receipt)),'花壇へ渡した水の記録が不正です。');
+      if(!undo)garden.add(receipt);
+      amount+=undo?1:-1;
+      ok(amount>=0&&amount<=768&&amount<=receivedML/250,'花壇と給水車の水量が一致しません。');
+      continue;
+    }
     ok(['dispatch','store'].includes(e.kind)&&e.q===128&&['moving','done'].includes(e.status),'出庫記録が不正です。');
     if(e.status==='moving'){ok(!moving&&i===s.events.length-1,'移送途中は最後の1件だけです。');moving=e;}
     if(e.kind==='dispatch')amount+=128;else if(e.status==='done')amount-=128;
@@ -103,6 +111,8 @@ export function validateWorldWater(s,receivedML){
 }
 export function waterCheckpoint(s){const n=copy(s);n.work.paused=true;n.work.loader.vehicle.speed=0;return n;}
 export function validateWaterContinuation(old,next){if(old&&(old.schema!==next.schema||JSON.stringify((old.work.loader??old.work.rig).vehicle.field)!==JSON.stringify((next.work.loader??next.work.rig).vehicle.field)))throw Error('駐車場の移設は専用の保存で行ってください。');
+  const newEvents=next.events.slice(old?.events.length??0);
+  ok(!newEvents.some(e=>e.kind==='garden'||e.kind==='garden-undo'),'花壇への給水は庭と一緒に保存しよう。');
   if(!old)return;
   ok(next.siteIndex===old.siteIndex&&next.revision>=old.revision&&next.events.length>=old.events.length,'古い作業や別の区画で上書きできません。');
   old.events.forEach((e,i)=>{const n=next.events[i];ok(e.id===n.id&&e.kind===n.kind&&e.q===n.q&&(e.status!=='done'||n.status==='done'),'出庫履歴を巻き戻せません。');});

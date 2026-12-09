@@ -17,7 +17,10 @@ export function randomHuntStart(random,mode='escape'){
  for(let i=0;i<4;i++)random();const pick=n=>{const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw Error('INVALID_START_RANDOM');return Math.floor(r*n);};
  let r,t;if(mode==='hunt'){const rows=leads[pick(20)],row=rows[pick(rows.length)];r=row.r;t=[...row.t];}else{r=pick(20);const rows=RANDOM_START_LAYOUTS[r];t=[...rows[pick(rows.length)]];for(let i=2;i>0;i--){const j=pick(i+1);[t[i],t[j]]=[t[j],t[i]];}}
  const runner={...RUNNER_STARTS[r]},hunters=t.map(i=>({...HUNTER_STARTS[i]})),all=[runner,...hunters];
- for(const p of all)if(!worldValid(p,6.2)||Math.abs(p.y-worldHeight(p.x,p.z))>.001)throw Error('UNSAFE_RANDOM_START');
+ for(const p of all){
+  p.y=worldHeight(p.x,p.z);
+  if(!worldValid(p,6.2))throw Error('UNSAFE_RANDOM_START');
+ }
  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(gap(all[i],all[j])<(i===0?MIN_OPPONENT_START_GAP:MIN_HUNTER_START_GAP)||worldSight({...all[i],y:all[i].y+3},{...all[j],y:all[j].y+3}))throw Error('UNSAFE_RANDOM_START');
  return{runner,hunters};
 }

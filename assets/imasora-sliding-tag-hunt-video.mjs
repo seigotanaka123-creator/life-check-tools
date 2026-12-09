@@ -153,7 +153,7 @@ function startHuntRecorder(Recorder,stream,types,preferred,bitrate){const ordere
 // Only these streams belong to this recording. Audio attachment can fail
 // before some destination tracks join the canvas stream; release their union.
 function stopHuntCaptureTracks(...streams){const tracks=new Set();for(const stream of streams)for(const method of['getTracks','getVideoTracks','getAudioTracks'])try{for(const track of stream?.[method]?.()??[])tracks.add(track);}catch{}for(const track of tracks)try{track.stop();}catch{}}
-export function createHuntReplayVideo({createCanvas=()=>document.createElement('canvas'),Recorder=globalThis.MediaRecorder,makeAudio=()=>null,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+export function createHuntReplayVideo({createCanvas=()=>document.createElement('canvas'),Recorder=globalThis.MediaRecorder,makeAudio=()=>null,paintCaption=null,outputSize=huntVideoSize,setTimer=setTimeout,clearTimer=clearTimeout}={}){
  const verificationTimeout=4000;
  let current=null,checking=null,preferredMime=null;
  function clean(c){
@@ -213,13 +213,13 @@ export function createHuntReplayVideo({createCanvas=()=>document.createElement('
     const limits=huntVideoLimits(scope,seconds);
     const types=huntVideoMimes(Recorder);
     if(!types.length)throw Error('VIDEO_UNSUPPORTED');
-    const size=huntVideoSize(frame.width,frame.height),canvas=createCanvas();
+    const size=outputSize(frame.width,frame.height),canvas=createCanvas();
     Object.assign(canvas,size);
     const context=canvas.getContext('2d');
     if(!context)throw Error('VIDEO_CONTEXT_UNAVAILABLE');
     const stream=canvas.captureStream(VIDEO_FPS);
     const caption=summary?(summary.mode==='hunt'?'鬼役':'逃走役')+'  ·  '+summary.title+'  '+summary.time+'秒':'';
-    c={caption,canvas,context,stream,resolve,chunks:[],bytes:0,lastSlot:-1,complete:false,cancelled:false};
+    c={caption,headline:summary?.headline,canvas,context,stream,resolve,chunks:[],bytes:0,lastSlot:-1,complete:false,cancelled:false};
     current=c;
     c.audio=makeAudio();
     for(const track of c.audio?.stream?.getAudioTracks?.()??[])stream.addTrack(track);
@@ -256,10 +256,11 @@ export function createHuntReplayVideo({createCanvas=()=>document.createElement('
    const scale=Math.min(w/frame.width,h/frame.height),x=(w-frame.width*scale)/2,y=(h-frame.height*scale)/2,ctx=c.context;
    ctx.fillStyle='#102d3b';ctx.fillRect(0,0,w,h);
    ctx.drawImage(frame,x,y,frame.width*scale,frame.height*scale);
+   if(paintCaption){paintCaption(ctx,w,h);return true;}
    const footerHeight=c.caption?52:34,textWidth=Math.max(1,w-24);
    ctx.fillStyle='#102d3beb';ctx.fillRect(0,h-footerHeight,w,footerHeight);
    ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';
-   ctx.fillText('イマソラーズウォーク  ·  鬼ごっこ REPLAY',12,h-footerHeight+20,textWidth);
+   ctx.fillText(c.headline||'イマソラーズウォーク  ·  鬼ごっこ REPLAY',12,h-footerHeight+20,textWidth);
    if(c.caption){
     ctx.fillStyle='#fff1bf';ctx.font='bold 15px system-ui';
     ctx.fillText(c.caption,12,h-11,textWidth);
@@ -312,6 +313,6 @@ export function createHuntVideoShare({nav=globalThis.navigator,urlApi=URL,makeFi
  // Cancelling a capture is a user choice, not an encoding failure. Invalidate
  // its pending promise before the recorder settles, but retain ready videos.
  function cancel(ticket){if(current?.ticket!==ticket||current.status!=='preparing')return false;generation++;current={ticket,status:'idle',notice:'動画作成を中止しました'};emit();return true;}
- async function activate(download,{save=false}={}){if(current?.status!=='ready')return false;const row=current,token=generation,sharing=row.share&&!save;row.status='busy';row.busyAction=sharing?'share':'download';row.notice='';emit();if(token!==generation)return false;try{if(sharing)await nav.share({files:[row.file],title:'イマソラーズウォーク',text:'#イマソラーズウォーク #鬼ごっこ'});else await download(row.url,row.name);if(token===generation)row.notice=sharing?'共有先へ動画を渡しました':'動画の保存を開始しました';return true;}catch(e){if(token===generation){if(e?.name==='AbortError')row.notice=sharing?'共有を取り消しました':'保存を取り消しました';else if(sharing){row.share=false;row.notice='動画を保存して共有できます';}else row.notice='動画を保存できませんでした。もう一度試せます。';}return false;}finally{if(token===generation){row.status='ready';delete row.busyAction;emit();}}}
+ async function activate(download,{save=false,text='#イマソラーズウォーク'}={}){if(current?.status!=='ready')return false;const row=current,token=generation,sharing=row.share&&!save;row.status='busy';row.busyAction=sharing?'share':'download';row.notice='';emit();if(token!==generation)return false;try{if(sharing)await nav.share({files:[row.file],title:'イマソラーズウォーク',text});else await download(row.url,row.name);if(token===generation)row.notice=sharing?'共有先へ動画を渡しました':'動画の保存を開始しました';return true;}catch(e){if(token===generation){if(e?.name==='AbortError')row.notice=sharing?'共有を取り消しました':'保存を取り消しました';else if(sharing){row.share=false;row.notice='動画を保存して共有できます';}else row.notice='動画を保存できませんでした。もう一度試せます。';}return false;}finally{if(token===generation){row.status='ready';delete row.busyAction;emit();}}}
  return{prepare,activate,cancel,reset,snapshot};
 }

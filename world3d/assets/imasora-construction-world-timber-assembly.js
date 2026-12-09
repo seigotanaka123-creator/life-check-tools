@@ -1,7 +1,7 @@
 import{isKitCargo}from'./imasora-construction-kit-cargo.mjs?v=120pl';
 // Finite received floors use the approved joint solver, never its demo inventory.
 import{BEAM_ISSUE,isBeamBundle}from'./imasora-construction-timber-cargo.mjs?v=120pv';
-import {actCrane,stepCrane,pickOption} from './imasora-construction-crane.js?v=120pv';
+import {actCrane,stepCrane,pickOption,prepareCraneContacts} from './imasora-construction-crane.js?v=120pv';
 import {purchasedTimberAction,timberPhysicsState,refreshTimberLedger} from './imasora-construction-purchased-timber.js?v=120pv';
 import {component,floatReadout,floatingView,restoreFloatingFlags,floatingPlacement,releaseFloating,bindPlacedCargo,bindLandedCargo,stepFloating} from './imasora-construction-floating-assembly-physics.js?v=120pv';
 import {joinOption,detachOption,beginJoin,stepJoining,touchingFaces,JOIN_SECONDS} from './imasora-construction-floating-joints.js?v=120pv';
@@ -16,6 +16,7 @@ export function worldAssemblyAction(state,action,id,external=[],landing=null){
   if(action==='pause')return purchasedTimberAction(s,action,id);
   ok(!s.paused,'一時停止中です。');ok(!s.rig.transition,'乗り降りの完了を待ってください。');
   if(s.joining)return{...s,message:'接合中です。次の操作は予約しません。'};
+  prepareCraneContacts(external);
   if(action==='issue'||action===BEAM_ISSUE||action==='return-stock')return purchasedTimberAction(s,action,id,external);
   ok(['join','detach','interact','mode','snap','home','pick','rotate','release','place'].includes(action),'不明な木材操作です。');
   ok(action!=='release'||!isBeamBundle(s.parts.find(p=>p.id===s.held))&&!isKitCargo(s.parts.find(p=>p.id===s.held)),'角材の束は浮かせず、地面や床の上に置こう。');
@@ -36,6 +37,7 @@ export function worldAssemblyAction(state,action,id,external=[],landing=null){
 export function advanceWorldAssembly(state,input,dt,external=[]){
   ok(Number.isFinite(dt)&&dt>=0&&dt<=.1,'更新刻みが不正です。');if(state.paused)return state;
   let s={...assemblyState(state),phase:state.phase+dt};
+  if(s.phase>=1/120-1e-9&&(s.work||s.held||s.deployment))prepareCraneContacts(external);
   while(s.phase>=1/120-1e-9){
     const prior=timberPhysicsState(s),view=floatingView(prior);
     if(s.joining){view.parts.find(p=>p.id===s.held).fixed=true;view.held=null;}

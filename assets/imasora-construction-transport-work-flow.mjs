@@ -34,7 +34,7 @@ export class WorldTransportWorkFlow{
  constructor(record,{toolkit=()=>null}={},capture=null){check(record?.version===2,'人物と車両に対応した保存が必要です。');check(typeof toolkit==='function','道具の取得記録を確認してください。');if(capture!==flowCapture||!isCapturedConstructionJson(record))validateWorldTransport(record,worldTransportSoil(record).initial.source,record.profileId);this.#base=this.#record=freeze(capture===flowCapture&&isCapturedConstructionJson(record)?record:structuredClone(record));ownedSnapshots.add(this.#record);this.#toolkit=toolkit;}
  static async open(record,{checkedRestorePoint=null,...options}={}){
   const captured=await captureConstructionJson(record);check(captured?.version===2,'人物と車両に対応した保存が必要です。');
-  if(checkedRestorePoint!==null){const {isCheckedTransportRestorePoint}=await import('./imasora-world-save-client.mjs?v=120pv');
+  if(checkedRestorePoint!==null){const {isCheckedTransportRestorePoint}=await import('./imasora-world-save-client.mjs?v=121rh');
    if(isCheckedTransportRestorePoint(checkedRestorePoint)&&same(captured,checkedRestorePoint.applied)&&sameExact(captured,checkedRestorePoint.applied)){const applied=checkedRestorePoint.applied;await validateSoilTransportAsync(worldTransportSoil(applied),{record:applied,checkedPoint:checkedRestorePoint});return new WorldTransportWorkFlow(applied,options,flowCapture);}
   }
   await validateSoilTransportAsync(worldTransportSoil(captured),{record:captured});return new WorldTransportWorkFlow(captured,options,flowCapture);

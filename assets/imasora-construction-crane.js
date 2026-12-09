@@ -25,9 +25,102 @@ export function hook(s){const p=s.parts.find(p=>p.id===s.held);return p?{x:p.x,z
 function footprint(o){return polygon({x:o.x,z:o.z,heading:Number.isFinite(o.angle)?o.angle:0},o.width,o.depth);}
 function pointInside(p,poly){let sign=0;for(let i=0;i<4;i++){const a=poly[i],b=poly[(i+1)%4],cross=(b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x);if(Math.abs(cross)<.01)continue;const next=Math.sign(cross);if(sign&&sign!==next)return false;sign=next;}return true;}
 const validExternal=o=>o&&[o.x,o.z,o.width,o.depth,o.height,o.minY??0,o.angle??0].every(Number.isFinite)&&o.width>0&&o.depth>0&&o.height>(o.minY??0);
-function externalOverlap(p,o){return validExternal(o)&&p.y<o.height-EPS&&p.y+p.h>(o.minY??0)+EPS&&polygonsOverlap(bounds(p),footprint(o));}
-function externalPointOverlap(point,o,radius=4.2){return validExternal(o)&&point.y+5.6>(o.minY??0)+EPS&&point.y-2.7<o.height-EPS&&polygonsOverlap(polygon({x:point.x,z:point.z,heading:0},radius*2,radius*2),footprint(o));}
-function externalBeamOverlap(point,o,radius=4){return validExternal(o)&&point.y+radius>(o.minY??0)+EPS&&point.y-radius<o.height-EPS&&polygonsOverlap(polygon({x:point.x,z:point.z,heading:0},radius*2,radius*2),footprint(o));}
+const contactQueries=new WeakMap();
+// Use the same conservative extents as externalNear. Keep the source order
+// so simultaneous contacts still report the same first obstacle.
+export function prepareCraneContacts(external){
+ if(external.length<32||contactQueries.has(external))return;
+ const cells=new Map(),large=[],size=48,cell=value=>Math.floor(value/size);
+ external.forEach((obstacle,index)=>{
+  if(!validExternal(obstacle))return;
+  const radius=(obstacle.width+obstacle.depth)/2+EPS;
+  const left=cell(obstacle.x-radius),right=cell(obstacle.x+radius);
+  const front=cell(obstacle.z-radius),back=cell(obstacle.z+radius);
+  const entry={obstacle,index};
+  if(![left,right,front,back].every(Number.isSafeInteger)||(right-left+1)*(back-front+1)>64){large.push(entry);return;}
+  for(let x=left;x<=right;x++)for(let z=front;z<=back;z++){
+   const key=x+','+z,bucket=cells.get(key);
+   if(bucket)bucket.push(entry);else cells.set(key,[entry]);
+  }
+ });
+ contactQueries.set(external,(position,radius)=>{
+  const left=cell(position.x-radius),right=cell(position.x+radius);
+  const front=cell(position.z-radius),back=cell(position.z+radius);
+  if(![left,right,front,back].every(Number.isSafeInteger)||(right-left+1)*(back-front+1)>128)return external;
+  if(left===right&&front===back&&!large.length)return (cells.get(left+','+front)??[]).map(entry=>entry.obstacle);
+  const found=new Set(large);
+  for(let x=left;x<=right;x++)for(let z=front;z<=back;z++){
+   for(const entry of cells.get(x+','+z)??[])found.add(entry);
+  }
+  return [...found].sort((a,b)=>a.index-b.index).map(entry=>entry.obstacle);
+ });
+}
+function nearbyContacts(external,position,radius){
+ return contactQueries.get(external)?.(position,radius)??external;
+}
+// The sum of half-sides encloses every heading of the authored rectangle.
+// Leave the final contact and support tests to the existing polygons.
+function externalNear(point,o,radius){
+ const span=radius+(o.width+o.depth)/2+EPS;
+ return Math.abs(point.x-o.x)<=span&&Math.abs(point.z-o.z)<=span;
+}
+function externalOverlap(p,o){return validExternal(o)&&externalNear(p,o,(p.w+p.d)/2)&&p.y<o.height-EPS&&p.y+p.h>(o.minY??0)+EPS&&polygonsOverlap(bounds(p),footprint(o));}
+function externalPointOverlap(point,o,radius=4.2){return validExternal(o)&&externalNear(point,o,radius*2)&&point.y+5.6>(o.minY??0)+EPS&&point.y-2.7<o.height-EPS&&polygonsOverlap(polygon({x:point.x,z:point.z,heading:0},radius*2,radius*2),footprint(o));}
+function externalBeamOverlap(point,o,radius=4){return validExternal(o)&&externalNear(point,o,radius*2)&&point.y+radius>(o.minY??0)+EPS&&point.y-radius<o.height-EPS&&polygonsOverlap(polygon({x:point.x,z:point.z,heading:0},radius*2,radius*2),footprint(o));}
+function alongArm(base,end,visit){
+ for(let i=1;i<=60;i++){
+  const t=i/60,p={x:base.x+(end.x-base.x)*t,y:base.y+(end.y-base.y)*t,z:base.z+(end.z-base.z)*t};
+  const result=visit(p);
+  if(result)return result;
+ }
+ return null;
+}
+function armPartContact(s,p){
+ const end=tip(s),base=cranePoint(s,0,42,26);
+ const c=Math.cos(p.angle||0),sn=Math.sin(p.angle||0),w=p.w/2,d=p.d/2;
+ const r=4*(Math.abs(c)+Math.abs(sn)),hx=4+Math.abs(c)*w+Math.abs(sn)*d,hz=4+Math.abs(sn)*w+Math.abs(c)*d;
+ let sum=0,peak=0;
+ if(p.x+hx<=Math.min(base.x,end.x)||p.x-hx>=Math.max(base.x,end.x)
+    ||p.z+hz<=Math.min(base.z,end.z)||p.z-hz>=Math.max(base.z,end.z)
+    ||p.y+p.h+4<=Math.min(base.y,end.y)||p.y-4>=Math.max(base.y,end.y))return {sum,peak};
+ alongArm(base,end,q=>{
+  const dx=q.x-p.x,dz=q.z-p.z;
+  // Use both axes of the beam and both axes of the arm's collision box.
+  const depth=Math.min(q.y+4-p.y,p.y+p.h-q.y+4,
+   w+r-Math.abs(c*dx-sn*dz),d+r-Math.abs(sn*dx+c*dz),hx-Math.abs(dx),hz-Math.abs(dz));
+  if(depth>0){sum+=depth;peak=Math.max(peak,depth);}
+ });
+ return {sum,peak};
+}
+function contactCaption(name){
+ if(typeof name!=='string'||!name.startsWith('reel-'))return name;
+ if(name.includes('-ramp-'))return '坂の部材';
+ if(name.includes('-rail-'))return '手すり';
+ if(name.endsWith('-post'))return '柱';
+ if(name.includes('-girder-')||name.endsWith('-beam'))return '梁';
+ if(name.includes('-stair-'))return '階段';
+ if(name.includes('-wall-')||/-(north|east|south|west)$/.test(name))return '壁';
+ return '建築部材';
+}
+function armMotionProblem(previous,s,external){
+ // Straight retraction removes a section of the existing line. Re-sampling
+ // that shorter line must never mistake an old contact for a new collision.
+ const retracting=previous.deployment===s.deployment
+  &&previous.boom.yaw===s.boom.yaw&&s.boom.reach<previous.boom.reach;
+ if(retracting)return null;
+ for(const p of s.parts){
+  if(p.id===s.held)continue;
+  const next=armPartContact(s,p);
+  if(next.peak<=0)continue;
+  const start=armPartContact(previous,p);
+  // For older saves, permit only directions that reduce existing contact.
+  if(start.peak<=0||next.peak>start.peak+1e-8||next.sum>=start.sum-1e-8)return p.name;
+ }
+ return alongArm(cranePoint(s,0,42,26),tip(s),point=>{
+  const hit=nearbyContacts(external,point,8).find(o=>externalBeamOverlap(point,o));
+  return hit?(hit.name||hit.id||'建材'):null;
+ });
+}
 export function collides(s,p,{ignoreGround=false,external=[]}={}){
   const b=bounds(p);
   if(b.some(q=>!inWorkArea(q,s.rig.vehicle,2)))return'外周の柵';
@@ -37,15 +130,16 @@ export function collides(s,p,{ignoreGround=false,external=[]}={}){
   // Match all four beams, vertical legs and outer foot plates, also mid-extension.
   if(craneOutriggerVolumes(s).some(q=>overlapsOutrigger(p,q)))return'支持脚';
   for(const q of s.parts)if(q.id!==p.id&&p.y<q.y+q.h-EPS&&p.y+p.h>q.y+EPS&&polygonsOverlap(b,bounds(q)))return q.name;
-  for(const o of external)if(externalOverlap(p,o))return o.name||o.id||'建材';
+  for(const o of nearbyContacts(external,p,(p.w+p.d)/2))if(externalOverlap(p,o))return o.name||o.id||'建材';
   return'';
 }
 export function supportAt(s,p,external=[]){
-  const upper=craneGroundCeiling(p,external),far=Number.isFinite(upper)&&p.y-upper>14,ground=far?upper:cranePartGround(p,external),poly=bounds(p),levels=[...(far||ground===null||!cranePartFlatGround(p,external)?[]:[ground]),...s.parts.filter(q=>q.id!==p.id&&q.fixed&&q.y+q.h<=p.y+14&&polygonsOverlap(poly,bounds(q))).map(q=>q.y+q.h),...external.filter(o=>validExternal(o)&&o.height<=p.y+14&&polygonsOverlap(poly,footprint(o))).map(o=>o.height)].sort((a,b)=>b-a);
+  const candidates=nearbyContacts(external,p,(p.w+p.d)/2);
+  const upper=craneGroundCeiling(p,external),far=Number.isFinite(upper)&&p.y-upper>14,ground=far?upper:cranePartGround(p,external),poly=bounds(p),levels=[...(far||ground===null||!cranePartFlatGround(p,external)?[]:[ground]),...s.parts.filter(q=>q.id!==p.id&&q.fixed&&q.y+q.h<=p.y+14&&polygonsOverlap(poly,bounds(q))).map(q=>q.y+q.h),...candidates.filter(o=>validExternal(o)&&o.height<=p.y+14&&externalNear(p,o,(p.w+p.d)/2)&&polygonsOverlap(poly,footprint(o))).map(o=>o.height)].sort((a,b)=>b-a);
   for(const y of levels){
     if(y===ground)return{y,ids:[]};
     const supports=s.parts.filter(q=>q.id!==p.id&&q.fixed&&Math.abs(q.y+q.h-y)<.05);
-    const materialSupports=external.filter(o=>validExternal(o)&&Math.abs(o.height-y)<.05);
+    const materialSupports=candidates.filter(o=>validExternal(o)&&Math.abs(o.height-y)<.05&&externalNear(p,o,(p.w+p.d)/2));
     // Two separated bearing points carry a beam/bridge; unsupported cantilevers are refused.
     const pose={x:p.x,z:p.z,heading:p.angle};
     const spans=[.3,.4,.45].flatMap(r=>[[localToWorld(pose,-p.w*r,0),localToWorld(pose,p.w*r,0)],[localToWorld(pose,0,-p.d*r),localToWorld(pose,0,p.d*r)]]);
@@ -62,12 +156,26 @@ export function placement(s,external=[],landing=null){
   if(!reason&&Math.hypot(p.vx,p.vz)>12)reason='揺れが落ち着くまで少し待ってください';
   if(!reason&&landing)reason=cargoPathHit(s,p,candidate,external);
   const t=tip(s);if(!reason&&(t.y-(candidate.y+p.h+4)<3||Math.hypot(candidate.x-t.x,candidate.z-t.z)>22))reason='フックを置き場所の上へ寄せてください';
-  return{candidate,support,ok:!reason,reason:reason||'ここに設置できます'};
+  if(!reason&&armPartContact(s,candidate).peak>0)reason='この位置ではアームが部材に当たるよ。アームが部材の上を通る位置に合わせよう。';
+  return{candidate,support,ok:!reason,reason:typeof reason==='string'&&reason.startsWith('reel-')?`ここでは${contactCaption(reason)}に当たるよ。置く場所をずらそう。`:reason||'ここに設置できます'};
 }
-export function pickOption(s){
+function pickCandidate(s){
   if(!s.work||s.deployment<1||s.held)return null;
   const h=hook(s);
   return s.parts.filter(p=>Math.hypot(p.x-h.x,p.z-h.z)<18&&h.y>=p.y+p.h-1&&h.y<=p.y+p.h+22&&Math.abs(p.vy)<.1).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0]||null;
+}
+function pickCableProblem(cable){
+ if(cable<3)return 'アームを伸ばして、フックの高さを確保してください。';
+ if(cable>100)return 'ワイヤーが届かないよ。アームを縮めて位置を合わせるか、部材の近くに停め直そう。';
+ return '';
+}
+export function pickCraneCableProblem(s){
+ const p=pickCandidate(s);
+ return p?pickCableProblem(tip(s).y-(p.y+p.h+4)):'';
+}
+export function pickOption(s){
+ const p=pickCandidate(s);
+ return p&&!pickCableProblem(tip(s).y-(p.y+p.h+4))?p:null;
 }
 function record(s,action,id){s.revision++;s.history.push({revision:s.revision,action,id});if(s.history.length>60)s.history.shift();}
 function obstacles(s,external=[]){
@@ -110,6 +218,7 @@ export function actCrane(state,action,external=[],landing=null){
     if(Math.abs(s.rig.vehicle.speed)>.8){s.message='ブレーキで停車してください。';return s;}
     const clearance=deploymentClearance(s,s.work?0:1,external);
     if(clearance==='部材'){s.message='支持脚の展開・格納経路が塞がっています。周囲の部材を離してください。';return s;}
+    if(clearance==='フックと部材'){s.message=s.work?'格納するとフックが部材に当たるよ。先に巻き上げるか、部材から離そう。':'展開するとフックが部材に当たるよ。周りが空いた位置で作業しよう。';return s;}
     if(clearance==='フック'){
       if(s.work){s.message='格納経路でフックが支持脚に当たります。先に巻き上げてください。';return s;}
       // With no load, prepare a safe hook height while still folded. The normal
@@ -120,13 +229,13 @@ export function actCrane(state,action,external=[],landing=null){
   }
   if(!s.work||s.deployment<1){s.message='作業モードの展開完了を待ってください。';return s;}
   if(action==='pick'){
-    const p=pickOption(s);if(!p){s.message='フックを部材の中央の上へ。巻き下げて近づけてください。';return s;}
+    const p=pickCandidate(s);if(!p){s.message='フックを部材の中央の上へ。巻き下げて近づけてください。';return s;}
     if(collides(s,p,{external})){s.message='部材が本体のアマネ星土へ食い込んでいるため吊れません。先に接触を解消してください。';return s;}
     // Placement searches nearby heights for snapping; removal must only consider
     // actual bottom-to-top contact, not a lower floor within that search window.
     const dependent=s.parts.find(q=>q.id!==p.id&&q.fixed&&Math.abs(q.y-(p.y+p.h))<.05&&polygonsOverlap(bounds(q),bounds(p)));
     if(dependent){s.message=`${dependent.name}を支えています。上の部材から外してください。`;return s;}
-    const t=tip(s),cable=t.y-(p.y+p.h+4);if(cable<3){s.message='アームを伸ばして、フックの高さを確保してください。';return s;}
+    const t=tip(s),cable=t.y-(p.y+p.h+4),problem=pickCableProblem(cable);if(problem){s.message=problem;return s;}
     p.fixed=false;p.vx=p.vz=p.vy=0;s.held=p.id;s.boom.cable=cable;s.message=`${p.name}に吊り索を掛けました。「巻上げ」で持ち上げてください。`;record(s,action,p.id);return s;
   }
   const p=s.parts.find(p=>p.id===s.held);if(!p)return s;
@@ -152,7 +261,7 @@ function stepCargoRotation(s,dt,external=[]){
   const start=p.angle,n=Math.max(1,Math.ceil(Math.abs(target-start)*Math.hypot(p.w,p.d)/2/.25));
   for(let i=1;i<=n;i++){
     const angle=start+(target-start)*i/n,hit=collides(s,{...p,angle},{external});
-    if(hit){p.angle%=Math.PI*2;delete s.rotation;s.message=`回転中に${hit}へ接触するため停止しました。巻上げや離れる方向へ操作してください。`;return;}
+    if(hit){p.angle%=Math.PI*2;delete s.rotation;s.message=`回転中に${contactCaption(hit)}へ接触するため停止しました。巻上げや離れる方向へ操作してください。`;return;}
     p.angle=angle;
   }
   r.elapsed=elapsed;
@@ -180,7 +289,7 @@ function deploymentClearance(s,target,external=[]){
       if(poly.some(p=>!inWorkArea(p,s.rig.vehicle))||(!s.rig.vehicle.field&&polygonsOverlap(poly,footprint(SAFE_ZONE)))||s.parts.some(p=>overlapsOutrigger(p,b))||external.some(o=>validExternal(o)&&overlapsOutrigger({x:o.x,z:o.z,y:o.minY??0,w:o.width,h:o.height-(o.minY??0),d:o.depth,angle:o.angle??0},b)))return'部材';
     }
     const h={x:folded.x+(workingHook.x-folded.x)*k,z:folded.z+(workingHook.z-folded.z)*k,y:folded.y+(workingHook.y-folded.y)*k};
-    if(external.some(o=>externalPointOverlap(h,o)))return'部材';
+    if(nearbyContacts(external,h,8.4).some(o=>externalPointOverlap(h,o)))return'フックと部材';
     if(hookOutriggerHit(q,h))hookHit=true;
   }
   return hookHit?'フック':'';
@@ -197,7 +306,7 @@ function solveEmptyHookContact(s,prior,external=[]){
     const a=hook({...s,boom:from}),b=hook({...s,boom:to});
     const ground=craneGroundHeight(external,b.x,b.z);if(!Number.isFinite(ground)||b.y<ground+4-1e-7&&b.y<a.y-1e-8)return true;
     const distance=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),count=Math.max(1,Math.ceil(distance/.2));
-    for(let i=1;i<=count;i++){const t=i/count,q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};if(external.some(o=>externalPointOverlap(q,o)))return true;}
+    for(let i=1;i<=count;i++){const t=i/count,q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};if(nearbyContacts(external,q,8.4).some(o=>externalPointOverlap(q,o)))return true;}
     // Old saves may already contain a penetrated empty hook. Allow motion out
     // without allowing deeper penetration or snapping the hook through the foot.
     return boxes.some(box=>hookSupportDepth(b,box)>Math.max(1e-6,hookSupportDepth(a,box)+1e-8));
@@ -266,16 +375,14 @@ export function stepCrane(state,input,dt,external=[]){
     s.boom.reach=clamp(s.boom.reach+(input.extend||0)*CRANE.extend*dt,CRANE.minReach,CRANE.maxReach);
     s.boom.cable=clamp(s.boom.cable-(input.hoist||0)*CRANE.hoist*hoistScale*dt,4,Math.min(100,tip(s).y-(craneGroundHeight(external,tip(s).x,tip(s).z)??0)-4));
     // The raised arm must not cut through an already-built upper wall/beam.
-    const t=tip(s),base=cranePoint(s,0,42,26);let armHit='';
-    for(let i=1;(s.boom.yaw!==state.boom.yaw||s.boom.reach!==state.boom.reach)&&i<=60&&!armHit;i++){const q=i/60,x=base.x+(t.x-base.x)*q,z=base.z+(t.z-base.z)*q,y=base.y+(t.y-base.y)*q,point={x,z,y};
-      for(const p of s.parts)if(p.id!==s.held&&y+4>p.y&&y-4<p.y+p.h&&polygonsOverlap(polygon({x,z,heading:0},8,8),bounds(p))){armHit=p.name;break;}
-      if(!armHit)for(const o of external)if(externalBeamOverlap(point,o)){armHit=o.name||o.id||'建材';break;}}
-    if(armHit){s.boom={...state.boom,cable:clamp(s.boom.cable,4,Math.min(100,tip(state).y-4))};s.message=`アームが${armHit}に当たるため旋回・伸縮を止めました。フックは操作できます。`;}
+    const turning=s.boom.yaw!==state.boom.yaw||s.boom.reach!==state.boom.reach;
+    const armHit=turning?armMotionProblem(state,s,external):null;
+    if(armHit){s.boom={...state.boom,cable:clamp(s.boom.cable,4,Math.min(100,tip(state).y-4))};s.message=`アームが${contactCaption(armHit)}に当たるよ。離れる方向に旋回してから縮めよう。`;}
   }
   const held=s.parts.find(p=>p.id===s.held);
   if(held){
     const solved=solveCargoContact(s,state,dt,external);Object.assign(held,solved.part);s.boom=solved.boom;
-    if(solved.contact)s.message=`${solved.contact}に接触中です。接触する方向だけ止めています。巻上げや離れる方向へ操作できます。`;
+    if(solved.contact)s.message=`${contactCaption(solved.contact)}に接触中です。接触する方向だけ止めています。巻上げや離れる方向へ操作できます。`;
     else if(/に接触中|に当たるため止めました/.test(s.message))s.message='接触を抜けました。引き続きクレーンを操作できます。';
   }else if(s.work&&s.deployment===1&&state.deployment===1)solveEmptyHookContact(s,state,external);
   stepCargoRotation(s,dt,external);
@@ -295,7 +402,7 @@ export function validateCrane(s,templates=PARTS,maxCargoHeight=s.highCargoVersio
   if(s?.schemaVersion!==(s?.rig?.vehicle?.field?2:1)||!Number.isSafeInteger(s.revision)||s.revision<0||!Array.isArray(s.parts)||s.parts.length!==templates.length||!Array.isArray(s.history)||s.history.length>60)throw new Error('クレーンの保存形式が不正です。');
   if(typeof s.work!=='boolean'||typeof s.snap!=='boolean'||!Number.isFinite(s.deployment)||s.deployment<0||s.deployment>1)throw new Error('作業状態が不正です。');
   if(!s.boom||!Number.isFinite(s.boom.yaw)||Math.abs(s.boom.yaw)>Math.PI*.8+.001||!Number.isFinite(s.boom.reach)||s.boom.reach<42||s.boom.reach>152||!Number.isFinite(s.boom.cable)||s.boom.cable<3||s.boom.cable>100)throw new Error('アームの状態が不正です。');
-  for(const template of templates){const list=s.parts.filter(p=>p.id===template.id);if(list.length!==1)throw new Error('部材IDの重複・欠落があります。');const p=list[0];for(const k of['w','h','d','name','color'])if(p[k]!==template[k])throw new Error('部材の内容が一致しません。');for(const k of['x','y','z','angle','vx','vz','vy'])if(!Number.isFinite(p[k]))throw new Error('部材座標が不正です。');if(typeof p.fixed!=='boolean'||p.y<-.05||p.y>maxCargoHeight||bounds(p).some(q=>!inWorkArea(q,s.rig.vehicle)))throw new Error('部材が保存範囲外です。');}
+  for(const template of templates){const list=s.parts.filter(p=>p.id===template.id);if(list.length!==1)throw new Error('部材IDの重複・欠落があります。');const p=list[0];for(const k of['w','h','d','name','color'])if(p[k]!==template[k])throw new Error('部材の内容が一致しません。');for(const k of['x','y','z','angle','vx','vz','vy'])if(!Number.isFinite(p[k]))throw new Error('部材座標が不正です。');if(typeof p.fixed!=='boolean'||p.y<-.05||p.y>(typeof maxCargoHeight==='function'?maxCargoHeight(template):maxCargoHeight)||bounds(p).some(q=>!inWorkArea(q,s.rig.vehicle)))throw new Error('部材が保存範囲外です。');}
   if(s.held!==null&&(!s.work||!s.parts.some(p=>p.id===s.held&&!p.fixed)))throw new Error('吊り荷の台帳が不正です。');
   if(s.rotation!==undefined){
     const r=s.rotation,p=s.parts.find(p=>p.id===s.held);

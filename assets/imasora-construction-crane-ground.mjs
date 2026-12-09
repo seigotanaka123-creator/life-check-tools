@@ -1,5 +1,6 @@
 import {vehicleGroundFrame,groundPoint} from './imasora-construction-vehicle-ground-frame.mjs?v=120ou';
 import {localToWorld} from './imasora-construction-loader-physics.js?v=120ov';
+export const CRANE_ACCESS_STEP=Object.freeze({sideOffset:35,z:-8,w:10,h:9.12,d:28});
 const unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n);};
 export function craneGroundContext(s,heightAt,{deploy=s.work||s.deployment>0}={}){
  if(!s.rig.vehicle.field||typeof heightAt!=='function')return null;

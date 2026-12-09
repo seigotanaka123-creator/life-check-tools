@@ -150,12 +150,18 @@ const dumpArrivalRoutes=new Map(sharedParkingLayouts().map(({corner,orientation:
  const hillStart=5,descentHill=waypoints.slice(hillStart-1).reverse(),summitStart=waypoints.length;
  // An empty truck needs 65 / steeringFactor for a full-lock radius.
  // Leave a straight approach at the end so the driver can see the bay.
- const radius=Math.ceil(65/CONSTRUCTION_STEERING_FACTOR)+3,turnX=-4880,turnZ=189+radius;
- const summitTurns=[[-4510,268,44,404],[-4640,342,38,409],[turnX+90,189+2*radius,36,417]];
- for(let i=0;i<=8;i++){
-  const angle=i*Math.PI/8;
-  summitTurns.push([turnX-radius*Math.sin(angle),turnZ+radius*Math.cos(angle),28,417]);
+ const radius=Math.ceil(65/CONSTRUCTION_STEERING_FACTOR),turnX=-5112,turnZ=242;
+ // Keep the approach below the cutting face. The widened bench continues
+ // around the end of the spur, where the truck can turn and face outwards.
+ const summitTurns=[[-4520,228,44,406],[-4735,217,44,415],[-4915,208,36,417],
+  [-4962,208,30,417],[-4998,218,30,417],[-5025,238,30,417],[-5046,262,30,417],
+  [-5064,286,30,417],[-5080,308,30,417],[-5094,323,30,417]];
+ for(let i=0;i<=12;i++){
+  const angle=i*Math.PI/12;
+  const height=i<10?417:i===10?416:413;
+  summitTurns.push([turnX-radius*Math.sin(angle),turnZ+radius*Math.cos(angle),28,height]);
  }
+ summitTurns.push([-5080,156,30,417],[-5057,163,30,417],[-5028,175,30,417],[-4999,184,30,417],[-4968,185,37,417],[-4879,185,36,417]);
  const summitCurve=summitTurns.map(point);
  waypoints.push(...summitCurve);
  const storageRoad=[[-2630,-1305,60],[-2510,-1362,62],[-2120,-1362,68],[-1765,-1362,60],[-1690,-1197,58],[-1635,-975,45]].map(point);

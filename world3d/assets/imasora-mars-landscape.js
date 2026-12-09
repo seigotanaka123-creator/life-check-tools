@@ -751,7 +751,7 @@ const atFamilyDoor=(x,z)=>Math.abs(x+453)<=18&&z>=-304&&z<=-273;
 const atWaterDeliveryDoor=(x,z)=>atFamilyDoor(x,z)&&z>=-300;
 
 export const AMANE_REPAIR_TASKS = Object.freeze({
-  landed:{site:'rock',label:'沢の岩と古い図を見比べる',hint:'観測所の西へ。山道の外にある、刻みの入った岩を探そう。',next:'surveyed'},
+  landed:{site:'rock',label:'沢の岩と古い図を見比べる',hint:'観測所の西へ。山道側から、沢のそばにある刻み岩を探そう。',next:'surveyed'},
   surveyed:{site:'upper',label:'上流側の浅い土をどける',hint:'図の印を頼りに、岩の東で取水路の上流側を掘り出そう。',next:'upstream-dug'},
   'upstream-dug':{site:'lower',label:'下流側の浅い土をどける',hint:'残った浅い土をどけて、水路の下流側も出そう。',next:'dug'},
   dug:{site:'cargo',label:'上流の接続部を台車で運ぶ',hint:'両端が見えた。UFOのそばの荷台へ、上流用の接続部を取りに戻ろう。',next:'carrying-upstream'},
@@ -787,6 +787,7 @@ const REPAIR_PART_SPANS=RAIN_WORKS_KIT.parts.map((spec,i)=>{
  return {spec,a,b,center:[(a[0]+b[0])/2,(a[1]+b[1])/2,a[2]]};
 });
 const INTAKE_ROCK=[-693,10,-299];
+const INTAKE_ROCK_MARK=[[-7,7],[-2.5,8.8],[2,10.6]];
 const PURIFIER_CENTER=[-566,0,-270];
 const COMMON_TANK_CENTER=[-526,0,-269];
 const HOUSE_TANK_CENTER=[-382,0,-324];
@@ -827,8 +828,13 @@ const amaneMountainRoad=[[-309,.055,79],[-356,.055,23],[from.x,.055,from.z],[to.
 const amaneVillagePath=[[-385,-171],[-410,-250],[-445,-295]];
 const creekBends=[REPAIR_SPLIT,[-715,13,-243],[-719,8.6,-218],[-688,6.0,-154],[-645,4.5,-122],[-607,2.4,-73],[-565,.7,-53]];
 const creekSource=[-727,REPAIR_SPLIT[1]+.10,-273];
-const creek=[creekSource,...new THREE.CatmullRomCurve3(creekBends.map(point=>new THREE.Vector3(...point)))
-  .getSpacedPoints(36).map(point=>point.toArray())];
+const creekTail=new THREE.CatmullRomCurve3(creekBends.map(point=>new THREE.Vector3(...point)))
+  .getSpacedPoints(36).map(point=>point.toArray());
+const creekJoin=creekTail.findIndex(([, ,z])=>z>-251);
+const intakeForkIndex=6;
+const creekHead=new THREE.CatmullRomCurve3([creekSource,REPAIR_SPLIT,creekTail[creekJoin],creekTail[creekJoin+1]]
+  .map(point=>new THREE.Vector3(...point))).getPoints(intakeForkIndex*3);
+const creek=[...creekHead.slice(0,intakeForkIndex*2).map(point=>point.toArray()),...creekTail.slice(creekJoin)];
 export const AMANE_ESCAPE_PORTS=Object.freeze({
   entrance:Object.freeze({x:-622,z:-137,yaw:Math.PI}),
   exit:Object.freeze({x:-651,z:-67,yaw:0,landingZ:-40}),
@@ -976,7 +982,13 @@ function createAmaneMountainRoad({collider,colliderMoved=()=>{},surface,playerAt
     for(const column of [4,5,6])positions.setY(row*8+column,creek[row][1]-notch);
   }
   // Open the east bank at the fork, leaving the southbound creek open.
-  for(const column of [1,2])positions.setY(8+column,REPAIR_HEAD[0][1]-.16);
+  for(let row=intakeForkIndex-2;row<=intakeForkIndex+2;row++){
+    const opening=Math.max(0,1-Math.abs(row-intakeForkIndex)/3);
+    for(const column of [1,2]){
+      const index=row*8+column;
+      positions.setY(index,THREE.MathUtils.lerp(positions.getY(index),creek[row][1]-.42,opening));
+    }
+  }
   bank.geometry.computeVertexNormals();
   bank.name='沢の低い岩場';bank.receiveShadow=true;group.add(bank);
   const waterInk=new THREE.ShaderMaterial({
@@ -1372,7 +1384,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   const colors={
     stone:0xa77357,dark:0x694d47,wood:0x956243,iron:0x4d6572,trim:0xcfa97c,
     road:0xb87553,glass:0x517e86,light:0xffd695,dirt:0x92583c,deep:0x754735,paper:0xe9cfa1,
-    channel:0x759197,water:0x508e95,marker:0xefbf6e,pastry:0xcf914e,crust:0x96582c,ceramic:0xe5dfce,
+    channel:0x8d7d6d,water:0x508e95,marker:0xefbf6e,pastry:0xcf914e,crust:0x96582c,ceramic:0xe5dfce,
     toolSteel:0x4e4646,templateWood:0xbf8d5d,stoneJoint:0x95634c,patina:0x617c70,millstone:0x786c60,
     masonry:0x94765e,mortar:0x69554d,slate:0x474e53,roofMetal:0x656e70,bronze:0x807063,timber:0x765446,
     plaza:0xa38368,darkGlass:0x4e676e,inspectionLight:0xe9ba81,
@@ -1383,12 +1395,12 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   const materials=Object.fromEntries(Object.entries(colors).map(([key,color])=>[
     key,new THREE.MeshStandardMaterial({color,roughness:.83,emissive:key==='light'?0xe6a561:0,emissiveIntensity:.45}),
   ]));
-  for(const ink of ['stone','dark','dirt','deep','masonry','mortar','plaza','stoneJoint']){
+  for(const ink of ['stone','dark','dirt','deep','masonry','mortar','plaza','stoneJoint','channel']){
     const layered=ink==='dirt'||ink==='deep';
     amaneSurface(materials[ink],{scale:layered?.17:.31,contrast:layered?.52:.26,
       strata:layered?.085:.017,finish:ink==='masonry'?'masonry':'natural'});
   }
-  for(const ink of ['iron','roofMetal','channel','bronze','toolSteel','slate']){
+  for(const ink of ['iron','roofMetal','bronze','toolSteel','slate']){
     const material=materials[ink];
     material.roughness=ink==='slate'?.87:.59;
     material.metalness=ink==='slate'?0:.28;
@@ -17809,10 +17821,10 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   }
   const fatherCup=cup('父のカップ',-460,-334);
   const motherCup=cup('母のカップ',-445,-330);
-  const firstCupShelf=new THREE.Vector3(-462.45,cupShelfTop,-344.6);
-  const secondCupShelf=new THREE.Vector3(-443.55,cupShelfTop,-344.6);
-  const firstCupTable=new THREE.Vector3(-466.8,tableTop,-334.9);
-  const secondCupTable=new THREE.Vector3(-439.7,tableTop,-336.3);
+  const firstCupShelf=new THREE.Vector3(-462.75,cupShelfTop,-345.45);
+  const secondCupShelf=new THREE.Vector3(-443.25,cupShelfTop,-345.45);
+  const firstCupTable=new THREE.Vector3(-469.45,tableTop,-336.25);
+  const secondCupTable=new THREE.Vector3(-437.2,tableTop,-337);
 
   const sinkX=-407.45,sinkZ=-356.05,sinkFloor=9.4,sinkRim=12;
   const familySink=box('dark',sinkX,4.55,sinkZ,11.6,9.1,10.1);
@@ -17862,8 +17874,8 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     collider(x,z,[26,24],yaw,`amane-family-${x}`,0,{minY:0,maxY:26});
     return model;
   };
-  const mother=addParent('star-hero-young-seed-walk-walk-cute-forest',-427,-347,-.46);
-  const father=addParent('star-hero-young-seed-walk-sky-cool-b-forest',-479,-347,.4);
+  const mother=addParent('star-hero-young-seed-walk-walk-cute-forest',-426.4,-347,-.46);
+  const father=addParent('star-hero-young-seed-walk-sky-cool-b-forest',-479.7,-347,.4);
   function familyTalkAt(x,z,stage){
     const pages=reach(stage,'supply-checked')?AMANE_FAMILY_AFTER_REPAIR:AMANE_FAMILY_GREETING;
     if(x>-496&&x<-408&&z>-358&&z<-297){
@@ -17900,8 +17912,25 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   const rock=add(new THREE.IcosahedronGeometry(17,1),'stone',rockX,rockY,rockZ);
   rock.scale.set(1.23,.86,.9);rock.rotation.y=.21;
   collider(rockX,rockZ,[42,29],0,'amane-intake-rock',0,{minY:0,maxY:24});
-  for(const [i,y] of [7.8,11.1,14.4].entries()){
-    const line=box('trim',rockX-6+i*4,y,rockZ+13.1,8,.59,.75);line.rotation.z=-.16;
+  rock.name='取水口の刻み岩';
+  rock.updateWorldMatrix(true,false);
+  const engravingRay=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,0,-1));
+  for(const [i,[x,y]] of INTAKE_ROCK_MARK.entries()){
+    const sculpted=[],triangles=[];
+    for(let j=0;j<=16;j++){
+      const width=.2+.13*Math.sin(Math.PI*j/16);
+      const edges=[-width,width].map(offset=>{
+        engravingRay.ray.origin.set(rockX+x+j*.365,rockY+y+j*.06+offset,rockZ+32);
+        return engravingRay.intersectObject(rock,false)[0]?.point;
+      });
+      if(edges.some(edge=>!edge))break;
+      for(const edge of edges)sculpted.push(edge.x,edge.y,edge.z+.085);
+      if(j)triangles.push(j*2-2,j*2,j*2-1,j*2,j*2+1,j*2-1);
+    }
+    const groove=new THREE.BufferGeometry();
+    groove.setAttribute('position',new THREE.Float32BufferAttribute(sculpted,3));
+    groove.setIndex(triangles);groove.computeVertexNormals();
+    add(groove,'dark',0,0,0).name='取水口の岩の刻み-'+(i+1);
   }
   const streamBed=box('deep',-639,.045,-270,127,.09,35);streamBed.castShadow=false;
   const repairSolids=[];
@@ -17951,7 +17980,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     for(const part of repairSolids){
       if(maxX<part.minX||minX>part.maxX||maxZ<part.minZ||minZ>part.maxZ||part.isOpen?.())continue;
       if(footprint&&!footprint.touches(part.body))continue;
-      heights.push(part.rangeAt(minX,maxX).maxY);
+      heights.push(part.rangeAt(minX,maxX,minZ,maxZ).maxY);
     }
     return heights;
   }
@@ -17991,15 +18020,54 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   const bank=box('dirt',-633,5.8,-289,123,11.6,15);
   bank.rotation.z=-.028;
   repairBox(bank,'bank');
+  // The shallow deposits meet the uphill bank. The stone mouths still show at either end.
   const covered=REPAIR_PART_SPANS.map(({spec:part,a,b,center:[x,y,z]},i)=>{
-    const soil=box('dirt',x,y+.1,z,part.length,5.4,part.width+6);
-    const clods=Array.from({length:4},(_,j)=>{
-      const l=add(new THREE.IcosahedronGeometry(3+j%2,1),'dirt',x-13+j*8,y+3,-265-j%2*9);
-      l.scale.y=.68;return l;
-    });
-    repairBox(soil,'soil-'+i,{isOpen:()=>!soil.visible});
+    const top=3.25,depth=part.width+14,length=part.length;
+    const rows=8,columns=18;
+    const geometry=new THREE.BoxGeometry(length,top,depth,columns,1,rows);
+    const positions=geometry.attributes.position;
+    function contour(worldX,v){
+      const u=(worldX-REPAIR_PART_SPANS[0].a[0])/(REPAIR_PART_SPANS.at(-1).b[0]-REPAIR_PART_SPANS[0].a[0]);
+      const ridge=Math.sin(Math.PI*THREE.MathUtils.clamp(u,0,1))**.65;
+      const rough=.23*Math.sin(u*32+v*5.5)+.16*Math.sin(u*69-v*9);
+      return .28+ridge*(.85+(1-v)*1.65+rough);
+    }
+    function heightAt(u,v){
+      return (b[1]-a[1])*(u-.5)+contour(a[0]+length*u,v);
+    }
+    for(let j=0;j<positions.count;j++){
+      const u=positions.getX(j)/length+.5,v=positions.getZ(j)/depth+.5;
+      const bed=(b[1]-a[1])*(u-.5);
+      positions.setY(j,positions.getY(j)>0?heightAt(u,v):bed-2.55);
+    }
+    geometry.computeVertexNormals();
+    const soil=add(geometry,'dirt',x,y,z-4);
+    soil.name=i===0?'上流にかぶった土':'下流にかぶった土';
+    // Use the same sampled profile for the soil's top and movement support.
+    const profile=(u,v)=>{
+      const col=Math.min(columns-1,Math.floor(u*columns)),row=Math.min(rows-1,Math.floor(v*rows));
+      const m=u*columns-col,n=v*rows-row,left=col/columns,right=(col+1)/columns;
+      const near=row/rows,far=(row+1)/rows;
+      return m+n<=1?heightAt(left,near)*(1-m-n)+heightAt(right,near)*m+heightAt(left,far)*n:
+        heightAt(right,far)*(m+n-1)+heightAt(left,far)*(1-m)+heightAt(right,near)*(1-n);
+    };
+    const minZ=soil.position.z-depth/2,maxZ=soil.position.z+depth/2,minX=a[0],maxX=b[0];
+    const isOpen=()=>!soil.visible;
+    const limits=(left,right,back=minZ,front=maxZ)=>{
+      const clamp=THREE.MathUtils.clamp,lo=clamp((left-minX)/length,0,1),hi=clamp((right-minX)/length,0,1);
+      const backV=clamp((back-minZ)/depth,0,1),frontV=clamp((front-minZ)/depth,0,1);
+      const us=[lo,hi],vs=[backV,frontV];
+      for(let j=Math.ceil(lo*columns);j<hi*columns;j++)us.push(j/columns);
+      for(let j=Math.ceil(backV*rows);j<frontV*rows;j++)vs.push(j/rows);
+      let max=-Infinity;
+      for(const u of us)for(const v of vs)max=Math.max(max,profile(u,v));
+      return {minY:soil.position.y+soil.scale.y*((b[1]-a[1])*(hi-.5)-2.55),maxY:soil.position.y+soil.scale.y*max};
+    };
+    const body=collider(x,soil.position.z,[length,depth],0,'amane-repair-soil-'+i,0,
+      {...limits(minX,maxX),obstacleHeight:y+top,verticalRangeAt:limits,isOpen});
+    repairSolids.push({minX,maxX,minZ,maxZ,rangeAt:limits,isOpen,body});
     const notches=[box('marker',a[0]+.5,a[1]-.24,-281.8,4,1.2,2),box('marker',b[0]-.5,b[1]-.24,-281.8,4,1.2,2)];
-    return {soil,clods,notches};
+    return {soil,notches};
   });
   const [gateX,gateSill,gateZ]=REPAIR_HEAD[1],gateRest=gateSill+2.7;
   const headGate=box('iron',gateX,gateRest,gateZ,1.2,5.5,13.6);
@@ -18010,7 +18078,18 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   }
   solid('trim',gateX,gateSill+10.9,gateZ,3,1.25,16.8,'gate-header');
   // The short arm above the closed sluice is already wet and joins the creek.
-  const headWater=strip([REPAIR_SPLIT,[gateX,REPAIR_SPLIT[1],gateZ]],[[-4.4,0],[4.4,0]],materials.water);
+  const headArm=[REPAIR_SPLIT,[gateX,REPAIR_SPLIT[1],gateZ]];
+  const stoneUnderFork=strip([[-722,17.55,-273],REPAIR_SPLIT,[gateX,REPAIR_SPLIT[1],gateZ]],
+    [[-8.4,-.48],[-6.1,-.26],[6.1,-.26],[7.6,-.48]],materials.stone);
+  stoneUnderFork.name='沢の分岐を受ける石床';
+  group.add(stoneUnderFork);
+  const forkSupport=box('stone',-713.9,7.72,-268.2,15.4,15.8,13.2);
+  repairBox(forkSupport,'fork-rock-support');
+  const bankBase=strip([[-721.3,16.86,-272],[-715.1,16.16,-265],[-711.5,15.45,-261.6]],
+    [[-4.2,-.58],[-2.1,-.34],[2.7,-.34],[4.5,-.64]],materials.stone);
+  bankBase.name='沢が折れる岸の岩盤';
+  group.add(bankBase);
+  const headWater=strip(headArm,[[-4.4,0],[4.4,0]],materials.water);
   headWater.material.side=THREE.DoubleSide;
   headWater.name='沢と取水口の間の水面';
   group.add(headWater);
@@ -18221,7 +18300,8 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   const familyAim=new THREE.Vector3(),restHand=new THREE.Vector3(),handMove=new THREE.Vector3(),handSeat=new THREE.Vector3();
   const parcelRest=new THREE.Vector3(-438.6,12.31,-326.9);
   const receiving=new THREE.Vector3(-455,0,-308);
-  const motherAtDoor=new THREE.Vector3(-423.9,motherHome.y,-315.7);
+  const motherAroundTable=5.7,motherDoorStep=-2.6;
+  const motherAtDoor=new THREE.Vector3(motherHome.x+motherAroundTable+motherDoorStep,motherHome.y,-315.7);
   let familyVisitor=null,posingFamily=false;
   function clearFamilyVisitor(){
     if(!posingFamily)return;
@@ -18255,9 +18335,14 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   function carryCup(cup,from,to,phase){
     const across=scalar(phase,.13,.85);
     cup.position.copy(from).lerp(to,across);
+    cup.position.x=THREE.MathUtils.lerp(from.x,to.x,scalar(phase,.03,.64));
     cup.position.y+=2.55*Math.sin(Math.PI*phase);
   }
   const motherStoryFeet=storyFeet(mother),fatherStoryFeet=storyFeet(father);
+  // Both parents go around the ends of the table. Keep their steps aligned
+  // with the reach to the shelf and the sideways movement with each cup.
+  const fatherShelfStep=[1,-2.1],fatherTableStep=[-3.15,1.55];
+  const motherShelfStep=[-.86,-1.35],motherTableStep=[2.95,1.4];
   function familyRepairPose(t,origin){
     posingFamily=true;
     if(!familyVisitor&&repairHeroId){
@@ -18281,21 +18366,21 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     const fatherApproach=scalar(t,3.21,3.79),fatherReturn=scalar(t,7.84,8.66);
     const fatherStep=fatherApproach*(1-fatherReturn);
     const fatherForward=scalar(first,.13,.85);
-    const fatherX=THREE.MathUtils.lerp(2.65,-1.4,fatherForward)*fatherStep;
-    const fatherZ=THREE.MathUtils.lerp(.15,5.3,fatherForward)*fatherStep;
+    const fatherX=THREE.MathUtils.lerp(fatherShelfStep[0],fatherTableStep[0],fatherForward)*fatherStep;
+    const fatherZ=THREE.MathUtils.lerp(fatherShelfStep[1],fatherTableStep[1],fatherForward)*fatherStep;
     father.position.copy(fatherHome).add(familyAim.set(fatherX,0,fatherZ));
-    father.rotation.y=turn(turn(.48,.91,again),angle(father.position,mother.position),glance*.66);
-    father.rotation.x=.04+.08*again-.04*glance;
-    stageStoryWalk(father,fatherStoryFeet,storyWalk(fatherForward,-4.05,5.15)
-      ??storyWalk(fatherApproach,2.65,.15)??storyWalk(fatherReturn,1.4,-5.3));
+    father.rotation.y=turn(turn(.48,.72,again),angle(father.position,mother.position),glance*.66);
+    father.rotation.x=.04+.045*again-.04*glance;
+    stageStoryWalk(father,fatherStoryFeet,storyWalk(fatherForward,fatherTableStep[0]-fatherShelfStep[0],fatherTableStep[1]-fatherShelfStep[1])
+      ??storyWalk(fatherApproach,...fatherShelfStep)??storyWalk(fatherReturn,-fatherTableStep[0],-fatherTableStep[1]));
     const motherApproach=scalar(t,5.50,6.08),motherReturn=scalar(t,7.65,8.12);
     const motherStep=motherApproach*(1-motherReturn);
     const motherForward=scalar(second,.13,.85);
-    const motherX=THREE.MathUtils.lerp(-2.3,.4,motherForward)*motherStep;
-    const motherZ=THREE.MathUtils.lerp(.12,4.1,motherForward)*motherStep;
+    const motherX=THREE.MathUtils.lerp(motherShelfStep[0],motherTableStep[0],motherForward)*motherStep;
+    const motherZ=THREE.MathUtils.lerp(motherShelfStep[1],motherTableStep[1],motherForward)*motherStep;
     mother.position.copy(motherHome).add(familyAim.set(motherX,0,motherZ));
     const sideStep=scalar(t,7.82,8.64);
-    mother.position.x+=5.4*sideStep-2.3*scalar(t,11.99,12.65);
+    mother.position.x+=motherAroundTable*sideStep+motherDoorStep*scalar(t,11.99,12.65);
     mother.position.z+=18.3*scalar(t,8.94,10.05)+13*scalar(t,10.98,12.45);
     const sharedLook=scalar(t,7.34,7.68)*(1-scalar(t,7.92,8.42));
     let yaw=turn(-.36,angle(mother.position,father.position),sharedLook*.46);
@@ -18305,19 +18390,22 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     yaw=turn(yaw,0,scalar(t,10.78,11.18));
     yaw=turn(yaw,angle(motherAtDoor,receiving),scalar(t,11.92,12.71));
     mother.rotation.set(.055+.052*(scalar(t,9.7,10.16)-scalar(t,10.46,10.89)),yaw,0);
-    stageStoryWalk(mother,motherStoryFeet,storyWalk(sideStep,5.4,0)
+    stageStoryWalk(mother,motherStoryFeet,storyWalk(sideStep,motherAroundTable,0)
       ??storyWalk(scalar(t,8.94,10.05),0,18.3)??storyWalk(scalar(t,10.98,12.45),0,13)
-      ??storyWalk(scalar(t,11.99,12.65),-2.3,0)??storyWalk(motherForward,2.7,3.98)??storyWalk(motherApproach,-2.3,.12)??storyWalk(motherReturn,-.4,-4.1));
+      ??storyWalk(scalar(t,11.99,12.65),motherDoorStep,0)
+      ??storyWalk(motherForward,motherTableStep[0]-motherShelfStep[0],motherTableStep[1]-motherShelfStep[1])
+      ??storyWalk(motherApproach,...motherShelfStep)??storyWalk(motherReturn,-motherTableStep[0],-motherTableStep[1]));
     const fatherPalm=familyHands.get(father)[1]?.hand;
     const firstRelease=scalar(t,5.15,5.32);
     const firstGrip=scalar(t,3.03,3.56)*(1-scalar(t,5.29,5.48));
+    const firstPalmClearance=.38*scalar(first,.21,.57)*(1-scalar(first,.78,.99));
     if(firstGrip>0)poseFamilyPalm(father,fatherPalm,
-      familyAim.copy(fatherCup.position).add(handSeat.set(-3.88-.9*firstRelease,2.25,-1.55*firstRelease)),firstGrip);
-    else poseFamilyPalm(father,fatherPalm,familyAim.set(-464.5,13.9,-343.65),again);
+      familyAim.copy(fatherCup.position).add(handSeat.set(-4.38-firstPalmClearance-.9*firstRelease,2.25+1.75*firstRelease,-1.55*firstRelease)),firstGrip);
+    else poseFamilyPalm(father,fatherPalm,familyAim.set(-465.7,15.65,-344.65),again);
     const secondRelease=scalar(t,7.28,7.48);
     const secondGrip=scalar(t,5.31,5.79)*(1-scalar(t,7.42,7.67));
     poseFamilyPalm(mother,familyHands.get(mother)[0]?.hand,
-      familyAim.copy(motherCup.position).add(handSeat.set(3.83+.8*secondRelease,2.25,-1.55*secondRelease)),secondGrip);
+      familyAim.copy(motherCup.position).add(handSeat.set(4.42+.8*secondRelease,2.25,-1.55*secondRelease)),secondGrip);
     const hero=familyVisitor?.actor;
     if(hero){
       const {floor,feet}=familyVisitor;
@@ -18410,12 +18498,11 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       const {point,rotation}=carrier.at(next,haul.ground);
       if(haul.clear(point,rotation,carrier.body))freightProgress=next;
     }
-    for(const [i,{soil,clods,notches}] of covered.entries()){
+    for(const [i,{soil,notches}] of covered.entries()){
       const dug=reach(stage,i===0?'upstream-dug':'dug');
       const work=activity?.next===(i===0?'upstream-dug':'dug')?activity.progress:0;
       soil.visible=!dug;soil.scale.y=Math.max(.02,1-work);
-      soil.position.y=REPAIR_PART_SPANS[i].center[1]+.1-work*2.1;
-      clods.forEach((clod,j)=>{clod.visible=!dug&&work<(j+1)/4;});
+      soil.position.y=REPAIR_PART_SPANS[i].center[1]-work*1.7;
       notches.forEach(part=>{part.visible=dug;});
       const installed=reach(stage,repairFreightInstalled[i]);
       const setting=activity?.next===repairFreightInstalled[i];
@@ -18530,7 +18617,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     cartNeedsPlacement=false;
     // Set the cart beside the door only after it has followed into the open yard.
     const yardDistance=cart.position.distanceTo(cartAtHouse);
-    if(atWaterDeliveryDoor(x,z)&&cart.position.z>-286&&yardDistance<78){
+    if(atWaterDeliveryDoor(x,z)&&yardDistance<78){
       cartStep.copy(cart.position).lerp(cartAtHouse,yardDistance<.15?1:Math.min(1,delta*105/yardDistance));
       if(clear(cartStep.x,cartStep.z)&&clear((cartStep.x+cart.position.x)*.5,(cartStep.z+cart.position.z)*.5)){
         cartTravel+=cartStep.distanceTo(cart.position)/cart.scale.x;
@@ -18934,7 +19021,8 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       const glance=scalar(t,25.72,26.32)-scalar(t,26.85,27.53);
       const servingMove=1-scalar(t,.44,2.48);
       const chairMove=scalar(t,.5,2.12);
-      const byChair=scalar(t,0,.87)-scalar(t,2.12,3.14);
+      const reachChair=scalar(t,0,.87),leaveChair=scalar(t,2.12,3.14);
+      const byChair=reachChair-leaveChair;
       serving.position.set(-453+7.45*servingMove,10.5+.9*servingMove,-332-1.7*servingMove);
       guestChair.position.x=-487+2.5*(1-chairMove);
       father.position.set(-480-6*byChair,transforms[1][1].y,-350+4.7*byChair);
@@ -18945,6 +19033,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       father.rotation.y=turn(face(father.position,hero.position),face(father.position,guestPlate.position),plateLook*.85);
       father.rotation.y=turn(father.rotation.y,face(father.position,mother.position),glance*.58);
       father.rotation.x=.067*plateLook+.035*glance;
+      stageStoryWalk(father,fatherStoryFeet,storyWalk(reachChair,-6,4.7)??storyWalk(leaveChair,6,-4.7));
       pitcher.position.copy(pitcherRest).lerp(target.set(-438.2,18.3,-331.9),lift);
       pitcher.rotation.z=.81*tilt;
       if(lift>0)hold(pourHand,pitcher,5.0,3.7,0,scalar(lift,0,.33),lift);
@@ -18979,6 +19068,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
         hero.removeFromParent();
         disposeMatureCharacterModel(hero);
         for(const [prop,position,rotation] of transforms){prop.position.copy(position);prop.rotation.copy(rotation);}
+        stageStoryWalk(father,fatherStoryFeet,null);
         for(const pose of [pourHand,chairHand])if(pose)pose.hand.position.copy(pose.rest);
         for(const [eye,y] of eyes)eye.scale.y=y;
         if(mouth)mouth.scale.y=mouthHeight;
@@ -19201,13 +19291,13 @@ function paintOldIntakePlan(ctx,marks) {
     drawLine(creekPath,'#95bbb7',3,[7,5]);
     const [mx,my]=point(-565,-53);
     ctx.fillStyle='#81512d';ctx.beginPath();ctx.arc(mx,my,5,0,Math.PI*2);ctx.fill();
-    ctx.font='650 16px system-ui';ctx.fillText('現在の排水口',mx+12,my+6);
+    ctx.font='650 21px system-ui';ctx.fillText('現在の排水口',mx+12,my+6);
   }
   if(marks?.has('height')){
     for(const {point:[mx,my],label,color,stripes} of intakePlanConnections){
       ctx.strokeStyle=color;ctx.lineWidth=2.4;
       ctx.beginPath();ctx.arc(mx,my,9,0,Math.PI*2);ctx.moveTo(mx,my-9);ctx.lineTo(mx,83);ctx.stroke();
-      ctx.fillStyle=color;ctx.font='700 16px system-ui';ctx.textAlign='center';
+      ctx.fillStyle=color;ctx.font='700 19px system-ui';ctx.textAlign='center';
       ctx.fillText(label,mx,76);ctx.textAlign='start';
       for(let i=0;i<stripes;i++){
         const x=mx+(i-(stripes-1)/2)*4;
@@ -19218,19 +19308,19 @@ function paintOldIntakePlan(ctx,marks) {
   if(marks?.has('rock-mark')){
     const [x,y]=point(INTAKE_ROCK[0],INTAKE_ROCK[2]);
     ctx.strokeStyle='#785436';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(55,147);ctx.lineTo(55,173);ctx.stroke();
-    ctx.strokeStyle='#926336';ctx.lineWidth=2;
-    for(let i=0;i<3;i++){
-      ctx.beginPath();ctx.moveTo(49+i*6,187-i*4);ctx.lineTo(60+i*6,185-i*4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(50,142);ctx.lineTo(50,169);ctx.stroke();
+    ctx.strokeStyle='#805936';ctx.lineWidth=2.2;
+    for(const [x,y] of INTAKE_ROCK_MARK){
+      ctx.beginPath();ctx.moveTo(56+1.7*x,210-3.4*y);ctx.lineTo(66+1.7*x,207-3.4*y);ctx.stroke();
     }
-    ctx.fillStyle='#66472f';ctx.font='650 17px system-ui';ctx.fillText('岩の刻み',35,211);
+    ctx.fillStyle='#66472f';ctx.font='700 22px system-ui';ctx.fillText('岩の刻み',30,216);
   }
-  ctx.fillStyle='#3f3027';ctx.font='700 27px system-ui';ctx.fillText('山道と旧取水路',24,45);
-  ctx.font='650 18px system-ui';ctx.fillText('沢',48,96);ctx.fillText('集落',297,151);
-  ctx.fillText('家のタンク',427,86);
+  ctx.fillStyle='#3f3027';ctx.font='700 30px system-ui';ctx.fillText('山道と旧取水路',24,45);
+  ctx.font='650 21px system-ui';ctx.fillText('沢',45,98);ctx.fillText('集落',297,154);
+  ctx.fillText('家のタンク',420,86);
 }
 
-const waterPlanMarks=new Set(['drain','height']);
+const waterPlanMarks=new Set(['drain','height','rock-mark']);
 function createWaterEvidencePicture(view,marks=waterPlanMarks,document=globalThis.document) {
   if(view==='tag')return createRainWaterTagCanvas(document);
   const canvas=document?.createElement('canvas'),ctx=canvas?.getContext('2d');
@@ -19242,7 +19332,8 @@ function createWaterEvidencePicture(view,marks=waterPlanMarks,document=globalThi
   canvas.height=oldPlan?250:330;
   canvas.setAttribute('role','img');
   const routeLabel='アマネ星の旧取水路の図。沢から集落を通り、家のタンクへ続く。'
-    +(marks?.has('drain')?'現在の排水口を重ねた。':'')+(marks?.has('height')?'上流と下流の接続部を記した。':'');
+    +(marks?.has('drain')?'現在の排水口を重ねた。':'')+(marks?.has('height')?'上流と下流の接続部を記した。':'')
+    +(marks?.has('rock-mark')?'取水口のそばにある岩の刻みを記した。':'');
   canvas.setAttribute('aria-label',oldPlan?routeLabel
     :'潮の洞窟で記録した空の図。雲が向かった海岸に、一本の防波堤と四つの導水路がある。');
   if(oldPlan)paintOldIntakePlan(ctx,marks);
@@ -20022,9 +20113,12 @@ export function createAmaneVisitActions({host,context,clearInput,record,farewell
   let exhibitEntries=[],exhibitIndex=-1,displayFrame=null,toolFrame=null,fittingToolPart=false,toolFitHold=0;
   let fieldProbe=false,surveyFrame=null,surveyPulse=0;
   const digDuration=activity=>activity.area==='stoneBridge'&&activity.site==='dig'?2.35:.85;
+  const deliveringAtFamilyDoor=c=>c.active&&c.stage==='crates-unloaded'&&atFamilyDoor(c.x,c.z);
   function target(c=context()){
     if(c.blocked||c.airborne)return null;
-    return (c.active?storyTarget(c):null)??c.residentTask?.()??null;
+    const task=c.active?storyTarget(c):null;
+    if(task||deliveringAtFamilyDoor(c))return task;
+    return c.residentTask?.()??null;
   }
   function storyTarget(c){
     const atHouse=atFamilyDoor(c.x,c.z);
@@ -20988,7 +21082,13 @@ export function createAmaneVisitActions({host,context,clearInput,record,farewell
       }else if(!hint.hidden){
         const current=tasks[c.stage??'start'];
         const point=current?.site==='unload'?c.deliveryPoint:sites[current?.site];
-        let text=errorText||current?.hint||(c.stage==='source-matched'
+        let deliveryHint='';
+        if(deliveringAtFamilyDoor(c)){
+          if(task?.site==='delivery')deliveryHint='荷車が着いた。両親に水を届けよう。';
+          else if(c.waterCartAtHouse)deliveryHint='荷車が着いた。玄関の外に一歩戻って水を渡そう。';
+          else deliveryHint='荷車が着いたら水を渡そう。離れていたら、荷車のそばまで迎えに行こう。';
+        }
+        let text=errorText||deliveryHint||current?.hint||(c.stage==='source-matched'
           ?'UFOで空駅へ戻ってから、街で集水所を見渡せる場所を聞こう。'
           :'UFO乗り場から空駅に戻り、バルティアに話そう。');
         if(point&&!errorText&&current?.site!=='source'){
@@ -21643,8 +21743,10 @@ export function createAmaneVisitActions({host,context,clearInput,record,farewell
 }
 
 const AMANE_FAMILY_REPAIR_SECONDS=17.6;
+const AMANE_SURVEY_SECONDS=10.5;
+const AMANE_SURVEY_EYE_RETURN=10.16;
 
-export function createAmaneRepairActions({host,context,clearInput,record,captureCamera}){
+export function createAmaneRepairActions({host,context,clearInput,record,captureCamera,getActor}){
   const doc=host.ownerDocument;
   const hint=doc.createElement('p');hint.className='rain-story-hint amane-visit-hint';hint.setAttribute('role','status');hint.hidden=true;
   const button=doc.createElement('button');button.type='button';button.className='sky-wind-action';button.id='amaneRepairAction';button.hidden=true;
@@ -21658,12 +21760,14 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
   progress.className='amane-repair-progress';progress.setAttribute('aria-label','作業の進み具合');
   host.append(hint,button,overlay,progress);
   let work=null,saveError='',savePending=false;
-  const duration={surveyed:captureCamera?8.4:1.6,'upstream-dug':2.1,dug:2.1,'carrying-upstream':.9,'upstream-fitted':3.6,
+  const duration={surveyed:captureCamera?AMANE_SURVEY_SECONDS:1.6,'upstream-dug':2.1,dug:2.1,'carrying-upstream':.9,'upstream-fitted':3.6,
     'carrying-downstream':.9,fitted:3.6,flowing:1,measured:2.4,'reservoir-filled':3,'supply-checked':2.4,'parcel-received':AMANE_FAMILY_REPAIR_SECONDS};
   const show=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
   function near(){
     const c=context(),task=AMANE_REPAIR_TASKS[c.stage];
     if(!task||!c.active||c.blocked||c.airborne)return null;
+    // The creek and the dirt being removed are both outside the dry working path.
+    if(['rock','upper','lower'].includes(task.site)&&(c.z<-251||(c.groundY??0)>4))return null;
     const freightIndex=repairFreightStages.indexOf(c.stage);
     if(freightIndex>=0&&!c.freightArrived)return null;
     const site=repairFreightControls[freightIndex]??AMANE_REPAIR_SITES[task.site];
@@ -21673,6 +21777,12 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
   function close(){
     overlay.hidden=true;progress.hidden=true;surveyCaption.hidden=true;
     if(surveyPlan)surveyPlan.hidden=true;
+    if(work?.actor)work.actor.rotation.copy(work.actorRotation);
+    if(work?.paper){
+      const {paper}=work;
+      paper.removeFromParent();paper.geometry.dispose();paper.material.map?.dispose();paper.material.dispose();
+    }
+    delete overlay.dataset.scene;
     delete doc.body.dataset.amaneRepairFilm;delete doc.body.dataset.amaneRepairWork;
     host.classList.remove('is-conversing');work=null;clearInput();
   }
@@ -21683,20 +21793,35 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
     const {x,z}=context();
     work={next:'parcel-received',site:'door',time:0,progress:0,onEnd,origin:{x,z}};
   }
-  function openSurvey(){
+  function openSurvey(onEnd){
     clearInput();hint.hidden=button.hidden=true;overlay.hidden=false;
     doc.body.dataset.amaneRepairFilm='';
     overlay.setAttribute('aria-label','沢と古い取水路');
+    overlay.dataset.scene='intake-survey';
     overlay.style.setProperty('--rescue-fade','0');
     if(!surveyPlan){
-      surveyPlan=createWaterEvidencePicture('intake',new Set([...waterPlanMarks,'rock-mark']),doc);
+      surveyPlan=createWaterEvidencePicture('intake',waterPlanMarks,doc);
       if(surveyPlan){
         surveyPlan.className='amane-repair-survey-plan';surveyPlan.hidden=true;
         surveyPlan.setAttribute('aria-label','山道と旧取水路の図');
         overlay.append(surveyPlan);
       }
     }
-    work={next:'surveyed',site:'rock',time:0,progress:0,view:captureCamera?.()};
+    const actor=getActor?.(),hand=actor?.userData.hands?.reduce((left,palm)=>!left||palm.position.x<left.position.x?palm:left,null);
+    let paper=null;
+    if(hand&&surveyPlan){
+      const map=new THREE.CanvasTexture(surveyPlan);
+      map.colorSpace=THREE.SRGBColorSpace;
+      paper=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide,toneMapped:false}));
+      paper.name='セハルネが手に持つ旧取水路の図';
+      paper.rotation.x=-Math.PI/2+.39;
+      paper.visible=false;
+      actor.add(paper);
+    }
+    const view=captureCamera?.();
+    if(view?.eyeView)overlay.style.setProperty('--rescue-fade','1');
+    work={next:'surveyed',site:'rock',time:0,progress:0,view,onEnd,
+      origin:context(),actor,actorRotation:actor?.rotation.clone(),paper,hand};
   }
   async function commit(){
     if(savePending||!work)return;
@@ -21714,12 +21839,38 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
     else if(task.next==='surveyed'&&captureCamera)openSurvey();
     else{work={next:task.next,site:task.site,time:0,progress:0};doc.body.dataset.amaneRepairWork='';host.classList.add('is-conversing');progress.hidden=false;progress.value=0;}
   };
-  const eye=new THREE.Vector3(),target=new THREE.Vector3();
+  const eye=new THREE.Vector3(),target=new THREE.Vector3(),gripPoint=new THREE.Vector3(),paperCorner=new THREE.Vector3();
+  const scalar=THREE.MathUtils.smoothstep;
+  function poseSurveyActor({actor,actorRotation,paper,hand,origin,time}){
+    if(!actor)return;
+    const toward=(x,z)=>Math.atan2(x-origin.x,z-origin.z);
+    const turn=(from,to,weight)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*weight;
+    const look=scalar(time,.38,1.35)*(1-scalar(time,9.2,AMANE_SURVEY_SECONDS));
+    const creek=turn(toward(-706,-242),toward(INTAKE_ROCK[0],INTAKE_ROCK[2]),scalar(time,2.65,3.65));
+    actor.rotation.y=turn(actorRotation.y,turn(creek,toward(-644,-270),scalar(time,6.1,7.35)),look);
+    actor.rotation.x=actorRotation.x+.086*(scalar(time,3.75,4.52)-scalar(time,5.73,6.34));
+    if(!paper)return;
+    const open=scalar(time,2.8,3.8)*(1-scalar(time,6.32,7.2));
+    paper.visible=open>.04;
+    if(!paper.visible)return;
+    const width=10.2/actor.scale.x,depth=width*250/540;
+    paper.scale.set(width,Math.max(.07,open)*depth,1);
+    // Anchor the near corner to the same point on the palm as the sheet opens.
+    const side=Math.sign(hand.position.x);
+    hand.geometry.boundingBox??=new THREE.Box3().setFromBufferAttribute(hand.geometry.attributes.position);
+    const {min,max}=hand.geometry.boundingBox;
+    gripPoint.set(side*(max.x-min.x)*.13,max.y*.53,max.z*.73);
+    actor.worldToLocal(hand.localToWorld(gripPoint));
+    paperCorner.set(-side*width*.45,paper.scale.y*.5,0).applyEuler(paper.rotation);
+    paper.position.copy(gripPoint).sub(paperCorner);
+  }
   return {
     get open(){return !!work;},get activity(){return work;},
     get hasNearbyTask(){return near()!==null;},
     get film(){return work?.next==='parcel-received'?work.time:null;},
+    get returningToEye(){return work?.view?.eyeView&&work.time>=AMANE_SURVEY_EYE_RETURN;},
     replay(onEnd){if(work)return false;clearInput();openFilm(onEnd);return true;},
+    replaySurvey(onEnd){if(work||!captureCamera)return false;openSurvey(onEnd);return true;},
     update(delta){
       const c=context(),task=AMANE_REPAIR_TASKS[c.stage];
       if(work){
@@ -21728,10 +21879,16 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
         if(film)overlay.style.setProperty('--rescue-fade',String(THREE.MathUtils.smoothstep(work.time,16.84,AMANE_FAMILY_REPAIR_SECONDS)));
         else if(work.view){
           const {time}=work;
-          if(surveyPlan)surveyPlan.hidden=time<2.45||time>=5;
-          const line=time<2.45?'沢には水がある。':time<5?'この岩、古い図と同じ印だ。':
-            time<7.25?'ここを掘り出してつなげば、沢の水が集落へ流れる。':'';
+          if(work.view.eyeView){
+            const fade=1-scalar(time,0,.38)+scalar(time,9.78,AMANE_SURVEY_EYE_RETURN)*(1-scalar(time,AMANE_SURVEY_EYE_RETURN,AMANE_SURVEY_SECONDS));
+            overlay.style.setProperty('--rescue-fade',String(fade));
+          }
+          if(surveyPlan)surveyPlan.hidden=time<3.45||time>=6.7;
+          const line=time>=1.1&&time<3.3?'沢の水は、今も崖の下へ流れてる。':
+            time>=4.25&&time<6.7?'古い図と同じ刻みだ。':
+            time>=7.05&&time<9.5?'継ぎ目は、あの土の下だ。沢に近い方から掘ろう。':'';
           surveyCaption.hidden=!line;show(surveyCaption,line);
+          poseSurveyActor(work);
         }else progress.value=work.progress;
         if(work.progress>=1&&!savePending)void commit();
         return;
@@ -21746,13 +21903,31 @@ export function createAmaneRepairActions({host,context,clearInput,record,capture
       if(!work)return false;
       const {site,time,next,progress:p}=work,q=AMANE_REPAIR_SITES[site];
       if(work.view){
-        const sweep=THREE.MathUtils.smoothstep(time,1.35,6.9);
-        const portrait=camera.aspect<.95;
-        eye.set(-735+111*sweep,(portrait?65:43)+6*sweep,-183-12*sweep);
-        target.set(-707+83*sweep,10-2*sweep,-247-20*sweep);
+        const portrait=camera.aspect<1,{x,z}=work.origin;
+        const tilt=scalar(time,1.25,2.83),along=scalar(time,6.25,8.1);
+        if(time<3.2){
+          eye.set(-728+5*tilt,portrait?89:58,-150-3*tilt);
+          target.set(-703,12+3*tilt,-251-4*tilt);
+        }else if(time<6.65){
+          // Keep the engraved face left of the map insert, with the actor below it.
+          eye.set(Math.max(-631,x+43),portrait?76:55,Math.max(-190,z+35));
+          target.set(portrait?-676:-667,14,-249);
+        }else{
+          eye.set(-658+14*along,portrait?99:67,-150);
+          target.set(-652+12*along,13,-259);
+        }
         camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);
-        if(work.view){
-          const blend=THREE.MathUtils.smoothstep(time,0,.8)*(1-THREE.MathUtils.smoothstep(time,7.15,duration.surveyed));
+        if(work.view.eyeView){
+          // An eye-level camera cannot travel through the actor to reach the wide shot.
+          const returning=time>=AMANE_SURVEY_EYE_RETURN;
+          camera.fov=returning?work.view.fov:48;
+          camera.updateProjectionMatrix();
+          if(returning){
+            camera.position.copy(work.view.position);
+            camera.quaternion.copy(work.view.rotation);
+          }
+        }else{
+          const blend=scalar(time,0,.6)*(1-scalar(time,9.4,duration.surveyed));
           camera.position.lerp(work.view.position,1-blend);
           camera.quaternion.slerp(work.view.rotation,1-blend);
         }

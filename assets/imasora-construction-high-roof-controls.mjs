@@ -4,7 +4,7 @@ import{foundationAvailableBoards,foundationBoardCount}from'./imasora-constructio
 import {createUpperPaintControls} from './imasora-construction-high-paint-controls.mjs?v=120hg';
 import {createActiveWorkClock} from './imasora-construction-concrete/active-work-clock.mjs?v=120fk';
 import {upperCastingAnchor,upperWorkerReady,upperAnchorStation} from './imasora-construction-high-casting.mjs?v=120pv';
-import {highProjects,highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highProjects,highWorldPoint,highLocalPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {highFloors} from './imasora-construction-high-shape.mjs?v=120gn';
 import {highCastings} from './imasora-construction-concrete/high-casting-state.mjs?v=120hc';
 import {upperCastingCapacity,upperCastingBoards,upperShapeTiles,upperLevelShape,upperSizedShape,upperGridSize,upperSizeMinimum,upperShapeSize,upperLevelCasting,upperCupText,upperCapacityCups,upperAmountText} from './imasora-construction-concrete/high-casting-shape.mjs?v=120hb';

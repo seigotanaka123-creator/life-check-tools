@@ -1,5 +1,5 @@
 import{boardBaySupports,boardBayDecks,boardLiftStructure,boardLiftBridges,boardBayRetrofitAfter,boardBayRetrofitJobs}from'./imasora-construction-board-bay-shape.mjs?v=120gn';
-import{highSelected,highSelectedId,highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highSelected,highSelectedId,highProjects,highLocalPoint,highWorldPoint,highWorldGeometry}from'./imasora-construction-high-world.mjs?v=121rh';
 import{highJobPlan}from'./imasora-construction-high-build.mjs?v=120pv';
 import{highWorkBody,highWorkBodyHits,highWorkSolids}from'./imasora-construction-high-work-position.mjs?v=120ov';
 import{roomLayoutParts}from'./imasora-construction-room-layout-shape.mjs?v=120hd';

@@ -4,7 +4,7 @@ import {roomPaintTarget,roomPaintToolPaths,roomPaintCamera} from './imasora-cons
 import {buildingPaintPart,buildingPaintPatches} from './imasora-construction-building-paint.mjs?v=120pv';
 import {highWorkSolids} from './imasora-construction-high-work-position.mjs?v=120ov';
 import {upperSegmentHitsBox} from './imasora-construction-high-casting.mjs?v=120pv';
-import {highLocalPoint,highWorldPoint,highWorldGeometry} from './imasora-construction-high-world.mjs?v=120pv';
+import {highLocalPoint,highWorldPoint,highWorldGeometry} from './imasora-construction-high-world.mjs?v=121rh';
 const ok=(v,m)=>{if(!v)throw Error(m);};
 export function buildingPaintCamera(record,q){
  if(q.interior)return roomPaintCamera(record,q);

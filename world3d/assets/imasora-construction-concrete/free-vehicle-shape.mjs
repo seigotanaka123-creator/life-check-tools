@@ -1,7 +1,7 @@
 import {upperPumpContactPart} from './vehicle-ports.mjs?v=120hc';
 import {groundTile} from './ground-grid.mjs?v=120hb';
 // Shared visible chassis geometry. This module has no state or rendering dependencies.
-export const VEHICLE_CONTACT={halfX:42,halfZ:44,radius:61,step:.5,clearance:.3,groundTolerance:.12};
+export const VEHICLE_CONTACT={halfX:42,halfZ:44,radius:61,step:.5,clearance:.3,groundTolerance:.12,bodyTop:72,storeyClearance:96};
 export const VEHICLE_PADS=Object.freeze([-35,35].flatMap(x=>[-20,20].map(z=>Object.freeze({x,z}))));
 export const headingDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 // Reverse out of an obstruction without sweeping the cab through it in a U-turn.

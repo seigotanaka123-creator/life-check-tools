@@ -1,9 +1,9 @@
-import {outdoorSignObstacles,outdoorBoxesHit} from './imasora-construction-outdoor-sign-guard.mjs?v=120pv';
+import {SHOP_OFFERS} from './imasora-mars-shop-offers.mjs';
+import {outdoorSignObstacles,outdoorBoxesHit} from './imasora-construction-outdoor-sign-guard.mjs?v=121ty-six-wheel-seam';
 import {reuseScoopSoilTransition,soilTransportCommand,SOIL_CAPACITY} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {dumpStoragePlan} from './imasora-construction-dump-work.mjs?v=120pv';
 import{reelWaterUsed}from'./imasora-construction-reel-furniture.mjs?v=120pl';
-import {SHOP_OFFERS} from './imasora-mars-construction-shop.js?v=503';
-import{assertStructuralChange}from'./imasora-construction-structure-performance.mjs?v=120pv';
+import{assertStructuralChange}from'./imasora-construction-structure-performance.mjs?v=121uh-concrete-wheel-contact';
 import {pebbleFindOffer,validatePebbleFind,assertPebbleFindAccess} from './imasora-coast-pebble-crabs.mjs?v=120nd';
 import {validateSnorkel,assertSnorkelContinuation} from './imasora-coast-snorkeling.mjs?v=120ob';
 import {FRUITS,coastFruitTrees,fruitLanding,fruitState,validateFruitReceipts,assertFruitAccess} from './imasora-coast-tree-fruits.mjs?v=120ne';
@@ -14,7 +14,7 @@ import {validateCoastRig,coastRigTimber,coastRigAccess,nextCoastRig} from './ima
 import {rigPart,nextFitting} from './imasora-coast-fitting.mjs?v=120js';
 import {coastHarborTimber} from './imasora-coast-harbor.mjs?v=120ny';
 import {validateCoastToys} from './imasora-coast-landmark-play.mjs?v=120il';
-import{gardenHarvestEvent}from'./imasora-construction-garden-harvest.mjs?v=120ps';
+import{gardenHarvestEvent}from'./imasora-construction-garden-harvest.mjs?v=121rh';
 import{validateCoastPlay}from'./imasora-coast-physics.mjs?v=120nz';
 import{emptyCoastForage,applyCoastEvent,projectCoastForage as replayCoastForage,assertCoastAccess}from'./imasora-coast-forage.mjs?v=120ps';
 import{assertBoardLiftWorld,assertBoardLiftContinuation}from'./imasora-construction-board-lift-guard.mjs?v=120pv';
@@ -25,7 +25,7 @@ import{assertRoomLayoutWorld,assertAllRoomLayoutsWorld}from'./imasora-constructi
 import {assertEntranceDoorClear} from './imasora-construction-building-door-guard.mjs?v=120pv';
 import {assertUpperCastWorld,assertUpperAction,assertHighWorkAccess} from './imasora-construction-high-casting.mjs?v=120pv';
 import {transportGroundHeightAt,transportGroundHeightReader} from './imasora-construction-transport-site.mjs?v=120pv';
-import {highMaterialCost,highWorldTimber,validateHighWorld,transitionHighWorld,assertHighFoundation} from './imasora-construction-high-world.mjs?v=120pv';
+import {highMaterialCost,highWorldTimber,validateHighWorld,transitionHighWorld,assertHighFoundation} from './imasora-construction-high-world.mjs?v=121to-reel-share';
 import {prepareTransportParking} from './imasora-construction-transport-parking.mjs?v=120pv';
 import {serializedSaveSnapshot} from './imasora-save-wire.mjs';
 import {sameConstructionRecordValue} from './imasora-construction-record-equality.mjs';
@@ -34,8 +34,8 @@ import {assertWorkPlatformRecord,platformMatchesProject} from './imasora-constru
 // Shared transaction rules. Live and preview ledgers have incompatible formats.
 import {canonical} from './imasora-construction-state.js';
 import {IMASORA_WORLD_SCHEMA_VERSION} from './imasora-world-map-schema.js?v=120mx';
-import{transferReelGirder}from'./imasora-construction-girder-transfer.mjs?v=120pv';
-import{assertBuildingKitWorld,transferBuildingKit,assertKitSupportChange}from'./imasora-construction-kit-transfer.mjs?v=120pv';
+import{transferReelGirder}from'./imasora-construction-girder-transfer.mjs?v=121sc-girder-support';
+import{assertBuildingKitWorld,transferBuildingKit,assertKitSupportChange}from'./imasora-construction-kit-transfer.mjs?v=121sc-girder-support';
 import {deliveryAccess} from './imasora-construction-delivery.js';
 import {interplanetaryRoute} from './imasora-ufo-interplanetary-route.js';
 import {constructionCourse,constructionMission,CONSTRUCTION_MISSIONS,advanceConstructionCourse,courseChapterStep,timedMissionComplete,validRainWorksPose,validRainWorksResult,constructionWorkshopJob,validPumpCheckpoints} from './imasora-construction-guide-data.mjs?v=121gv';
@@ -72,31 +72,32 @@ function isRainStoryCleared(world) {
   return Array.isArray(progress) && progress.length === RAIN_STORY_V1.length
     && RAIN_STORY_V1.every((milestone, index) => progress[index] === milestone);
 }
-import {initialWorldWater,WATER_YARDS,validateWorldWater,validateWaterContinuation,waterCheckpoint} from './imasora-construction-world-water.js?v=120ov';
+import {initialWorldWater,WATER_YARDS,validateWorldWater,validateWaterContinuation,waterCheckpoint} from './imasora-construction-world-water.js?v=121rh';
 import {initialWorldSoil,SOIL_YARDS,validateWorldSoil,validateSoilContinuation,soilCheckpoint,worldSoilTotals,worldSoilFloors,rainLoaderPlan} from './imasora-construction-world-soil.js?v=120pv';
 import {initialWorldTimber,TIMBER_YARDS,validateWorldTimber,validateTimberContinuation,timberCheckpoint,worldTimberTotals} from './imasora-construction-world-timber.js?v=120pv';
 import {EARTH_LIVE_SCOPE,createAuthorityExcavation,validateAuthorityExcavation,validateAuthorityExcavationContinuation,authorityExcavationWork,checkpointAuthorityExcavation} from './imasora-construction-earth-authority.js?v=120ov';
 import {stepWorldExcavation} from './imasora-construction-world-excavation.js?v=120ov';
 import './imasora-construction-pack-transfer.js?v=120ho';
 const PACK_TRANSFER=globalThis.ImasoraConstructionPackTransfer;
-import {createProfileProject,assertProfileProject,transitionProfileProject,availablePackConcreteCredits} from './imasora-construction-profile-project.js?v=120pv';
+import {createProfileProject,assertProfileProject,transitionProfileProject,availablePackConcreteCredits} from './imasora-construction-profile-project.js?v=121u0-vehicle-storeys';
 import {createWorldTransport,createWorldTransportWork,validateWorldTransport,commandWorldTransport} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {validateScoopDumpContinuation} from './imasora-construction-fragment-scoop.mjs?v=120pv';
 import {assertWorldTransportWorkReceipt,snapshotWorldTransportWork} from './imasora-construction-transport-work-flow.mjs?v=120pv';
 import {projectStarterToolkit} from './imasora-construction-toolkit.mjs?v=120ho';
 import {assertTransportShovel,transportNeedsShovel} from './imasora-construction-transport-hand.mjs';
 import {concreteParkingProblem} from './imasora-construction-concrete/free-parking.mjs?v=120ey';
-import {vehiclePoseProblem} from './imasora-construction-concrete/free-vehicle-contact.mjs?v=120pv';
+import {vehiclePoseProblem} from './imasora-construction-concrete/free-vehicle-contact.mjs?v=121u0-vehicle-storeys';
 import {PARKING_ADAPTERS,prepareParkingMigration,validateParkingRecord} from './imasora-construction-parking-migration.mjs?v=120ov';
-import{gardenCost,assertGardenMaterials,gardenWaterUsed,assertGardenWater,assertGardenEarthStock}from'./imasora-construction-garden.mjs?v=120ps';
+import {truckGardenTransfer,validateTruckGardenLinks} from './imasora-construction-truck-garden.mjs?v=121rh';
+import{gardenCost,assertGardenMaterials,gardenWaterUsed,assertGardenWater,assertGardenEarthStock}from'./imasora-construction-garden.mjs?v=121rh';
 import{assertOutdoorPaintBudget}from'./imasora-construction-outdoor-paint.mjs?v=120hh';
-import{assertOutdoorSignsWorld,assertOutdoorSignAction}from'./imasora-construction-outdoor-sign-guard.mjs?v=120pv';
-import{assertGardenWorld,assertGardenAction}from'./imasora-construction-garden-guard.mjs?v=120pv';
-import {assertReelWorld,assertReelAction} from './imasora-construction-reel-guard.mjs?v=120pv';
+import{assertOutdoorSignsWorld,assertOutdoorSignAction}from'./imasora-construction-outdoor-sign-guard.mjs?v=121ty-six-wheel-seam';
+import{assertGardenWorld,assertGardenAction}from'./imasora-construction-garden-guard.mjs?v=121rh';
+import {assertReelWorld,assertReelAction} from './imasora-construction-reel-guard.mjs?v=121tz-reel-contact';
 import{assertLightsWorld,assertLightAction}from'./imasora-construction-lights-guard.mjs?v=120pv';
 import{gardenEarthTransition}from'./imasora-construction-garden-earth.mjs?v=120pv';
-import{assertConcreteVehicleMove}from'./imasora-construction-concrete-elevation.mjs?v=121e6';
-import {assertNativeElevationWorld} from './imasora-construction-native-elevation.mjs?v=121if';
+import{assertConcreteVehicleMove}from'./imasora-construction-concrete-elevation.mjs?v=121uh-concrete-wheel-contact';
+import {assertNativeElevationWorld} from './imasora-construction-native-elevation.mjs?v=121si-native-vehicle-contact';
 import{assertTankGardenAction}from'./imasora-construction-tank-garden-guard.mjs?v=120pv';
 export function createWorldLedgerAPI({scope,kinds,verifiedPacketCacheBytes=0,immutablePackets=false}) {
 // Cache only exact immutable packet strings that completed every check.
@@ -210,6 +211,8 @@ function validateWorld(world){
     ok(stage>=0&&world.rainWorksV1?.cargo?.status==='loaded'&&
       (stage===RAIN_REPAIR_STAGES.length-1)===world.rainStoryV1?.includes('amane-water-restored'),'取水路の復旧記録が不正です。');
   }
+  if(world.rainIntakeSurveyV1!==undefined)
+    ok(world.rainIntakeSurveyV1===true,'取水路の演出の視聴記録が不正です。');
   if(world.coastPhysics!==undefined)validateCoastPlay(world.coastPhysics);validateCoastRig(world.coastRig);validateCoastRewards(world.coastRewards);validateCoastExploration(world.coastExploration);validateCoastVisits(world.coastVisits);
   if(world.coastToys!==undefined)validateCoastToys(world.coastToys);
   for(const key of RESOURCE_KEYS){const v=world.ufoResources?.[key];ok(v===undefined||int(v),`${key}が不正です。数値を丸めたり残高を補充したりせず停止します。`);}
@@ -239,6 +242,9 @@ function validateLedger(s,priorTransportWorld,checkedTransport=null){
   ok([1,2,3,4].includes(s.schemaVersion)&&s.scope===LINK_SCOPE,'接続保存の版・区分が不正です。');
   keys(s.source,['kind','fingerprint','world']);ok(kinds.includes(s.source.kind),'複製元の区分が不正です。');
   validateWorld(s.source.world);validateWorld(s.world);ok(fingerprint(s.source.world)===s.source.fingerprint,'複製元の記録が変わっています。');
+  if(s.world.rainIntakeSurveyV1===true)
+    ok(RAIN_REPAIR_STAGES.indexOf(s.world.rainRepairV1)>=RAIN_REPAIR_STAGES.indexOf('surveyed'),
+      '取水路の演出の視聴記録が不正です。');
   // Only the merged ledger has the authoritative repair stage.
   const freight=s.world.rainRepairTransitV1;
   if(freight)ok(s.world.rainRepairV1==='carrying-'+freight.id,'運搬台車が今の工程と一致しません。');
@@ -299,7 +305,7 @@ function validateLedger(s,priorTransportWorld,checkedTransport=null){
    let index=before.revision,op=null;for(const page of [...(p.archivedOperations??[]),p.operations]){if(index<page.length){op=page[index];break;}index-=page.length;}
    ok(op?.type==='FREE_PARK_VEHICLES'&&op.operationId===before.operationId&&op.corner===s.world.constructionParking.corner,'車両の移設履歴が一致しません。');
   }
-  assertGardenWater(s.world,received['mars-water']);
+  assertGardenWater(s.world,received['mars-water']);validateTruckGardenLinks(s.world);
   if(s.world.constructionWater!==undefined)validateWorldWater(s.world.constructionWater,received['mars-water']);
   if(s.world.constructionSoil!==undefined)validateWorldSoil(s.world.constructionSoil,received['mars-soil']);
   if(s.world.constructionTimber!==undefined)validateWorldTimber(s.world.constructionTimber,received['mars-timber']);
@@ -377,6 +383,7 @@ function recordRainRepairStage(s,stage,draft){
     s.world.rainWorksV1?.cargo?.status==='loaded','接続部をアマネ星に運び、現地で作業を順に進めてね。');
   const next=saveLinkedWorldDraft(s,draft);
   next.world.rainRepairV1=stage;
+  if(stage==='surveyed')next.world.rainIntakeSurveyV1=true;
   if(stage==='carrying-upstream'||stage==='carrying-downstream')
     next.world.rainRepairTransitV1={id:stage.slice('carrying-'.length),progress:0};
   else delete next.world.rainRepairTransitV1;
@@ -557,6 +564,7 @@ function buildLinkedWorldDraft(s,draft,craft=false,transportRecord=undefined){
   // The wallet/resource authority is never taken from a stale scene snapshot.
   // Other scene data is committed under the store's generation check.
   n.world={...n.world,...clone(lean?sceneWithTransportPlaceholder(draft):draft)};n.world.ufoResources=clone(s.world.ufoResources);
+  if(draft.ufoSkyLandingV1===null)delete n.world.ufoSkyLandingV1;
   if(s.world.rainStoryV1!==undefined)n.world.rainStoryV1=clone(s.world.rainStoryV1);
   else delete n.world.rainStoryV1;
   if(s.world.rainSkyV1!==undefined)n.world.rainSkyV1=s.world.rainSkyV1;
@@ -575,6 +583,9 @@ function buildLinkedWorldDraft(s,draft,craft=false,transportRecord=undefined){
   else delete n.world.rainWorksV1;
   if(s.world.rainRepairV1!==undefined)n.world.rainRepairV1=s.world.rainRepairV1;
   else delete n.world.rainRepairV1;
+  // Only completing the survey can unlock its replay; ordinary snapshots may be stale.
+  if(s.world.rainIntakeSurveyV1===true)n.world.rainIntakeSurveyV1=true;
+  else delete n.world.rainIntakeSurveyV1;
   const freight=s.world.rainRepairTransitV1,nextFreight=n.world.rainRepairTransitV1;
   if(freight&&(!nextFreight||nextFreight.id!==freight.id||nextFreight.progress<freight.progress))
     n.world.rainRepairTransitV1=clone(freight);
@@ -829,18 +840,39 @@ function applyConstructionHighBuild(s,action,draft,expectedRevision){
  if(action.type==='PLACE')ok(projectConstructionStock(s).stored['mars-timber']>=highMaterialCost(action.blueprint),'この形をつくる木材が足りないよ。受取所で受け取ろう。');
  assertTankGardenAction(s.world,action,draft);const roomContext=assertRoomWalkWorld(s.world,action);assertRoomLayoutWorld(s.world,action);assertEntranceDoorClear(s.world,action,draft);const project=transitionHighWorld(s.world.constructionHighBuild??null,action,roomContext),n=saveLinkedWorldDraft(s,draft);assertOutdoorSignAction(s.world,action,draft,project);assertGardenAction(s.world,action,draft,project);assertLightAction(s.world,action,draft,project);
  assertReelAction(s.world,action,draft,project);assertKitSupportChange(s.world,project);assertBoardBayRetrofitWorld(s.world,action,project);const timber=s.world.constructionTimber,yard=TIMBER_YARDS[timber?.siteIndex];assertBoardBaySupportChange(s.world.constructionHighBuild,project,timber,yard?{x:yard[0],z:yard[1]}:null);
- n.schemaVersion=4;n.world.constructionHighBuild=project;assertStructuralChange(s.world,n.world);const gardenWorld=gardenEarthTransition(s.world,action,draft,project);if(gardenWorld.constructionTransport!==s.world.constructionTransport)n.world.constructionTransport=gardenWorld.constructionTransport;const harvest=gardenHarvestEvent(s,action,project);if(harvest){ok(s.events.length+(s.pending?1:0)<LIMIT,'素材の記録がいっぱいだよ。いまの花は残っているよ。');n.events.push(harvest);n.revision++;}validateWorldPurchaseLedger(n);return n;
+ n.schemaVersion=4;n.world.constructionHighBuild=project;const truckWater=truckGardenTransfer(s.world,action,draft,project);if(truckWater)n.world.constructionWater=truckWater;assertStructuralChange(s.world,n.world);const gardenWorld=gardenEarthTransition(s.world,action,draft,project);if(gardenWorld.constructionTransport!==s.world.constructionTransport)n.world.constructionTransport=gardenWorld.constructionTransport;const harvest=gardenHarvestEvent(s,action,project);if(harvest){ok(s.events.length+(s.pending?1:0)<LIMIT,'素材の記録がいっぱいだよ。いまの花は残っているよ。');n.events.push(harvest);n.revision++;}validateWorldPurchaseLedger(n);return n;
 }
 function transferConstructionKit(s,action,draft,expectedRevision){
  validateWorldPurchaseLedger(s);ok(s.revision===expectedRevision,'別のセーブが進んだよ。もう一度えらぼう。');ok(s.schemaVersion===4&&s.world.constructionParking?.version===3&&draft.map==='construction','みんなの駐車場でキットを運ぼう。');
  const result=transferBuildingKit(s.world,action),n=saveLinkedWorldDraft(s,draft);n.world.constructionHighBuild=result.high;n.world.constructionTimber=timberCheckpoint(result.timber);assertStructuralChange(s.world,n.world);validateWorldPurchaseLedger(n);return n;
 }
-function saveConstructionTimberDraft(s,work,draft,expectedRevision){
+function saveConstructionTimberDraft(s,work,draft,expectedRevision,groundPass=null){
   validateWorldPurchaseLedger(s);const old=s.world.constructionTimber;
   ok((old?.revision??null)===expectedRevision,'別の木材作業状態で更新されています。上書きしません。');
   const received=receivedConstructionMaterial(s,'mars-timber');
   validateWorldTimber(work,received);validateTimberContinuation(old,work,s.world);assertBoardLiftContinuation(s.world,work);
-  const n=saveLinkedWorldDraft(s,draft);n.world.constructionTimber=timberCheckpoint(work);assertStructuralChange(s.world,n.world);validateWorldPurchaseLedger(n);return n;
+  // Validate the original and the finished checkpoint, with the same structural
+  // checks. A draft containing the old crane pose is never written.
+  const n=buildLinkedWorldDraft(s,draft);
+  n.world.constructionTimber=timberCheckpoint(work);
+  let structuralStart=s.world;
+  if(groundPass!==null){
+    // The continuous journey may leave one elevated deck and reach another
+    // through the yard. Validate both legs before the single durable write.
+    const mid=groundPass.work,from=old?.work.rig.vehicle,to=work.work.rig.vehicle;
+    ok(old?.schema===2&&from.groundY>.01&&to.groundY>.01&&mid?.rig.mode==='driving'&&
+      Math.abs(mid.rig.vehicle.groundY)<=.01&&!mid.held&&!mid.work&&!mid.deployment,
+      '坂を下りた時の車の位置を確認できません。');
+    validateWorldTimber(groundPass,received);
+    validateTimberContinuation(old,groundPass,s.world);
+    validateTimberContinuation(groundPass,work,s.world);
+    structuralStart={...s.world,constructionTimber:timberCheckpoint(groundPass)};
+    assertStructuralChange(s.world,structuralStart);
+    assertReelWorld(structuralStart);
+  }
+  assertStructuralChange(structuralStart,n.world);
+  validateWorldPurchaseLedger(n);
+  return n;
 }
 function allocateConstructionExcavation(s,site,origin,grantId,draft,{live=false}={}){
   validateWorldPurchaseLedger(s);checkId(grantId);ok(typeof live==='boolean','地形の保存区分が不正です。');
@@ -1002,6 +1034,13 @@ function packConstructionTransportCandidate(s,record,draft,expectedRevision,rain
  // preserves the same packet without running the same world audit twice.
  return encodeCheckedLedger(prepareConstructionTransportCandidate(s,record,draft,expectedRevision,rainTrial));
 }
+function packConstructionConcreteTravelCandidate(s,action,expectedRevision,draft,platform){
+ ok(action?.type==='FREE_MOVE','走行のセーブを確認してください。');
+ const next=applyConstructionProfileProject(s,action,expectedRevision,draft,platform);
+ // The transaction already audited the completed move. Encode the exact
+ // result without a second full check of the same immutable terrain.
+ return next===s?null:encodeCheckedLedger(next);
+}
 function unpackWorldPurchaseLedger(raw){ok(typeof raw==='string'&&raw.length<=20000000,'接続保存が不正です。');if(immutablePackets&&verifiedPackets.has(raw)){const state=verifiedPackets.get(raw);rememberPacket(raw,state);return state;}const p=immutablePackets?parseCapturedConstructionJson(raw):JSON.parse(raw);if(verifiedPackets.has(raw)){rememberPacket(raw);return p.state;}keys(p,['format','checksum','state']);ok(p.format===LINK_SCOPE&&p.checksum===fingerprint(p.state),'接続保存の整合性を確認できません。');validateWorldPurchaseLedger(p.state);rememberPacket(raw,immutablePackets?p.state:true);return p.state;}
-return {isRainStoryCleared,recordAmaneExcavation,recordAmaneToolShedRepair,recordRainStoryMilestone,recordRainSkyStage,recordRainAmaneStage,recordRainDeliveryStage,recordRainWorks,recordRainRepairStage,savePostStoryUfoArrival,applyCoastPebbleFind,applyCoastFruit,applyCoastVisit,recordCoastExploration,applyCoastArrival,receiveSailingAwards,applyCoastRig,projectCoastForage,applyCoastForage,transferConstructionKit,applyConstructionHighBuild,prepareSharedConstruction,migrateTransportParking,migrateConcreteParking,migrateConstructionParking,LINK_SCOPE,LINK_PRICES,LINK_OFFERS,fingerprint,readWorldSource,quoteLinkedOrder,createWorldPurchaseLedger,validateWorldPurchaseLedger,prepareLinkedOrder,settleLinkedOrder,awardLinkedFlightReward,saveLinkedWorldDraft,saveConstructionWaterDraft,saveConstructionSoilDraft,saveConstructionTimberDraft,allocateConstructionExcavation,saveConstructionExcavationDraft,enableConstructionTransport,applyConstructionTransportCommand,enableConstructionTransportWork,saveConstructionTransportWork,prepareConstructionTransportWork,prepareConstructionTransportCandidate,packConstructionTransportCandidate,projectLinkedShop,projectConstructionStock,projectConstructionPackTrial,receiveConstructionMaterial,receiveConstructionPackTrial,projectConstructionProfileProject,projectConstructionProfileStock,applyConstructionProfileProject,saveConstructionWorkPlatform,packWorldPurchaseLedger,unpackWorldPurchaseLedger};
+return {isRainStoryCleared,recordAmaneExcavation,recordAmaneToolShedRepair,recordRainStoryMilestone,recordRainSkyStage,recordRainAmaneStage,recordRainDeliveryStage,recordRainWorks,recordRainRepairStage,savePostStoryUfoArrival,applyCoastPebbleFind,applyCoastFruit,applyCoastVisit,recordCoastExploration,applyCoastArrival,receiveSailingAwards,applyCoastRig,projectCoastForage,applyCoastForage,transferConstructionKit,applyConstructionHighBuild,prepareSharedConstruction,migrateTransportParking,migrateConcreteParking,migrateConstructionParking,LINK_SCOPE,LINK_PRICES,LINK_OFFERS,fingerprint,readWorldSource,quoteLinkedOrder,createWorldPurchaseLedger,validateWorldPurchaseLedger,prepareLinkedOrder,settleLinkedOrder,awardLinkedFlightReward,saveLinkedWorldDraft,saveConstructionWaterDraft,saveConstructionSoilDraft,saveConstructionTimberDraft,allocateConstructionExcavation,saveConstructionExcavationDraft,enableConstructionTransport,applyConstructionTransportCommand,enableConstructionTransportWork,saveConstructionTransportWork,prepareConstructionTransportWork,prepareConstructionTransportCandidate,packConstructionTransportCandidate,packConstructionConcreteTravelCandidate,projectLinkedShop,projectConstructionStock,projectConstructionPackTrial,receiveConstructionMaterial,receiveConstructionPackTrial,projectConstructionProfileProject,projectConstructionProfileStock,applyConstructionProfileProject,saveConstructionWorkPlatform,packWorldPurchaseLedger,unpackWorldPurchaseLedger};
 }

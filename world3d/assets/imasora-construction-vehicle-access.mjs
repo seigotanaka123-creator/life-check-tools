@@ -1,4 +1,4 @@
-import {rampItems,rampPoint,rampFrames} from './imasora-construction-reel-ramp.mjs?v=120oz';
+import {rampItems,rampPoint,roadFrameRatings} from './imasora-construction-reel-ramp.mjs?v=121tv-ramp-load';
 import {contactArea,contactPolygon,vehicleReactions} from './imasora-construction-vehicle-loads.mjs?v=120oy';
 
 // Game access follows actual geometry and the common downward load network.
@@ -54,8 +54,11 @@ function contactState(v,surfaces,groundAt,heightAt){
 // deploying new supports. Once on ordinary ground they cannot re-enter.
 export function vehicleAccessProblem(before,after,{beforeSurfaces,afterSurfaces=beforeSurfaces,beforeGround=()=>0,afterGround=beforeGround,beforeHeight=null,afterHeight=beforeHeight}={}){
  if(!afterSurfaces.length)return '';
- const oldRoad=roadLoadReport(before,beforeSurfaces,beforeGround,beforeHeight),nextRoad=roadLoadReport(after,afterSurfaces,afterGround,afterHeight);
- for(const row of nextRoad.issues){const prior=oldRoad.frames.get(row.id);if(!prior||row.load-row.capacity>Math.max(0,prior.load-prior.capacity)+EPS||row.capacity<prior.capacity-EPS)return '坂の骨組みに重さが集中しているよ。車を1台ずつ通そう。';}
+ const nextRoad=roadLoadReport(after,afterSurfaces,afterGround,afterHeight);
+ if(nextRoad.issues.length){
+  const oldRoad=roadLoadReport(before,beforeSurfaces,beforeGround,beforeHeight);
+  for(const row of nextRoad.issues){const prior=oldRoad.frames.get(row.id);if(!prior||row.load-row.capacity>Math.max(0,prior.load-prior.capacity)+EPS||row.capacity<prior.capacity-EPS)return '坂の骨組みに重さが集中しているよ。車を1台ずつ通そう。';}
+ }
  const old=new Map(before.map(v=>[v.id,v]));
  for(const v of after){const next=contactState(v,afterSurfaces,afterGround,afterHeight);if(!next.restricted)continue;
   const p=old.get(v.id),prior=p?contactState(p,beforeSurfaces,beforeGround,beforeHeight):null;
@@ -66,13 +69,18 @@ export function vehicleAccessProblem(before,after,{beforeSurfaces,afterSurfaces=
 }
 
 export function roadLoadReport(fleet,surfaces,groundAt=()=>0,heightAt=null){
- const issues=[],frames=new Map();
- for(const s of surfaces.filter(s=>s.road)){
-  const {room:r,item:i,start,end,axis}=s.road,stations=rampFrames(i),n=stations.length-1,rows=[];
-  for(let k=0;k<=n;k++){const p=rampPoint(r,i,stations[k]/i.run),height=p.y-14-i.baseY,span=(i.width-12)/2;
-   const bay=Math.max(stations[k]-(stations[k-1]??stations[k]),(stations[k+1]??stations[k])-stations[k],8),plate=2*i.width*bay*36/(bay*bay),beam=600*12*64/(span*span)*2,posts=3*144*12*Math.min(1,48/Math.max(1,height));
-   rows.push({id:s.id+'/'+k,capacity:height<=1?Infinity:Math.min(plate,beam,posts),load:height<=1?0:(i.width*bay*6+i.width*12*8+3*144*height)/768});}
-  for(const v of fleet)for(const p of vehicleReactions(v)){
+ const issues=[],frames=new Map(),roads=surfaces.filter(s=>s.road);
+ if(!roads.length)return{frames,issues};
+ const reactions=fleet.flatMap(v=>vehicleReactions(v).map(p=>({v,p})));
+ for(const s of roads){
+  const {room:r,item:i,start,end,axis}=s.road,ratings=roadFrameRatings(r,i);
+  const stations=ratings.map(frame=>frame.distance),n=stations.length-1;
+  const rows=ratings.map(({capacity,load},k)=>({id:s.id+'/'+k,capacity,load}));
+  for(const {v,p} of reactions){
+   // A wheel or a pad at any heading lies within this radius. The
+   // original polygon overlap still determines every nearby frame load.
+   const radius=Math.hypot(p.w,p.d)/2;
+   if(Math.abs(p.x-s.x)>s.w/2+radius||Math.abs(p.z-s.z)>s.d/2+radius)continue;
    const overlap=contactArea(contactPolygon(p),s);if(overlap<=EPS)continue;
    const x=Math.max(s.x-s.w/2,Math.min(s.x+s.w/2,p.x)),z=Math.max(s.z-s.d/2,Math.min(s.z+s.d/2,p.z)),h=s.heightAt(x,z),physical=heightAt?.(x,z,v),reference=Number.isFinite(physical)?physical:v.groundY??groundAt(x,z,v);
    if(!Number.isFinite(h)||Math.abs(reference-h)>(Number.isFinite(physical)?.2:8))continue;

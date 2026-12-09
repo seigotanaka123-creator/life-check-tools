@@ -2,7 +2,7 @@ import {quarryChassis} from '../imasora-construction-vehicle-ground-frame.mjs?v=
 import * as T from '../three.module.min.js';
 
 export const VEHICLE_WHEELS=Object.freeze([-29,29].flatMap(x=>[-30,-13,26].map(z=>Object.freeze({x,z}))));
-export const VEHICLE_GROUND=Object.freeze({maxSlope:Math.tan(8*Math.PI/180),maxSuspension:.9,maxPatchError:.15,bodyHeight:64});
+export const VEHICLE_GROUND=Object.freeze({maxSlope:Math.tan(8*Math.PI/180),maxSuspension:.9,maxPatchError:.15,bodyHeight:64,underside:7});
 const UP=new T.Vector3(0,1,0);
 const problem=(reason='step')=>Error(({
  missing:'6輪を支える地面がありません。来た道へ戻り、穴を避けてください。',
@@ -72,7 +72,7 @@ function sixWheelGroundPose(f,v,heightAt){
   contacts.push(p);suspension.push(offset);
  }
  // A ridge between the axles can miss every tire but still hit the chassis.
- for(let x=-42;x<=42;x+=6)for(let z=-48;z<=48;z+=6){const q=probe.set(x,7,z).applyQuaternion(rotation).add(position);if(sample(q.x,q.z)>q.y)throw problem('chassis');}
+ for(let x=-42;x<=42;x+=6)for(let z=-48;z<=48;z+=6){const q=probe.set(x,VEHICLE_GROUND.underside,z).applyQuaternion(rotation).add(position);if(sample(q.x,q.z)>q.y)throw problem('chassis');}
  // Tilting the cab moves its roof beyond the old horizontal footprint.
  const normal=UP.clone().applyQuaternion(tilt),extra=61*(1-normal.y);
  return{position,rotation,contacts,suspension,slope,maxPatchError,maxSuspension:Math.max(...suspension.map(Math.abs)),padX:64*Math.abs(normal.x)+extra,padZ:64*Math.abs(normal.z)+extra};

@@ -1,5 +1,5 @@
 import {planFieldRoute} from '../imasora-construction-shared-field.mjs?v=120ey';
-import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=120pv';
+import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=121ui-door-ground';
 import {walkingBlocked} from './free-contact.mjs?v=120pv';
 import {walkingGroundAt} from './free-walking-ground.mjs?v=120pv';
 import {VEHICLE_GROUND} from './free-vehicle-ground.mjs?v=120ov';

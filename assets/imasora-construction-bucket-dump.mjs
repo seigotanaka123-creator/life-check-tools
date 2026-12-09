@@ -223,7 +223,7 @@ export async function bucketDumpPlanAsync(s,yieldFrame=()=>new Promise(resolve=>
  let result;
  if(typeof document!=='undefined'&&typeof Worker==='function'){
   // Run the same full sweep without waiting for a painted frame every eight poses.
-  const {runWorldSaveTask}=await import('./imasora-world-save-client.mjs?v=120pv');
+  const {runWorldSaveTask}=await import('./imasora-world-save-client.mjs?v=121rh');
   result=await runWorldSaveTask('bucket-dump-plan',{work:s});
  }else{
   const sweep=planSteps(s);let step,count=0;

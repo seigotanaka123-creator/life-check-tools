@@ -3,7 +3,7 @@ import{stepRoomMotion,ROOM_JUMP_STYLE}from'./imasora-construction-room-motion.mj
 import{ROOM_WALK_LIMIT,roomWalkStep,roomWalkEndAllowed}from'./imasora-construction-room-walk.mjs?v=120pv';
 import{roomToolFloor,roomToolApproaches}from'./imasora-construction-room-tool-approach.mjs?v=120pv';
 import{roomWalkWorldBoxes}from'./imasora-construction-room-walk-guard.mjs?v=120pv';
-import{highSelected,withHighWork}from'./imasora-construction-high-world.mjs?v=120pv';
+import{highSelected,withHighWork}from'./imasora-construction-high-world.mjs?v=121rh';
 export function createRoomWalkLive({host,service,record,collection,setCollection,setWork,snapshot,perform,clearInput,readInput,enabled,jumping=false,paused,setPaused,onStart,onStop,onError}){
  const root=document.createElement('section');root.className='room-walk-controls';root.innerHTML='<button data-rw="start">🚶 自分で歩く</button><div data-rw-body hidden><strong data-rw="where"></strong><p data-rw="status" role="status"></p><button data-rw="stop">道具をひらく</button><button data-rw="cancel" hidden>移動をやめる</button><button data-rw="pause">ひと休み</button></div>';host.insertBefore(root,host.querySelector('.upper-roof-controls'));
  const q=k=>root.querySelector('[data-rw='+k+']');let trail=[],saving=null,clock=0,moving=false,issue='',world=null,obstacles=[],waiting=null,planning=false,approach=null,stopping=false,upgrading=false;const jumpInput=createJumpIntent();let pendingJumps=0;

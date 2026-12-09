@@ -34,9 +34,14 @@ export function enterWorldTimber(s,position,received){
 }
 export function worldTimberMaterialObstacles(rig,external=[]){
   const v=rig?.vehicle;if(!v||!Array.isArray(external))return[];
-  // Keep low slabs and elevated ground volumes available to crane loads and
-  // support placement. Crane vehicle routing filters driveable low surfaces.
-  return external.filter(b=>b&&[b.x,b.y,b.z,b.w,b.h,b.d,b.angle??0].every(Number.isFinite)&&b.w>0&&b.h>0&&b.d>0&&b.y<180&&b.y+b.h>0&&[v,...(v.field?[rig.player]:[])].some(p=>Math.abs(b.x-p.x)<270+Math.hypot(b.w,b.d)/2&&Math.abs(b.z-p.z)<270+Math.hypot(b.w,b.d)/2))
+  const actors=v.field?[v,rig.player]:[v];
+  // A crane working from an upper floor can reach nearby solids above the
+  // ground-level range. The arm, hook and load each check their own height.
+  return external.filter(b=>{
+    if(!b||![b.x,b.y,b.z,b.w,b.h,b.d,b.angle??0].every(Number.isFinite)||b.w<=0||b.h<=0||b.d<=0||b.y+b.h<=0)return false;
+    const range=270+Math.hypot(b.w,b.d)/2;
+    return actors.some(p=>Math.abs(b.x-p.x)<range&&Math.abs(b.z-p.z)<range);
+  })
     .map(b=>({id:b.name||b.id||'建材',supportSurface:!!b.supportSurface,x:b.x,z:b.z,width:b.w,depth:b.d,height:b.y+b.h,minY:b.y,angle:b.angle||0}));
 }
 export function worldTimberAction(s,action,id,received,external=[],heightAt=null,landing=null){s=syncWorldTimber(s,received);const context=craneGroundContext(s.work,heightAt,{deploy:s.work.work||s.work.deployment>0||action==='mode'}),obstacles=craneGroundObstacles(s.work,worldTimberMaterialObstacles(s.work.rig,external),heightAt),raw=worldAssemblyAction(context?{...s.work,groundPose:context}:s.work,action,id,obstacles,landing),{groundPose,...w}=raw;if(raw===s.work)return s;const n={...s,revision:s.revision+1,work:w};if(w.held&&w.boardLifts)n.work=releaseLiftCargo(w);return w.rig.transition?n:validateWorldTimber(n,received);}

@@ -33,7 +33,7 @@ body.world-player-game.world-construction-menu #viewport>.world-reel-open {
 
 /* The open dialog and any confirmation above it own the visible controls. */
 body.world-construction-menu:has(dialog:modal) :is(
-  .world-player-bar, .imasora-control-display-toggle, #viewport button,
+  .world-player-bar, #viewport button,
   #viewport .transport-note, #viewport .rain-story-hint, #viewport .world-nearby-guide,
   #viewport .world-nearby-name, #viewport .transport-actions, #viewport .construction-move-pad, .world-direction-guide, #touchPad
 ):not(:modal *) {
@@ -97,7 +97,7 @@ body.world-construction-menu:has(dialog:modal) :is(
 }
 
 body.world-construction-menu:has(.gv-menu:not([hidden]),.free-sheet-overlay:not([hidden], [data-menu-scene-peek=true]),.free-confirm-overlay:not([hidden])) :is(
-  .world-player-bar, .imasora-control-display-toggle, #viewport button,
+  .world-player-bar, #viewport button,
   #viewport .rain-story-hint, #viewport .construction-move-pad, .world-direction-guide, #touchPad
 ):not(:is(.gv-menu,.free-sheet-overlay,.free-confirm-overlay) *) {
   visibility:hidden!important;

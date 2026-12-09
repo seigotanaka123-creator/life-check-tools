@@ -2,7 +2,7 @@ import * as T from '../three.module.min.js';
 import {PAINT_REMOVE_COLOR} from './free-paint-removal.mjs?v=120dm';
 import {freeCell} from './free-build-state.mjs?v=120pv';
 import {newFreeReceipt,assertFreeReceipt,assertPaintAccess,paintPatch,vehiclePoint,walkPath,walkingSurface,walkingSegmentBlocked} from './free-contact.mjs?v=120pv';
-import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=121d1';
+import {resolveBoardingAccess,freeBoardProblem} from './free-boarding.mjs?v=121ui-door-ground';
 import {vehicleGroundError} from './free-vehicle-ground.mjs?v=120ov';
 import {walkingGroundAt,walkingGroundRotation,walkingGroundSegment,soleClearance,assertLandingSoles,WALK_GROUND_MESSAGE} from './free-walking-ground.mjs?v=120pv';
 

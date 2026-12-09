@@ -12,6 +12,7 @@ function meters(distance){
   return distance<1?'1 m未満':Math.round(distance)+' m';
 }
 export function landingReadout(goal,s){
+  if(s.phase==='outside')return '飛行範囲外';
   if(s.goalContact)return '到達';
   const point=s.touchdown??s;
   const {dx,dz,distance}=offsetToGoal(goal,point.x,point.z);
@@ -45,6 +46,10 @@ export function landingResult(goal,s){
     const rolled=first.x!==s.goalContact.x||first.z!==s.goalContact.z;
     if(rolled)marks.push({point:s.goalContact,kind:'entry'});
     detail=rolled?'安全に接地し、車輪が黄緑の枠に入りました。':'黄緑の枠内に車輪から接地しました。';
+    if(s.strike){
+      marks.push({point:s.strike,kind:'strike'});
+      detail+='その後の滑走で機体が地形に接触しました。';
+    }
   }else if(s.phase==='outside'){
     marks.push({point:s,kind:'outside'});
     detail='谷の飛行範囲を越えました。出た位置は'+locationText(goal,s)+'です。';
@@ -98,12 +103,12 @@ export function landingDisplay(goal){
   const plot=get('landing-plot'),canvas=get('landing-map'),legend=get('landing-legend');
   let last=null;
   return s=>{
-    const success=Boolean(s.goalContact),outside=s.phase==='outside';
-    if(!success&&!outside&&s.phase!=='sliding'&&s.phase!=='stopped'){
+    const success=s.phase==='arrived',outside=s.phase==='outside';
+    if(!success&&!outside&&s.phase!=='stopped'){
       if(!card.hidden)card.hidden=true;
       last=null;return false;
     }
-    const key=s.goalContact??s.strike??s.touchdown??s;
+    const key=s.strike??s.goalContact??s.touchdown??s;
     if(last===key)return true;
     last=key;
     const result=landingResult(goal,s);

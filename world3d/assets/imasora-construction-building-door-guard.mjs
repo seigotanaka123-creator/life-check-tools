@@ -1,4 +1,4 @@
-import {highSelected,highLocalPoint} from './imasora-construction-high-world.mjs?v=120pv';
+import {highSelected,highLocalPoint} from './imasora-construction-high-world.mjs?v=121rh';
 import {TIMBER_YARDS} from './imasora-construction-yard-origins.mjs?v=120gb';
 import {overlaps} from './imasora-construction-concrete/free-vehicle-shape.mjs?v=120ov';
 export function assertEntranceDoorClear(world,action,draft){

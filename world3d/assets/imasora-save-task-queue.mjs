@@ -68,6 +68,6 @@ export function createSaveTaskQueue({createWorker,idleMs=60000,taskTimeoutMs=300
 }
 let shared;
 export function runSharedSaveTask(kind,args,options={}){
- if(!shared){shared=createSaveTaskQueue({idleMs:600000,cooperativeScoop:true,createWorker:()=>new Worker(new URL('./imasora-world-save-worker.mjs?v=121ni8-amane-haul',import.meta.url),{type:'module',name:'imasora-save'})});}
+ if(!shared){shared=createSaveTaskQueue({idleMs:600000,cooperativeScoop:true,createWorker:()=>new Worker(new URL('./imasora-world-save-worker.mjs?v=121to-reel-share',import.meta.url),{type:'module',name:'imasora-save'})});}
  return shared.run(kind,args,options);
 }

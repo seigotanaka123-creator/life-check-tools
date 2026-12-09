@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js';
 import {UNCHARTED_ISLAND as I} from './imasora-coast-geography.mjs?v=120li';
-import {createTideCave,CAVE_TOP,onCaveStone} from './imasora-coast-tide-cave.mjs?v=120mx';
+import {createTideCave,CAVE_TOP,onCaveStone} from './imasora-coast-tide-cave.mjs?v=121rg';
 import {islandRelief} from './imasora-coast-sea-regions.mjs?v=120mu';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs?v=120mt';
 // The map, cargo label and inspection-path shot use one layout for the catchment.

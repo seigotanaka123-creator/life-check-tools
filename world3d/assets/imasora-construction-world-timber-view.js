@@ -1,15 +1,15 @@
 import {fieldDriveInput} from './imasora-construction-locomotion.mjs?v=121gf';
 import {constructionVehicleLock} from './imasora-construction-shared-field.mjs?v=120ey';
 import {createParkingReturn} from './imasora-construction-parking-view.mjs?v=121cx';
-import {returnFieldVehicleToParking} from './imasora-construction-field-contact.mjs?v=121cx';
+import {returnFieldVehicleToParking} from './imasora-construction-field-contact.mjs?v=121tw-crane-trilink';
 import{beamUnpackChoices,beamUnpackCue}from'./imasora-construction-beam-unpack.mjs?v=120pv';
-import{createCraneConsole}from'./imasora-construction-crane-console.mjs?v=121ct';
-import{directGirderAction,startGirderDock,directReelObstacles}from'./imasora-construction-girder-direct.mjs?v=120pv';
-import{createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=120pv';
-import{girderPickupOption,girderInstallOption}from'./imasora-construction-girder-transfer.mjs?v=120pv';
-import{structuralPlacement}from'./imasora-construction-structure-performance.mjs?v=120pv';
+import{createCraneConsole}from'./imasora-construction-crane-console.mjs?v=121sk-wire-range';
+import{directGirderAction,startGirderDock,directReelObstacles}from'./imasora-construction-girder-direct.mjs?v=121sg-girder-recovery';
+import{createVehicleLoadGuard}from'./imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
+import{girderPickupOption,girderInstallOption}from'./imasora-construction-girder-transfer.mjs?v=121sc-girder-support';
+import{structuralPlacement}from'./imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
 import{isKitCargo}from'./imasora-construction-kit-cargo.mjs?v=120pl';
-import{kitPickupOption,kitTransferOption,kitHandlingObstacles}from'./imasora-construction-kit-transfer.mjs?v=120pv';
+import{kitPickupOption,kitTransferOption,kitHandlingObstacles}from'./imasora-construction-kit-transfer.mjs?v=121sc-girder-support';
 import{createPresentationCache}from'./imasora-construction-presentation-cache.mjs?v=120gi';
 import{bindJumpButton,createJumpIntent}from'./imasora-construction-locomotion.mjs?v=121cw';
 import{boardLiftChoices,startBoardLift,advanceBoardLift}from'./imasora-construction-board-lift.mjs?v=120pv';
@@ -19,37 +19,37 @@ import {createConstructionWalkGait} from './imasora-construction-walk-gait.mjs?v
 import {constructionWorkAutoSaveKey,constructionWorkMovingForAutoSave,createConstructionAutoSaveGate} from './imasora-construction-autosave-key.mjs?v=120es';
 import {createFrameHeightSampler} from './imasora-construction-frame-height.mjs?v=120ou';
 import {craneGroundContext,craneChassisFrame,craneGroundObstacles} from './imasora-construction-crane-ground.mjs?v=120ov';
-import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelAllowed,fieldGroundPose,fieldActorPose,fieldWorkGroundProblem,fieldGroundBounds} from './imasora-construction-field-contact.mjs?v=120pv';
+import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelProblem,fieldGroundPose,fieldActorPose,fieldWorkGroundProblem,fieldGroundBounds} from './imasora-construction-field-contact.mjs?v=121tw-crane-trilink';
 import {nativeDoorTargets,closestNativeDoor,isNativeDoorArrival,completeNativeBoarding,nativeSavedWorkPending} from './imasora-construction-native-door.mjs?v=121d0';
 import {constructionOverlayOpen,openConstructionGuide} from './imasora-construction-overlays.mjs?v=120gm';
 import {bindTravelBoost} from './imasora-construction-travel-input.mjs?v=121d1';
 import {setBoardPrompt} from './imasora-construction-boarding.js';
 import {createOrbitLook} from './imasora-world-look-controls.js?v=492';
-import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121gg';
+import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121uz-map-output';
 import {VehicleRestoreSession} from './imasora-construction-vehicle-restore-session.js?v=120pv';
 import {createVehicleRestoreView} from './imasora-construction-vehicle-restore-view.js?v=502';
 import * as THREE from './three.module.min.js';
 import {overlapsWorldYardBuild} from './imasora-construction-world-yard-reservation.js?v=512';
 import {actorPose,loaderDrivingInput} from './imasora-construction-loader-physics.js?v=120ov';
-import {hook,pickOption,craneBoardOption,craneExitOption} from './imasora-construction-crane.js?v=120pv';
+import {hook,pickOption,pickCraneCableProblem,craneBoardOption,craneExitOption} from './imasora-construction-crane.js?v=121sk-wire-range';
 import {craneOperatorInput,CRANE_WORK_KEYS,CRANE_ACTION_KEYS,craneActionForKey,craneDriveNotice} from './imasora-construction-crane-controls.js?v=121ct';
 import{BEAM_ISSUE,isBeamBundle,displayTimberCargoText}from'./imasora-construction-timber-cargo.mjs?v=120pv';
 import {issueOption,returnOption,timberPhysicsState} from './imasora-construction-purchased-timber.js?v=120pv';
 import {assemblyState,floatReadout,floatingPlacement,joinOption,detachOption,component} from './imasora-construction-world-timber-assembly.js?v=120pv';
-import {TIMBER_YARDS,FLOOR_VOLUME,initialWorldTimber,enterWorldTimber,syncWorldTimber,worldTimberAction,advanceWorldTimber,idleWorldTimber,worldTimberTotals,worldTimberGeometry,timberEdges,worldTimberVehicleVolumes,worldTimberMaterialObstacles} from './imasora-construction-world-timber.js?v=120pv';
+import {TIMBER_YARDS,FLOOR_VOLUME,initialWorldTimber,enterWorldTimber,syncWorldTimber,worldTimberAction,advanceWorldTimber,idleWorldTimber,worldTimberTotals,worldTimberGeometry,timberEdges,worldTimberVehicleVolumes,worldTimberMaterialObstacles} from './imasora-construction-world-timber.js?v=121sg-girder-recovery';
 import {constructionMaterialContactVolumes} from './imasora-construction-world-contact.js?v=523';
 import {createWorldTimberModel,updateWorldTimberModel,TIMBER_FENCES} from './imasora-construction-world-timber-model.js?v=121e7';
 import {disposeSpaceMaterialBook} from './imasora-space-material-book.js?v=120ds';
 import {worldTimberJoinPractice} from './imasora-construction-world-timber-practice.js?v=120pv';
-import {timberCheckpoint} from './imasora-construction-world-timber.js?v=120pv';
-import {craneUpperTargets,cranePointRequest,cranePointTarget,startUpperDelivery,stepUpperDelivery,upperDeliveryProjectKey,upperLandingFits,recoverUpperLanding} from './imasora-construction-high-crane.mjs?v=120pv';
+import {timberCheckpoint} from './imasora-construction-world-timber.js?v=121sg-girder-recovery';
+import {craneUpperTargets,cranePointRequest,cranePointTarget,startUpperDelivery,stepUpperDelivery,upperDeliveryProjectKey,upperLandingFits,recoverUpperLanding} from './imasora-construction-high-crane.mjs?v=121sg-girder-recovery';
 import {bindCranePointInput} from './imasora-construction-crane-point-input.mjs?v=120gj';
-import {highProjects} from './imasora-construction-high-world.mjs?v=120pv';
-import{highWorldPoint,highLocalPoint}from'./imasora-construction-high-world.mjs?v=120pv';
+import {highProjects} from './imasora-construction-high-world.mjs?v=121rh';
+import{highWorldPoint,highLocalPoint}from'./imasora-construction-high-world.mjs?v=121rh';
 import{createActiveWorkClock}from'./imasora-construction-concrete/active-work-clock.mjs';
 import{boardBayChoices,startBoardBay,advanceBoardBay,boardBayTerrain,boardBayQuietInput}from'./imasora-construction-board-bay.mjs?v=120pv';
 
-export function createWorldTimberController({service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild,onKitChange=()=>{}}){
+export function createWorldTimberController({attachVideoOutput,service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild,onKitChange=()=>{}}){
   const presentation=createPresentationCache();let readPresentationRevision=null;
   const loadGuard=createVehicleLoadGuard(()=>practice?null:service.ledger?.world);
   function acceptLoad(next){if(next.work.rig.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,root.position,fieldHeightAt,next.work.rig.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionTimber',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);return next;}
@@ -94,7 +94,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
   function suspendUpper(){bayClock.pause();if(upper||bay){upperSuspended=true;issue='ひと休み中。「運ぶのをつづける」で再開できるよ。';}clear();}
   // Clearing held input (for a menu or checkpoint) is not cancelling a job.
   function clear(){playConsole?.reset();pointInput?.cancel();jumpControl?.cancel();jumpInput.reset();travelBoost?.reset();held.clear();taps.clear();keys.clear();clearInput();panel.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));}
-  const game=createVehiclePlayView({panel,canvas,clearInput:clear,refresh,prefix:"wt",groups:[{"id":"move","label":"移動","selectors":[".wt-drive"],"hint":"WASD／矢印で移動。K＋WASDでダッシュ、Space／E／B／Jでジャンプ。同方向を素早く2回でも加速。停車してクレーン作業へ。"},{"id":"arm","label":"アーム","selectors":[".wt-crane",".wt-direct"],"hint":"クレーン作業へ切り替えると操作できます。"},{"id":"load","label":"荷物","selectors":["[data-action=\"pick\"]","[data-action=\"rotate\"]","[data-action=\"release\"]","[data-action=\"place\"]","[data-action=\"join\"]","[data-action=\"detach\"]","[data-action=\"upper\"]",".wt-upper","[data-action=\"girder-pick\"]","[data-action=\"girder-install\"]","[data-action=\"girder-return\"]","[data-action=\"kit-pickup\"]",".wt-kit","[data-action=\"kit-give\"]","[data-action=\"kit-return\"]","[data-action=\"bay\"]",".wt-bay"]},{"id":"stock","label":"保管・調整","selectors":["[data-action=\"issue\"]","[data-action=\"issue-beams-v1\"]",".wt-stock-help","[data-action=\"return-stock\"]","[data-action=\"precision\"]","[data-action=\"snap\"]"]}],quick:["interact","mode","camera","upper-stop","bay-resume"]});
+  const game=createVehiclePlayView({panel,canvas,attachVideoOutput,clearInput:clear,refresh,prefix:"wt",groups:[{"id":"move","label":"移動","selectors":[".wt-drive"],"hint":"WASD／矢印で移動。K＋WASDでダッシュ、Space／E／B／Jでジャンプ。同方向を素早く2回でも加速。停車してクレーン作業へ。"},{"id":"arm","label":"アーム","selectors":[".wt-crane",".wt-direct"],"hint":"クレーン作業へ切り替えると操作できます。"},{"id":"load","label":"荷物","selectors":["[data-action=\"pick\"]","[data-action=\"rotate\"]","[data-action=\"release\"]","[data-action=\"place\"]","[data-action=\"join\"]","[data-action=\"detach\"]","[data-action=\"upper\"]",".wt-upper","[data-action=\"girder-pick\"]","[data-action=\"girder-install\"]","[data-action=\"girder-return\"]","[data-action=\"kit-pickup\"]",".wt-kit","[data-action=\"kit-give\"]","[data-action=\"kit-return\"]","[data-action=\"bay\"]",".wt-bay"]},{"id":"stock","label":"保管・調整","selectors":["[data-action=\"issue\"]","[data-action=\"issue-beams-v1\"]",".wt-stock-help","[data-action=\"return-stock\"]","[data-action=\"precision\"]","[data-action=\"snap\"]"]}],quick:["interact","mode","camera","upper-stop","bay-resume"]});
   playConsole=createCraneConsole({panel,game,button,clear,stop:()=>{if(upper||bay)stopUpper();}});
   const parkingReturn=createParkingReturn({panel,dock:panel.querySelector('.gv-quick')??panel,clear,
     vehicle:()=>active&&work?.work.rig.mode==='driving'&&work.work.rig.vehicle.field?{id:'crane',name:'クレーン車'}:null,
@@ -102,7 +102,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
     notice:text=>{issue=text;refresh();},
     async returnVehicle(id){
       const before=work;
-      work=returnFieldVehicleToParking(work,id,root.position,fieldHeightAt,externalVolumes());
+      work=returnFieldVehicleToParking(work,id,root.position,fieldHeightAt,externalVolumes(),readParkedVehicles);
       orbit.reset();render(0);
       const saved=await save();
       if(!saved&&!service.blocked){work=before;render(0);refresh();}
@@ -130,6 +130,8 @@ export function createWorldTimberController({service,practice=false,preview=fals
   function near(){if(!root||state.map!=='construction'||state.ufoBoarded||state.jumpY>0||state.falling)return false;const v=work.work.rig.vehicle;return Math.hypot(state.position.x-root.position.x-v.x,state.position.z-root.position.z-v.z)<=112;}
   function fresh(){const saved=service.readConstructionVehicleWork('timber');if(saved&&!practice){work=structuredClone(saved);expected=saved.revision;savedWorkAwaitingResume=!practice&&!preview&&service.mode==='live';}}
   let kitGeometryHigh=null,kitGeometry=[],kitGeometryOrigin='';
+  let readParkedVehicles=null,travelWarning='',travelWarningUntil=0;
+  function currentTravelWarning(){return performance.now()<travelWarningUntil?travelWarning:'';}
   function externalVolumes(){const high=service.ledger?.world.constructionHighBuild,at=root?root.position.x+'/'+root.position.z:'';if(root&&(kitGeometryHigh!==high||kitGeometryOrigin!==at)){kitGeometryHigh=high;kitGeometryOrigin=at;kitGeometry=[...kitHandlingObstacles(high,root.position),...directReelObstacles(high,root.position)];}return root?[...kitGeometry,...(contactGeometry?constructionMaterialContactVolumes([root.position.x,root.position.z],contactGeometry()):[]),...(work.schema===2&&readFieldSolids?readFieldSolids(root.position):[])]:[];}
   function begin(joinPractice=false,{automatic=false}={}){if(constructionVehicleLock('crane'))return false;if((!automatic&&!near()&&!resumeAvailable())||busy||saving||blocked||restoreLocked()||active)return;clear();try{
     const resumeSaved=!practice&&!preview&&service.mode==='live'&&service.hasConstructionVehicleWork('timber');
@@ -149,12 +151,25 @@ export function createWorldTimberController({service,practice=false,preview=fals
     if(constructionWorkAutoSaveKey(work,view)===lastAutomaticKey){autoSaveGate.checked();auto=0;return true;}
     return save({automatic:true});
   }
+  let groundPass=null;
+  function rememberGroundPass(){
+    const saved=service.ledger?.world?.constructionTimber,w=work.work;
+    if(work.schema!==2||saved?.revision!==expected||!(saved.work.rig.vehicle.groundY>.01)
+      ||groundPass?.revision===expected||w.rig.mode!=='driving'||w.rig.transition
+      ||w.held||w.work||w.deployment||!(Math.abs(w.rig.vehicle.groundY)<=.01))return;
+    groundPass={revision:expected,work:structuredClone(work)};
+  }
   async function save({automatic=false}={}){
     if(saving){if(automatic)return false;await pendingSave;if(blocked)return false;return save({automatic});}
     if(!work||busy||blocked||restoreLocked())return false;if(work.work.rig.transition){if(!automatic){issue='乗り降りが終わると保存できるよ。';refresh();}return false;}if(practice||service.mode==='readonly')return true;
     let draft,world,revision,key,checkpoint;try{checkpoint=checkpointGeneration;draft=structuredClone(work);world=snapshot();revision=expected;key=constructionWorkAutoSaveKey(draft,view);}catch(e){fail(e);return false;}
+    const savedGround=service.ledger?.world?.constructionTimber?.work.rig.vehicle,currentGround=draft.work.rig.vehicle;
+    const endpointDistance=savedGround?Math.hypot(currentGround.x-savedGround.x,currentGround.z-savedGround.z):0;
+    const change=Math.abs(currentGround.groundY-(savedGround?.groundY??0));
+    const via=groundPass?.revision===revision&&savedGround?.groundY>.01&&currentGround.groundY>.01
+      &&change>8+endpointDistance*Math.tan(8*Math.PI/180)?groundPass.work:null;
     saving=true;busy=!automatic;if(!automatic){menuSaveNote='';clear();refresh();}
-    pendingSave=(async()=>{try{await service.flush();const saved=await service.saveConstructionTimber(draft,world,revision);expected=saved.revision;lastAutomaticKey=key;auto=checkpointGeneration===checkpoint?0:9;autoSaveGate.checked();if(!automatic)menuSaveNote='作業を保存しました。';return true;}catch(e){fail(e);return false;}finally{busy=false;saving=false;pendingSave=null;if(!automatic||blocked)refresh();}})();return pendingSave;
+    pendingSave=(async()=>{try{await service.flush();const saved=await service.saveConstructionTimber(draft,world,revision,via);expected=saved.revision;lastAutomaticKey=key;auto=checkpointGeneration===checkpoint?0:9;autoSaveGate.checked();if(!automatic)menuSaveNote='作業を保存しました。';return true;}catch(e){fail(e);return false;}finally{busy=false;saving=false;pendingSave=null;if(!automatic||blocked)refresh();}})();return pendingSave;
   }
   async function leave({force=false,then=null}={}){
     if(restoreLocked())return false;
@@ -197,7 +212,12 @@ export function createWorldTimberController({service,practice=false,preview=fals
     }
     if(!['upper-stop','bay','bay-close','camera'].includes(a)&&!bay)bayView=null;
     if(!upper)upperPlaced=null;
-    if(a==='upper-stop'){stopUpper();upperOpen=false;bayOpen=false;issue='運ぶのを止めたよ。木材はその場に残っているよ。';checkpointGeneration++;auto=9;refresh();return;}
+    if(a==='upper-stop'){
+      const carryingGirder=upper?.target.surface==='girder';
+      stopUpper();upperOpen=false;bayOpen=false;
+      issue=carryingGirder?'運ぶのを止めたよ。梁はその場で吊ったままだよ。':'運ぶのを止めたよ。木材はその場に残っているよ。';
+      checkpointGeneration++;auto=9;refresh();return;
+    }
     if(a==='upper-close'){upperOpen=false;upperChoice=null;upperPoint=null;upperPreview=null;refresh();return;}
     if(a==='upper-back'){upperChoice=null;upperPoint=null;upperPreview=null;refresh();return;}
     if(a==='upper-go'){
@@ -208,7 +228,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
       if(!active||blocked||restoreLocked()||!game.allows('upper')||upperChoice!==selected||JSON.stringify(upperPoint)!==JSON.stringify(point)){refresh();return;}
       readUpperPreview(true);const current=upperPreview;
       if(!current?.ok||current.key!==key){issue='現場が変わったよ。置き先をもう一度えらぼう。';refresh();return;}
-      try{upper=startUpperDelivery(posedWork(),current);upperOpen=false;upperChoice=null;upperPoint=null;upperPreview=null;upperSuspended=false;issue='えらんだ場所へ木材を運ぶよ。';}catch(e){issue=e.message;}refresh();return;
+      try{upper=startUpperDelivery(posedWork(),current);upperOpen=false;upperChoice=null;upperPoint=null;upperPreview=null;upperSuspended=false;issue=current.surface==='girder'?'えらんだ場所へ梁を運ぶよ。':'えらんだ場所へ木材を運ぶよ。';}catch(e){issue=e.message;}refresh();return;
     }
     if(a==='upper'){
       if(upper&&upperSuspended){upperSuspended=false;issue='運ぶのをつづけるよ。';refresh();return;}
@@ -249,7 +269,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
   addEventListener('keydown',e=>{if(!active||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.('dialog[open],input,select,textarea,[contenteditable=true],[role=textbox]'))return;if(game.menuOpen){game.handleKeyDown(e);e.stopImmediatePropagation();return;}if(restoreLocked()){e.preventDefault();e.stopImmediatePropagation();return;}if(game.paused){if(codes.includes(e.code)||e.code==='KeyE'){if(e.code!=='Space'||!e.target.closest('button,summary,select'))e.preventDefault();e.stopImmediatePropagation();}return;}if(CRANE_ACTION_KEYS.includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!busy&&!blocked&&!restoreLocked()){const action=craneActionForKey(e.code,work.work),target=action&&button(action);if(target&&!target.disabled)target.click();}return;}if(work.work.rig.mode==='foot'&&(e.code==='KeyE'||e.code==='KeyJ'||e.code==='KeyB'||(e.code==='Space'&&(e.type==='keyup'||work.work.rig.mode==='foot')))){e.preventDefault();e.stopImmediatePropagation();jumpControl.key(e);return;}if(codes.includes(e.code)){if(upper||bay){stopUpper();clear();}e.preventDefault();e.stopImmediatePropagation();driveNotice=driveCodes.includes(e.code)?craneDriveNotice(work.work):'';if(!keys.has(e.code)&&!busy&&!blocked&&!restoreLocked())taps.set(e.code,time+.1);keys.add(e.code);}},true);
   addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyJ'||e.code==='KeyB'||(e.code==='Space'&&(e.type==='keyup'||work.work.rig.mode==='foot')))jumpControl.key(e);keys.delete(e.code);if(e.target.closest?.('dialog[open]'))return;if(active&&codes.includes(e.code))e.stopImmediatePropagation();},true);
   document.addEventListener('pointerdown',e=>{if(!constructionOverlayOpen()&&active&&!service.blocked&&!panel.contains(e.target)&&e.target!==canvas&&!e.target.closest?.('#emergencyEscapeButton')){e.preventDefault();e.stopImmediatePropagation();}},true);
-  addEventListener('blur',suspendUpper);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendUpper();else clear();});
+  addEventListener('blur',suspendUpper);canvas.addEventListener('webglcontextlost',suspendUpper);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendUpper();else clear();});
   const yaw=()=>orbit.yaw(view===1?-Math.PI/2:view===2?Math.PI:-2.6);
   function input(consumeJump,dt){
     if(bay)return{brake:true};
@@ -281,10 +301,10 @@ export function createWorldTimberController({service,practice=false,preview=fals
     // The inactive card only offers resume. Its hidden work pages must not
     // recompute full placement/support plans while the player walks or jumps.
     if(!active){const nextMessage=blocked?issue:busy?'セーブしているよ…':issue||(resumeAvailable()?'保存した作業の続きから再開できるよ。':near()?'クレーンの左側から作業を始められます。':'');if(message.textContent!==nextMessage)message.textContent=nextMessage;game.refresh({busy:busy||restoreLocked(),blocked:blocked||!!restoreSession?.invalid,context:work.work.rig.mode,loadText:'',menuHint:menuSaveNote});return;}
-    const w=assemblyState(posedWork()),t=worldTimberTotals(work),rig=w.rig,aboard=rig.mode==='driving',moving=!!rig.transition,crane=aboard&&w.work,p=w.parts.find(p=>p.id===w.held),materialObstacles=craneGroundObstacles(w,worldTimberMaterialObstacles(rig,externalVolumes()),localHeight),candidate=pickOption(w),placementPreview=floatingPlacement(timberPhysicsState(w),materialObstacles),join=joinOption(w),detach=detachOption(w);
+    const w=assemblyState(posedWork()),t=worldTimberTotals(work),rig=w.rig,aboard=rig.mode==='driving',moving=!!rig.transition,crane=aboard&&w.work,p=w.parts.find(p=>p.id===w.held),materialObstacles=craneGroundObstacles(w,worldTimberMaterialObstacles(rig,externalVolumes()),localHeight),candidate=pickOption(w),pickWarning=crane&&!p?pickCraneCableProblem(w):'',placementPreview=floatingPlacement(timberPhysicsState(w),materialObstacles),join=joinOption(w),detach=detachOption(w);
     panel.querySelector('.wt-stats').textContent=`保管 ${practice?received()/FLOOR_VOLUME-w.parts.length:(service.constructionStock?.stored['mars-timber']??0)/FLOOR_VOLUME}組 ｜置場 ${w.parts.filter(p=>!p.fixed&&!p.hover&&p.id!==w.held).length}個 ｜吊り荷 ${Number(!!w.held)}個 ｜浮遊 ${t.floating}枚 ｜設置 ${w.parts.filter(p=>p.fixed).length}個`;
     if(!crane&&!w.deployment)driveNotice='';
-    message.textContent=displayTimberCargoText(blocked?issue:busy?'セーブしているよ…':driveNotice||issue||(active?(w.message||rig.message||''):resumeAvailable()?'保存した作業の続きから再開できるよ。':near()?'クレーンの左側から作業を始められます。':`アマネ星木材区画 X ${root.position.x} / Z ${root.position.z}`));
+    message.textContent=displayTimberCargoText(blocked?issue:busy?'セーブしているよ…':currentTravelWarning()||driveNotice||pickWarning||issue||(active?(w.message||rig.message||''):resumeAvailable()?'保存した作業の続きから再開できるよ。':near()?'クレーンの左側から作業を始められます。':`アマネ星木材区画 X ${root.position.x} / Z ${root.position.z}`));
     const off=busy||blocked||restoreLocked()||moving||!!w.joining;for(const b of panel.querySelectorAll('.wt-active button'))b.disabled=off;
     panel.querySelector('.wt-drive').hidden=crane;panel.querySelector('.wt-crane').hidden=!crane;panel.querySelector('[data-hold="jump"]').hidden=rig.mode!=='foot';
 
@@ -294,7 +314,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
     button('mode').textContent=w.work?'走行へ戻る':'クレーン作業へ';button('mode').disabled=off||!aboard||!!p||Math.abs(rig.vehicle.speed)>.8||w.deployment>0&&w.deployment<1;
     // A hidden stock page must not rescan every point below a new full board at
     // every HUD refresh. Opening that page runs the same complete check again.
-    button('issue').disabled=off||button('issue').closest('.gv-page')?.hidden||!issueOption(w,materialObstacles).ok||!practice&&(service.constructionStock?.stored['mars-timber']??0)<FLOOR_VOLUME;button(BEAM_ISSUE).disabled=off||button(BEAM_ISSUE).closest('.gv-page')?.hidden||!issueOption(w,materialObstacles,BEAM_ISSUE).ok||!practice&&(service.constructionStock?.stored['mars-timber']??0)<FLOOR_VOLUME;button('pick').disabled=off||!candidate||!crane||candidate?.hover&&component(w,candidate.id).length>1;button('rotate').disabled=off||!p||!!w.rotation;button('release').disabled=button('rotate').disabled||isBeamBundle(p)||isKitCargo(p);button('release').title=isBeamBundle(p)?'角材の束は床や地面に置こう。':'';
+    button('issue').disabled=off||button('issue').closest('.gv-page')?.hidden||!issueOption(w,materialObstacles).ok||!practice&&(service.constructionStock?.stored['mars-timber']??0)<FLOOR_VOLUME;button(BEAM_ISSUE).disabled=off||button(BEAM_ISSUE).closest('.gv-page')?.hidden||!issueOption(w,materialObstacles,BEAM_ISSUE).ok||!practice&&(service.constructionStock?.stored['mars-timber']??0)<FLOOR_VOLUME;button('pick').disabled=off||!candidate||!crane||candidate?.hover&&component(w,candidate.id).length>1;button('pick').title=pickWarning;button('rotate').disabled=off||!p||!!w.rotation;button('release').disabled=button('rotate').disabled||isBeamBundle(p)||isKitCargo(p);button('release').title=isBeamBundle(p)?'角材の束は床や地面に置こう。':'';
     button('join').disabled=off||!join.ok;button('join').title=join.reason;button('join').textContent=w.joining?`接合中 ${Math.round(w.joining.elapsed/1.2*100)}%`:'床に接合';
     button('detach').disabled=off||!detach.ok;button('detach').title=detach.reason;
     button('rotate').textContent=w.rotation?`回転中 ${Math.round((p.angle-w.rotation.start)*180/Math.PI)}° / 90°`:'部材を90°回す';
@@ -306,6 +326,11 @@ export function createWorldTimberController({service,practice=false,preview=fals
     button('bay-resume').hidden=!bay||!upperSuspended;button('bay-resume').disabled=off||!bay||!upperSuspended;panel.dataset.bayPaused=String(!!bay&&upperSuspended);
     panel.querySelector('.wt-upper').hidden=!upperOpen;
     if(upperOpen&&panel.querySelector('.wt-upper').closest('.gv-page')?.hidden){upperOpen=false;upperChoice=null;upperPoint=null;upperPreview=null;panel.querySelector('.wt-upper').hidden=true;}
+    if(upperOpen){
+      const carryingGirder=p?.id.startsWith('structural-kit-');
+      panel.querySelector('.wt-upper>small').textContent=carryingGirder?'柱の上か、梁を用意した床の脇をえらぼう。':'吊った木材を黄色い枠へ運ぶよ。途中で止めても荷は残るよ。';
+      button('upper-back').textContent=carryingGirder?'別の置き先をえらぶ':'別の階・受取台をえらぶ';
+    }
     panel.dataset.upperChoosing=String(upperOpen);panel.dataset.pointSelecting=String(upperOpen&&!!upperChoice);panel.querySelector('.wt-upper-choices').hidden=!!upperChoice;panel.querySelector('.wt-point').hidden=!upperChoice;
     if(upperChoice){readUpperPreview(false,materialObstacles);panel.querySelector('.wt-point-title').textContent=upperPreview?.label??upperChoice.label;panel.querySelector('.wt-point-note').textContent=upperPreview?.reason||issue||'置き先をえらび直そう。';panel.querySelector('.wt-point').dataset.valid=String(!!upperPreview?.ok);panel.querySelector('.wt-point-steps').hidden=!upperPoint;panel.querySelector('.wt-point>small').hidden=!upperPoint;button('upper-go').disabled=off||!upperPreview?.ok;button('upper-back').disabled=off;for(const btn of panel.querySelectorAll('[data-point-step]'))btn.disabled=off||!upperPoint;}
     for(const b of panel.querySelectorAll('[data-upper-choice]')){const t=upperChoices.find(v=>v.id===b.dataset.upperChoice);b.disabled=off||!t||!t.ok&&['bay','lift','kit','reel','girder'].includes(t.surface);}
@@ -322,13 +347,13 @@ export function createWorldTimberController({service,practice=false,preview=fals
     const floating=w.parts.find(p=>p.hover),f=floatReadout(w,floating?.id),h=hook(w);
     panel.querySelector('.wt-detail').textContent=(rig.mode==='foot'?`足元 ${rig.player.y.toFixed(1)} ｜ `:`フック高さ ${h.y.toFixed(1)} ｜ `)+(f.active?`浮遊床 ${f.count}枚：基準 ${f.target.toFixed(1)} / 現在 ${f.height.toFixed(1)} ｜荷重 ${f.load.toFixed(2)} / 支持力 ${f.capacity} ｜ `:'')+`接合 ${w.joints.length}組 ｜ `+(w.joining?'接合金具で引き寄せ中。次の操作は予約しません。':p?`${join.reason} ／ ${returnOption(w).reason}`:detach.ok?detach.reason:'浮遊床の辺へもう1枚を寄せて「床に接合」。外すときは床中央へフックを下ろします。');
     if(upper||bay)for(const b of panel.querySelectorAll('[data-hold],[data-action]'))if(!['upper-stop','camera',...(upperSuspended?[bay?'bay':'upper',...(bay?['bay-resume']:[])]:[])].includes(b.dataset.action))b.disabled=true;
-    game.refresh({busy:busy||restoreLocked(),blocked:blocked||!!restoreSession?.invalid,context:crane?'working':rig.mode,noticeTone:blocked||restoreSession?.invalid?'error':!busy&&!restoreLocked()&&(driveNotice||rig.hit||upperPreview?.reason)?'warning':'',loadText:'吊り荷 '+Number(!!w.held)+' 個',menuHint:moving?'乗り降りの途中です。ゲームに戻って再開し、乗り降りが終わると保存できます。':menuSaveNote});
-    playConsole.refresh({crane,aboard,busy:off,direct:directCue,hasCargo:!!p,job:!!upper||!!bay,issue:blocked?issue:driveNotice||(unpackPending?'角材をほどいているよ':unpackFeedback|| (upper?'柱の上へ合わせているよ':/接触/.test(w.message)?'当たる方向は止まるよ。離す方向へ動かそう':''))});
+    game.refresh({busy:busy||restoreLocked(),blocked:blocked||!!restoreSession?.invalid,context:crane?'working':rig.mode,noticeTone:blocked||restoreSession?.invalid?'error':!busy&&!restoreLocked()&&(currentTravelWarning()||driveNotice||pickWarning||rig.hit||upperPreview?.reason)?'warning':'',loadText:'吊り荷 '+Number(!!w.held)+' 個',menuHint:moving?'乗り降りの途中です。ゲームに戻って再開し、乗り降りが終わると保存できます。':menuSaveNote});
+    playConsole.refresh({crane,aboard,busy:off,direct:directCue,hasCargo:!!p,job:!!upper||!!bay,warning:blocked||busy?'':currentTravelWarning()||pickWarning,issue:blocked?issue:driveNotice||(unpackPending?'角材をほどいているよ':unpackFeedback|| (upper?'柱の上へ合わせているよ':/接触/.test(w.message)?'当たる方向は止まるよ。離す方向へ動かそう':''))});
   }
   let lastContext=null,posed=null,posedSource=null;
   function posedWork(){if(work?.schema!==2||!root)return work.work;if(posedSource===work&&posed)return posed;try{lastContext=craneGroundContext(work.work,localHeight);}catch(e){issue=e.message;}posedSource=work;posed={...work.work,groundPose:lastContext};return posed;}
   function groundPose(){if(work?.schema!==2||!root)return null;try{return craneChassisFrame(posedWork());}catch{return null;}}
-  function render(dt){upperMarker.visible=false;if(!root)return;const mark=upper?.target??(upperOpen?(upperPreview??upperChoices.find(v=>v.ok)):upperPlaced),part=work.work.parts.find(p=>p.id===work.work.held);if(active&&directCue?.marker&&!upperOpen&&!bayView){const m=directCue.marker;upperMarker.visible=true;upperMarker.material.color.setHex(directCue.enabled?0x67dfbc:0xffd34e);upperOutline.material.color.setHex(0xe7ad30);upperMarker.position.set(root.position.x+m.x,m.y+.6,root.position.z+m.z);upperMarker.rotation.y=m.angle;upperMarker.scale.set(m.w,1,m.d);}if(active&&mark?.target&&part){upperMarker.visible=true;const invalid=upperOpen&&upperPreview&&!upperPreview.ok;upperMarker.material.color.setHex(invalid?0xf17475:0xffd34e);upperOutline.material.color.setHex(invalid?0xd8374e:0xd28c00);upperMarker.position.set(root.position.x+mark.target.x,mark.target.y+.6,root.position.z+mark.target.z);upperMarker.rotation.y=part.angle;upperMarker.scale.set(part.w,1,part.d);}presentation.draw(work.work,readPresentationRevision?.(),()=>{liftView.sync(service.constructionHighBuild,work.work);updateWorldTimberModel(root,posedWork(),{active,time,ground:groundPose(),heightAt:localHeight,external:worldTimberMaterialObstacles(work.work.rig,externalVolumes())});},{live:active});if(!active)return;
+  function render(dt){upperMarker.visible=false;if(!root)return;const mark=upper?.target??(upperOpen?(upperPreview??upperChoices.find(v=>v.ok)):upperPlaced),part=work.work.parts.find(p=>p.id===work.work.held);if(active&&directCue?.marker&&!upperOpen&&!bayView){const m=directCue.marker;upperMarker.visible=true;upperMarker.material.color.setHex(directCue.enabled?0x67dfbc:0xffd34e);upperOutline.material.color.setHex(0xe7ad30);upperMarker.position.set(root.position.x+m.x,m.y+.6,root.position.z+m.z);upperMarker.rotation.y=m.angle;upperMarker.scale.set(m.w,1,m.d);}if(active&&mark?.target&&part){upperMarker.visible=true;const invalid=upperOpen&&upperPreview&&!upperPreview.ok;upperMarker.material.color.setHex(invalid?0xf17475:0xffd34e);upperOutline.material.color.setHex(invalid?0xd8374e:0xd28c00);upperMarker.position.set(root.position.x+mark.target.x,mark.target.y+.6,root.position.z+mark.target.z);upperMarker.rotation.y=part.angle;upperMarker.scale.set(part.w,1,part.d);}presentation.draw(work.work,readPresentationRevision?.(),()=>{liftView.sync(service.ledger?.world?.constructionHighBuild??service.constructionHighBuild,work.work);updateWorldTimberModel(root,posedWork(),{active,time,ground:groundPose(),heightAt:localHeight,external:part?worldTimberMaterialObstacles(work.work.rig,externalVolumes()):[]});},{live:active});if(!active)return;
     const w=work.work,l=w.rig,p=work.schema===2?fieldActorPose(l,root.position,fieldHeightAt,groundPose()):actorPose(l),d=root.userData;
     if(l.mode==='driving'){d.crane.userData.pilotSocket.add(character);character.position.set(0,0,0);character.rotation.set(0,0,0);}
     else{scene.add(character);character.position.set(root.position.x+p.x,p.y-d.crane.userData.measurement.footBottom,root.position.z+p.z);character.rotation.set(0,p.heading,0);}
@@ -341,9 +366,9 @@ export function createWorldTimberController({service,practice=false,preview=fals
     if(mark?.target){const selected=upperOpen&&upperPoint?highProjects(service.constructionHighBuild).find(p=>p.id===upperPoint.projectId)?.record:null,focus=selected?{x:selected.site.x-root.position.x,y:selected.site.y+upperPoint.level*40,z:selected.site.z-root.position.z}:mark.target;target.set(root.position.x+(v.x+focus.x)/2,Math.max(34,focus.y+12),root.position.z+(v.z+focus.z)/2);dist=Math.max(dist,Math.hypot(v.x-focus.x,v.z-focus.z)*1.55);}
     camera.position.copy(target).addScaledVector(new THREE.Vector3(Math.sin(a)*Math.cos(pitch),Math.sin(pitch),Math.cos(a)*Math.cos(pitch)),dist);camera.lookAt(target);readout();
   }
-  function install({group,presentationRevision=null,blockedAt,collider,physics,contactGeometry:readContactGeometry=null,fieldSolids=null,groundHeightAt=null,groundUpperBound=null}){readPresentationRevision=presentationRevision;presentation.reset();
+  function install({group,presentationRevision=null,blockedAt,collider,physics,contactGeometry:readContactGeometry=null,fieldSolids=null,parkedVehicles=null,groundHeightAt=null,groundUpperBound=null}){readPresentationRevision=presentationRevision;presentation.reset();
     if(active)throw Error('木材作業中は区画を再構築できません。');stopUpper();upperOpen=false;if(root){root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});disposeSpaceMaterialBook(root);root=null;}bindings=[];panel.hidden=true;canvas.parentElement.classList.remove('world-timber-near');if(state.map!=='construction')return;
-    contactGeometry=typeof readContactGeometry==='function'?readContactGeometry:null;readFieldSolids=fieldSolids;fieldHeightAt=groundHeightAt;fieldUpperBound=groundUpperBound;heightCache.reset();lastContext=null;posed=null;posedSource=null;
+    contactGeometry=typeof readContactGeometry==='function'?readContactGeometry:null;readFieldSolids=fieldSolids;readParkedVehicles=parkedVehicles;travelWarningUntil=0;fieldHeightAt=groundHeightAt;fieldUpperBound=groundUpperBound;heightCache.reset();lastContext=null;posed=null;posedSource=null;
     if(!work){fresh();if(!work){const site=TIMBER_YARDS.findIndex(([x,z])=>!blockedAt(x,z,390));if(site<0)return;work=initialWorldTimber(site,received());}}
     const[x,z]=TIMBER_YARDS[work.siteIndex];if(work.schema!==2&&blockedAt(x,z,390)){issue='保存済み建物と木材区画が重なっています。建物を動かさず停止しました。';return;}
     root=createWorldTimberModel(work.work);root.position.set(x,0,z);group.add(root);
@@ -388,7 +413,7 @@ export function createWorldTimberController({service,practice=false,preview=fals
     update(dt){jumpControl.sync();liftView.root.visible=state.map==='construction'&&!!root;const baySeconds=bayClock.step(active&&state.map==='construction'&&!!root&&!!bay&&!upperSuspended&&!busy&&!blocked&&!restoreLocked()&&!game.paused&&!document.hidden)/1000;currentStep=dt;heightCache.reset();posed=null;posedSource=null;if(active&&restoreLocked()&&!root){refresh();return true;}if(state.map!=='construction'||!root)return false;if(!game.paused)time+=dt;
       if(!restoreLocked()&&blocked&&retryPending&&service.blocked===false){fresh();onKitChange();blocked=false;retryPending=false;issue='';if(active)work={...work,revision:work.revision+1,work:{...work.work,paused:false}};}
       if(!busy&&!blocked&&!restoreLocked()&&!game.paused&&!document.hidden&&(!savedWorkAwaitingResume||active)){if(active)savedWorkAwaitingResume=false;menuSaveNote='';try{
-        if(active){const mode=work.work.rig.mode,joining=work.work.joining;const controls=input(work.work.phase+dt>=1/120-1e-9,dt),quiet=(bay||bayOpen||bayView)&&!upper&&boardBayQuietInput(work.work,controls);if(!quiet){const next=advanceWorldTimber(work,fieldDriveInput(controls,work.work.rig,root.position,fieldHeightAt),Math.min(.1,dt*(work.work.work||work.work.joining||work.work.rotation||work.work.deployment?3.4:1)),externalVolumes(),localHeight);const loadProblem=loadGuard('constructionTimber',work,next,{heightAt:fieldHeightAt});if(loadProblem){const rig=work.work.loader??work.work.rig,key=work.work.loader?'loader':'rig';work={...work,work:{...work.work,message:loadProblem,[key]:{...rig,vehicle:{...rig.vehicle,speed:0}}}};}else if(work.schema===2&&!fieldGroundTravelAllowed(work.work,next.work,root.position,fieldHeightAt,externalVolumes())){const oldRig=work.work.loader??work.work.rig,newRig=next.work.loader??next.work.rig;newRig.vehicle={...oldRig.vehicle,speed:0};newRig.player={...oldRig.player};next.work.message='ここは急な坂や穴があるよ。ゆるやかな道を通ろう。';work=next;}else work={...next,work:fieldRememberGround(next.work,root.position,fieldHeightAt,work.work)};}if(work.work.rig.mode!==mode)clear();if(joining&&!work.work.joining){clear();checkpointGeneration++;auto=9;}}
+        if(active){const mode=work.work.rig.mode,joining=work.work.joining;const controls=input(work.work.phase+dt>=1/120-1e-9,dt),quiet=(bay||bayOpen||bayView)&&!upper&&boardBayQuietInput(work.work,controls);if(!quiet){const external=externalVolumes();const next=advanceWorldTimber(work,fieldDriveInput(controls,work.work.rig,root.position,fieldHeightAt),Math.min(.1,dt*(work.work.work||work.work.joining||work.work.rotation||work.work.deployment?3.4:1)),external,localHeight);const loadProblem=loadGuard('constructionTimber',work,next,{heightAt:fieldHeightAt});const travelProblem=work.schema===2&&!loadProblem?fieldGroundTravelProblem(work.work,next.work,root.position,fieldHeightAt,external,{parkedVehicles:readParkedVehicles,worldOrigin:root.position}):'';if(loadProblem){const rig=work.work.loader??work.work.rig,key=work.work.loader?'loader':'rig';work={...work,work:{...work.work,message:loadProblem,[key]:{...rig,vehicle:{...rig.vehicle,speed:0}}}};}else if(travelProblem){const oldRig=work.work.loader??work.work.rig,newRig=next.work.loader??next.work.rig;newRig.vehicle={...oldRig.vehicle,speed:0};newRig.player={...oldRig.player};travelWarning=travelProblem;travelWarningUntil=performance.now()+1200;work=next;}else{work={...next,work:fieldRememberGround(next.work,root.position,fieldHeightAt,work.work)};rememberGroundPass();}}if(work.work.rig.mode!==mode)clear();if(joining&&!work.work.joining){clear();checkpointGeneration++;auto=9;}}
         else{const r=idleWorldTimber(work,{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z,heading:state.heading,grounded:!state.falling&&state.jumpY===0,vy:state.jumpVelocity},dt);work=r.state;if(r.carry.y||r.carry.x||r.carry.z){state.position.x+=r.carry.x;state.position.z+=r.carry.z;state.groundY+=r.carry.y;}syncPhysics();}
         finishUpper();if(active&&bay&&!upperSuspended){const operation=bay,out=bay.direction==='outside',r=(bay.kind==='lift'?advanceBoardLift:advanceBoardBay)(bay,work,baySeconds*2,{collection:service.ledger.world.constructionHighBuild,external:externalVolumes(),heightAt:bayHeight()});work=r.state;bay=r.job;bayProgress=r.progress??bayProgress;issue=r.reason||(operation.kind==='lift'?r.arrived?operation.mode==='vertical'?operation.target===0?'リフトが地上に着いたよ！':(operation.target/40+1)+'階に着いたよ！「受取台へ運ぶ」で渡そう。':operation.mode==='unload'?'受取台へ運んだよ！ 次はローラーで部屋へ。':'リフトにのせたよ！ 行き先をえらぼう。':'荷物リフト｜'+(operation.mode==='vertical'?(operation.target/40+1)+'階へ':'受け渡し')+' '+Math.round(bayProgress*100)+'％':r.arrived?out?'外の受取台へ床板を戻したよ！':'部屋へ床板を運び終わったよ！':'床板を運んでいるよ '+Math.round(bayProgress*100)+'％');if(!bay){checkpointGeneration++;auto=9;}}auto+=dt;
       }catch(e){fail(e);}}

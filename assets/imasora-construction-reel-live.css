@@ -91,3 +91,60 @@ body.world-reel-building{overflow:hidden!important}
 .reel-book button,.reel-book .reel-book-forget{min-height:44px;font-size:14px}.reel-book input{min-height:44px;font-size:14px}.reel-book [data-book-use] strong{font-size:14px}.reel-book small{font-size:12px}
 
 @media(orientation:landscape) and (max-height:500px){.reel-book [data-book-cards]>div{flex:0 0 264px;display:grid;grid-template-columns:140px 116px;align-items:center;gap:4px}}
+
+.reel-book-heading strong { flex: 1; }
+.reel-book [data-book-receive], .reel-book [data-book-share] {
+  background: #dbecef;
+  border-color: #b6d9dd;
+  color: #244c5b;
+}
+.reel-book-card-actions { display: flex; flex-direction: column; gap: 4px; }
+.reel-book[data-exchange] {
+  display: block;
+  left: 50%;
+  right: auto;
+  width: min(540px, calc(100% - 28px));
+  max-height: min(360px, calc(100% - 32px));
+  box-sizing: border-box;
+  overflow: auto;
+  transform: translateX(-50%);
+  padding: 12px;
+}
+.reel-book[data-exchange] > :not(.reel-book-exchange) { display: none; }
+.reel-book-exchange { display: grid; gap: 6px; }
+.reel-book-exchange-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.reel-book-exchange-head strong { font-size: 16px; }
+.reel-book-exchange p { margin: 0; font-size: 14px; line-height: 1.35; }
+.reel-book-exchange p:empty { display: none; }
+.reel-book-exchange textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  resize: vertical;
+  min-height: 58px;
+  max-height: 130px;
+  border-radius: 10px;
+  border: 2px solid #b6d9dd;
+  color: #244c5b;
+  background: #fff;
+  font: 14px/1.3 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.reel-book-exchange-buttons button, .reel-book-exchange [data-exchange-save] { background: #d5f2de; }
+.reel-book-received {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 6px;
+  background: #e4f5ef;
+}
+.reel-book-received svg { height: 68px; }
+.reel-book-received strong, .reel-book-received small { display: block; white-space: normal; overflow-wrap: anywhere; }
+.reel-book-received p { margin-top: 4px; }
+@media (orientation:landscape) and (max-height:500px) {
+  .reel-book { grid-template-columns: minmax(244px, auto) minmax(0, 1fr); }
+  .reel-book [data-book-cards]>div { flex-basis: 270px; grid-template-columns: 145px minmax(0, 1fr); }
+  .reel-book[data-exchange] { max-height: calc(100% - 28px); }
+}

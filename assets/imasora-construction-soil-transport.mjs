@@ -12,6 +12,7 @@ export {SOIL_NATIVE_TRANSPORT_SCOPE,SOIL_NATIVE_TRANSPORT_FORMAT};
 export const SOIL_TRANSPORT_SCOPE='imasora-shared-soil-transport-isolated-v1';
 export const SOIL_TRANSPORT_FORMAT='imasora-shared-soil-transport-checkpoint-v1';
 export const SOIL_Q=8;
+export const NATIVE_SOIL_MAX_ROW=299;
 export const SOIL_CAPACITY=Object.freeze({shovel:8,bucket:384,dump:1392,storage:262144});
 export const SOIL_LIMITS=Object.freeze({seedCells:4096,history:2048,transfer:384,bytes:8*1024*1024});
 export const HAND_EARTH_SHAPES=Object.freeze({
@@ -19,6 +20,13 @@ export const HAND_EARTH_SHAPES=Object.freeze({
  block:Object.freeze({label:'土ブロック',height:8,amount:64})
 });
 const FULL='ffffffffffffffff',owners=Object.keys(SOIL_CAPACITY),copy=structuredClone;
+// Each row is two world units high. Existing rows and keys keep their
+// values; a flat floor can shift the row by an exact quarter world unit.
+const NATIVE_ROW_STEPS=8;
+const BLOCK_PHASE_STEPS=NATIVE_ROW_STEPS*4;
+const allSoilPhases=Object.freeze(Array.from({length:NATIVE_ROW_STEPS},(_,i)=>i/BLOCK_PHASE_STEPS));
+const blockPhasesCache=new WeakMap();
+const replayBlockPhases=new WeakMap();
 const check=(ok,msg)=>{if(!ok)throw Error(`土の移送：${msg}`);};
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const keys=(v,names)=>check(object(v)&&Object.keys(v).sort().join('|')===[...names].sort().join('|'),'保存の項目が一致しません。');
@@ -42,18 +50,43 @@ function json(v,depth=0,seen=new Set(),immutability=null){
 }
 function position(p,scale=1,s=null){
  const lateral=s?.schema===3?4160:640,depth=s?.schema===3?2560:640;
- check(Array.isArray(p)&&p.length===3&&integer(p[0],-lateral/scale,(lateral-1)/scale)&&integer(p[1],-80/scale,255/scale)&&integer(p[2],-depth/scale,(depth-1)/scale),'土の座標が範囲外です。');
+ const upper=s?.schema===3?NATIVE_SOIL_MAX_ROW:255,verticalStep=s?.schema===3&&scale===1?NATIVE_ROW_STEPS:1;
+ check(Array.isArray(p)&&p.length===3&&integer(p[0],-lateral/scale,(lateral-1)/scale)&&typeof p[1]==='number'&&integer(p[1]*verticalStep,-80*verticalStep/scale,upper*verticalStep/scale)&&integer(p[2],-depth/scale,(depth-1)/scale),'土の座標が範囲外です。');
  if(s?.schema===3){const b=transportArea(s);check(p[0]*2*scale>=b.minX&&p[0]*2*scale+2*scale<=b.maxX&&p[2]*2*scale>=b.minZ&&p[2]*2*scale+2*scale<=b.maxZ,'現場の外に土を置けません。');}
 }
 // Cache only bounded arithmetic results, never terrain ownership or validity.
 // Validate the current coordinates before lookup, including changed arrays.
 const addressValues=new Map(),addressLimit=4096;
-const positionCode=p=>((p[0]+4160)*336+p[1]+80)*5120+p[2]+2560;
+const positionCode=([x,y,z])=>((x+4160)*4096+(y+80)*NATIVE_ROW_STEPS)*5120+z+2560;
+export function soilBlockKey([x,y,z]){
+ const row=Math.floor(y),phase=(y-row)/4;
+ return Math.floor(x/4)+','+(Math.floor(row/4)+phase)+','+Math.floor(z/4);
+}
+export function soilBlockPhases(blocks){
+ const previous=blockPhasesCache.get(blocks);
+ if(previous)return previous;
+ const frozen=Object.isFrozen(blocks);
+ const phases=new Set([0]);
+ for(const key of Object.keys(blocks))if(key.includes('.')){
+  const y=Number(key.split(',')[1]);
+  phases.add(y-Math.floor(y));
+ }
+ const result=Object.freeze([...phases].sort((a,b)=>a-b));
+ if(frozen)blockPhasesCache.set(blocks,result);
+ return result;
+}
+export function soilPlacementRow(height,offset=false){
+ const row=height/2,even=Math.round(row);
+ if(Math.abs(row-even)<=1e-8)return even;
+ if(!offset)return null;
+ const supported=Math.round(row*NATIVE_ROW_STEPS)/NATIVE_ROW_STEPS;
+ return Math.abs(height-supported*2)<=1e-8?supported:null;
+}
 function address(p,s){
  position(p,1,s);const code=positionCode(p);
  let result=addressValues.get(code);if(result)return result;
- const x=(p[0]%4+4)%4,y=(p[1]%4+4)%4,z=(p[2]%4+4)%4;
- result=Object.freeze({key:Math.floor(p[0]/4)+','+Math.floor(p[1]/4)+','+Math.floor(p[2]/4),bit:voxelBits[x+4*y+16*z]});
+ const x=(p[0]%4+4)%4,y=(Math.floor(p[1])%4+4)%4,z=(p[2]%4+4)%4;
+ result=Object.freeze({key:soilBlockKey(p),bit:voxelBits[x+4*y+16*z]});
  if(addressValues.size>=addressLimit)addressValues.delete(addressValues.keys().next().value);
  addressValues.set(code,result);return result;
 }
@@ -70,6 +103,30 @@ function count(v){
  maskCounts.set(v,n);return n;
 }
 export function soilVoxel(s,p){const a=address(p,s),b=s.blocks[a.key];return b&&(mask(b.mask)&a.bit)!==0n?b.materialId:null;}
+function intersectsOffsetSoil(s,[x,y,z]){
+ if(s.schema!==3)return false;
+ const blocks=s.blocks,base=Math.floor(y),ownPhase=y-base;
+ const phases=replayBlockPhases.get(blocks)??blockPhasesCache.get(blocks)??
+  (Object.isFrozen(blocks)?soilBlockPhases(blocks):allSoilPhases);
+ if(phases.length===1&&ownPhase===0)return false;
+ const bx=Math.floor(x/4),bz=Math.floor(z/4),bitX=(x%4+4)%4,bitZ=(z%4+4)%4;
+ for(const phase of phases){
+  const fraction=phase*4;
+  if(fraction===ownPhase)continue;
+  const neighbour=base+(fraction<ownPhase?1:-1);
+  for(const row of [base,neighbour]){
+   if(row+fraction< -80||row+fraction>NATIVE_SOIL_MAX_ROW)continue;
+   const block=blocks[bx+','+(Math.floor(row/4)+phase)+','+bz];
+   const index=bitX+4*((row%4+4)%4)+16*bitZ;
+   if(block&&(mask(block.mask)&voxelBits[index])!==0n)return true;
+  }
+ }
+ return false;
+}
+export function soilCanPlace(s,p,material){
+ const a=address(p,s),b=s.blocks[a.key];
+ return (!b||b.materialId===material&&(mask(b.mask)&a.bit)===0n)&&!intersectsOffsetSoil(s,p);
+}
 function setVoxel(s,p,material){const a=address(p,s),b=s.blocks[a.key];
  const bits=b?mask(b.mask):0n,present=(bits&a.bit)!==0n;
  if(material){check(!present,'置く場所に土があります。');check(!b||b.materialId===material,'同じ8セル内で異なる土を混ぜられません。');s.blocks[a.key]={materialId:material,mask:hex(bits|a.bit)};}
@@ -103,7 +160,18 @@ function loosePositions(p,amount){check(Array.isArray(p)&&p.length===amount,'盛
 function changeLoose(s,looseId,p,m,restore){const b=s.loose[looseId];check(b&&b.materialId===m,'盛土が見つかりません。');for(const q of p){const bit=localAddress(q),present=(mask(b.mask)&bit)!==0n;check(restore?!present:present,'盛土の所有が一致しません。');b.mask=hex(restore?mask(b.mask)|bit:mask(b.mask)&~bit);}}
 function material(s,m){check(s.site.materials.includes(m),'未登録の材質です。');}
 function owner(v){check(v==='terrain'||owners.includes(v),'土の所有先が不正です。');}
-function positions(p,amount,s){check(Array.isArray(p)&&p.length===amount,'土量と編集範囲が一致しません。');p.forEach(q=>position(q,1,s));check(new Set(p.map(positionCode)).size===p.length,'同じ土を二重に扱えません。');}
+function positions(p,amount,s){
+ check(Array.isArray(p)&&p.length===amount,'土量と編集範囲が一致しません。');
+ p.forEach(q=>position(q,1,s));
+ const codes=new Set(p.map(positionCode));
+ check(codes.size===p.length,'同じ土を二重に扱えません。');
+ for(const [x,y,z] of p)if(!Number.isInteger(y)){
+  for(let step=1;step<NATIVE_ROW_STEPS;step++){
+   const offset=step/NATIVE_ROW_STEPS;
+   check(!codes.has(positionCode([x,y-offset,z]))&&!codes.has(positionCode([x,y+offset,z])),'重なる場所へ土を置けません。');
+  }
+ }
+}
 function room(s,to,m){if(to==='terrain')return SOIL_LIMITS.transfer;const c=s.containers[to];check(c.materialId===null||c.materialId===m,'違う種類の土は一緒に積めません。');return SOIL_CAPACITY[to]-c.amount;}
 // Keep a cell mask as an integer while a single command edits its voxels.
 // Check each requested voxel, including duplicates, before committing any cell.
@@ -112,10 +180,17 @@ function changeTerrain(s,positions,material,adding){
  for(const p of positions){const a=address(p,s);let cell=cells.get(a.key);
   if(!cell){const block=s.blocks[a.key];cell={block,bits:block?mask(block.mask):0n};cells.set(a.key,cell);}
   const present=(cell.bits&a.bit)!==0n;
-  if(adding){check(!present,'置く場所に土があります。');check(!cell.block||cell.block.materialId===material,'同じ8セル内で異なる土を混ぜられません。');cell.bits|=a.bit;}
+  if(adding){check(!present&&!intersectsOffsetSoil(s,p),'置く場所に土があります。');check(!cell.block||cell.block.materialId===material,'同じ8セル内で異なる土を混ぜられません。');cell.bits|=a.bit;}
   else{check(present&&cell.block?.materialId===material,'掘る場所の土が一致しません。');cell.bits&=~a.bit;}
  }
  for(const [key,cell]of cells){if(cell.bits)s.blocks[key]={materialId:material,mask:hex(cell.bits)};else delete s.blocks[key];}
+ const phases=adding?replayBlockPhases.get(s.blocks):null;
+ // An obsolete phase can remain in the list. Its empty cells still take the
+ // ordinary mask check, and there are at most eight phase values.
+ if(phases)for(const [,y] of positions){
+  const phase=(y-Math.floor(y))/4;
+  if(!phases.includes(phase))phases.push(phase);
+ }
 }
 function add(s,to,m,amount,p){if(to==='terrain')changeTerrain(s,p,m,true);else{const c=s.containers[to];check(room(s,to,m)>=amount,'積載量を超えています。');c.materialId=m;c.amount+=amount;}}
 function remove(s,from,m,amount,p){if(from==='terrain')changeTerrain(s,p,m,false);else{const c=s.containers[from];check(c.materialId===m&&c.amount>=amount,'移動元の土が足りません。');c.amount-=amount;if(!c.amount)c.materialId=null;}}
@@ -255,7 +330,7 @@ function apply(s,c,replaying=false,reservedIds=null){
   if(loose)for(const p of c.positions)check(soilLooseVoxel(s,c.looseId,p)===c.materialId,'回収する盛土がありません。');
   const available=(c.from==='terrain'||loose)?c.amount:(s.containers[c.from].materialId===c.materialId?s.containers[c.from].amount:0),amount=Math.min(c.amount,available,room(s,c.to,c.materialId));check(amount>0,'土がないか、移動先がいっぱいです。');
   const chosen=(touches||loose)?c.positions.slice(0,amount):[],p=replaying?chosen:copy(chosen);
-  if(c.to==='terrain')for(const q of p){const a=address(q,s),b=s.blocks[a.key];check(!soilVoxel(s,q)&&(!b||b.materialId===c.materialId),'置く場所が塞がっています。');}
+  if(c.to==='terrain')for(const q of p)check(soilCanPlace(s,q,c.materialId),'置く場所が塞がっています。');
   if(loose)changeLoose(s,c.looseId,p,c.materialId,false);else remove(s,c.from,c.materialId,amount,c.from==='terrain'?p:[]);
   s.pending={id:c.transferId,phase:'reserved',from:c.from,to:c.to,materialId:c.materialId,amount,positions:p,...(loose?{looseId:c.looseId}:{})};
  }else{
@@ -323,7 +398,7 @@ export async function validateSoilTransportAsync(s,{record=null,checkedPoint=nul
  const owned=isCapturedConstructionJson(s)?s:await captureConstructionJson(s);
  if(record||!validatedFrozenSoils.has(owned)){
   if(record&&(!isCapturedConstructionJson(record)||record.work?.frame?.soil!==owned))throw Error('人物と土の読込みが一致しません。');
-  const {runWorldSaveTask,isCheckedTransportRestorePoint}=await import('./imasora-world-save-client.mjs?v=120pv');
+  const {runWorldSaveTask,isCheckedTransportRestorePoint}=await import('./imasora-world-save-client.mjs?v=121rh');
   if(checkedPoint!==null){if(!record||!isCheckedTransportRestorePoint(checkedPoint)||checkedPoint.applied!==record)throw Error('検査済みの現場と土が一致しません。');}
   else if(await runWorldSaveTask(record?'transport-check':'soil-check',record?{record}:{soil:owned})!==true)throw Error('土の保存を確認できませんでした。');
   validatedFrozenSoils.add(owned);
@@ -336,7 +411,11 @@ export function validateSoilTransport(s){
  if(validatedSoilValues.has(value)){const bytes=validatedSoilValues.get(value);validatedSoilValues.delete(value);validatedSoilValues.set(value,bytes);if(immutability.frozen)validatedFrozenSoils.add(s);return s;}
 // The private replay index contains exactly the successfully checked prefix.
  // It replaces repeated scans, without trusting ids from an unvalidated record.
- const replay=seedFor(s),initial=soilTransportTotals(replay),seen=new Set(),reservedIds=new Set();for(const c of s.journal){check(object(c)&&id(c.id)&&!seen.has(c.id),'操作番号が重複しています。');seen.add(c.id);apply(replay,c,true,reservedIds);}
+ const replay=seedFor(s),initial=soilTransportTotals(replay),seen=new Set(),reservedIds=new Set();
+ // Survey and quarry commands only add whole cells. Fractional additions
+ // pass through changeTerrain. This index belongs solely to the private replay.
+ if(s.schema===3)replayBlockPhases.set(replay.blocks,[...soilBlockPhases(replay.blocks)]);
+ for(const c of s.journal){check(object(c)&&id(c.id)&&!seen.has(c.id),'操作番号が重複しています。');seen.add(c.id);apply(replay,c,true,reservedIds);}
  check(canonical(projection(replay))===canonical(projection(s)),'地形・積荷・途中の土と移送履歴が一致しません。');
  const totals=soilTransportTotals(replay);for(const m of s.site.materials)check(totals[m].total===initial[m].total+(m==='earth-soil'?earthAllocated(replay):0),'土の体積が一致しません。');
  rememberValidatedSoil(value);if(immutability.frozen)validatedFrozenSoils.add(s);return s;

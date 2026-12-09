@@ -1,5 +1,5 @@
 import * as T from'./three.module.min.js';
-import{outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=120hh';
+import{outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=121rg';
 import{createSignLabels}from'./imasora-construction-sign-view.mjs?v=120hh';
 export function createOutdoorSignView(parent,{preview=false}={}){
  const root=new T.Group();root.name=preview?'外の看板の置き先':'外の文字入り看板';parent.add(root);const geometry=new T.BoxGeometry(1,1,1),material=new T.MeshLambertMaterial({color:preview?0xe7c28d:0xffffff,...(preview?{transparent:true,opacity:.45,depthWrite:false}:{})}),batches=['screen','leg','foot'].map(kind=>{const mesh=new T.InstancedMesh(geometry,material,preview?1:32);mesh.count=0;mesh.userData.signPart=kind;root.add(mesh);return mesh;}),labels=createSignLabels(root),matrix=new T.Matrix4();let key='';

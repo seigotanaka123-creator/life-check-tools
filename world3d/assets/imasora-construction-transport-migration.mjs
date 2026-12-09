@@ -1,4 +1,4 @@
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {canonical} from './imasora-construction-state.js';
 import {worldTransportTotals,recoverLegacyWorldTransportWork} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {shovelMachineState} from './imasora-construction-shovel-work.mjs?v=120pv';

@@ -1,21 +1,41 @@
+import {Vector3} from '../three.module.min.js';
 import {FIELD,withinQuarry} from '../imasora-construction-shared-field.mjs?v=121cw';
 import {concreteReturnBay} from './free-parking.mjs?v=120ey';
 import{chooseVehicleHeight}from'../imasora-construction-vehicle-elevation.mjs?v=120ov';
 import {groundTile,groundHeight} from './ground-grid.mjs?v=120hb';
 import {freePlacedFill} from './free-work-parts.mjs?v=120hb';
-import {canonicalFreeAction,freeCell,freeVehicleProblem} from './free-build-state.mjs?v=120pv';
+import {canonicalFreeAction,freeCell,freeVehicleProblem} from './free-build-state.mjs?v=121u0-vehicle-storeys';
 import {FRAME_RACK} from './free-frames.mjs?v=120pv';
-import {VEHICLE_WHEELS,VEHICLE_GROUND,vehicleGroundPose,createVehicleGroundReader,vehicleLevelWorkProblem} from './free-vehicle-ground.mjs?v=121e6';
-export {VEHICLE_WHEELS} from './free-vehicle-ground.mjs?v=121e6';
+import {VEHICLE_WHEELS,VEHICLE_GROUND,vehicleGroundPose,createVehicleGroundReader,vehicleLevelWorkProblem} from './free-vehicle-ground.mjs?v=121ty-six-wheel-seam';
+export {VEHICLE_WHEELS} from './free-vehicle-ground.mjs?v=121ty-six-wheel-seam';
 
 export const FREE_VEHICLE_ACTIONS=new Set(['FREE_MOVE','FREE_LEGS']);
-import {VEHICLE_CONTACT,VEHICLE_PADS,headingDelta,vehicleTravelHeading,vehicleContactPoint,vehiclePoseAt,vehicleSweepSteps,vehicleFootprints,liveVehicleFootprints,overlaps} from './free-vehicle-shape.mjs?v=120ov';
-export {VEHICLE_CONTACT,VEHICLE_PADS,headingDelta,vehicleTravelHeading,vehicleContactPoint,vehiclePoseAt,vehicleSweepSteps,vehicleFootprints,liveVehicleFootprints,overlaps} from './free-vehicle-shape.mjs?v=120ov';
+import {VEHICLE_CONTACT,VEHICLE_PADS,headingDelta,vehicleTravelHeading,vehicleContactPoint,vehiclePoseAt,vehicleSweepSteps,vehicleFootprints,liveVehicleFootprints,overlaps} from './free-vehicle-shape.mjs?v=121u0-vehicle-storeys';
+export {VEHICLE_CONTACT,VEHICLE_PADS,headingDelta,vehicleTravelHeading,vehicleContactPoint,vehiclePoseAt,vehicleSweepSteps,vehicleFootprints,liveVehicleFootprints,overlaps} from './free-vehicle-shape.mjs?v=121u0-vehicle-storeys';
 const rect=(v,hx,hz)=>({...v,hx,hz});
-export function concreteVehicleGeometry(f,heightAt=()=>0){
+export function concreteVehicleGeometry(f,heightAt=()=>0,{reelDrivingHull=false}={}){
  if(!f?.location)return{floors:[],walls:[]};
  return{floors:[],walls:['truck','pump'].flatMap(name=>{const v=f[name];let ground;try{ground=vehicleGroundPose(f,v,heightAt);}catch{ground={padX:10,padZ:10,position:{y:0}};}
-  return liveVehicleFootprints(v,name,ground).map((r,i)=>({id:`construction-concrete-vehicle-${name}-${i}`,buildingId:'construction-concrete',x:r.x+f.location.x,z:r.z+f.location.z,rotation:r.heading,localHalfX:r.hx,localHalfZ:r.hz,minY:ground.position.y-Math.hypot(ground.padX,ground.padZ),maxY:ground.position.y+72+Math.hypot(ground.padX,ground.padZ),supportTop:ground.position.y,surfaceEdge:true,stepAdjacent:false}));})};
+  const raise=Math.hypot(ground.padX,ground.padZ),top=VEHICLE_CONTACT.bodyTop,underside=VEHICLE_GROUND.underside;
+  const tiltedDriver=reelDrivingHull&&f.aboard===name&&!v.legs&&ground.rotation&&ground.position.y>.05&&raise>1e-6;
+  // The broad footprint covers the tilted roof and can dip below the wheels.
+  // At a floor seam, compare the chassis from its checked underside upward.
+  // Wheel contact and suspension are checked by the same ground pose.
+  const axes=tiltedDriver?[[1,0,0],[0,1,0],[0,0,1]].map(a=>new Vector3(...a).applyQuaternion(ground.rotation).toArray()):null;
+  const plain=axes?liveVehicleFootprints(v,name):null;
+  return liveVehicleFootprints(v,name,ground).map((r,i)=>{
+   let hull;
+   if(axes){
+    const p=plain[i],dx=p.x-v.x,dz=p.z-v.z,c=Math.cos(v.heading),s=Math.sin(v.heading);
+    const center=new Vector3(c*dx-s*dz,(top+underside)/2,s*dx+c*dz).applyQuaternion(ground.rotation).add(ground.position);
+    center.x+=f.location.x;center.z+=f.location.z;
+    hull={position:center.toArray(),half:[p.hx,(top-underside)/2,p.hz],axes};
+   }
+   return {id:`construction-concrete-vehicle-${name}-${i}`,buildingId:'construction-concrete',x:r.x+f.location.x,z:r.z+f.location.z,
+    rotation:r.heading,localHalfX:r.hx,localHalfZ:r.hz,minY:ground.position.y-raise,maxY:ground.position.y+top+raise,
+    supportTop:ground.position.y,surfaceEdge:true,stepAdjacent:false,...(hull?{reelDrivingHull:hull}:{})};
+  });
+ })};
 }
 export function createConcreteSupportSampler({width,depth,hole=null,heightsAt=()=>[],earthHeightAt=()=>undefined}){
  return(x,z,reference)=>{
@@ -35,7 +55,10 @@ export function vehiclePoseProblem(f,name,v,{blockedAt=()=>false,supportHeightAt
  const otherVehicle=f[name==='truck'?'pump':'truck'];try{otherGround=readGround(otherVehicle);}catch{otherGround={padX:10,padZ:10};}
  const bodies=liveVehicleFootprints(v,name,ground),other=liveVehicleFootprints(otherVehicle,name==='truck'?'pump':'truck',otherGround);
  if(foundation)for(let i=0;i<16;i++)if(foundation.mask&(1<<i)){const t=groundTile(i,foundation),r=rect({x:foundation.x-f.location.x+t.x,z:foundation.z-f.location.z+t.z,heading:0},t.w/2+.3,t.d/2+.3);if(bodies.some(body=>overlaps(body,r)))return '車体や注ぎ口が土台に当たります。少し離れて進もう。';}
- if(bodies.some(body=>other.some(part=>overlaps(body,part))))return '車体がもう1台に当たります。車間を空けてください。';
+ const separation=otherGround?.position&&Math.abs(ground.position.y-otherGround.position.y);
+ const heightsOverlap=v.legs||otherVehicle.legs||!Number.isFinite(separation)||separation<=VEHICLE_CONTACT.bodyTop+
+  Math.hypot(ground.padX,ground.padZ)+Math.hypot(otherGround?.padX??0,otherGround?.padZ??0)+VEHICLE_CONTACT.clearance;
+ if(heightsOverlap&&bodies.some(body=>other.some(part=>overlaps(body,part))))return '車体がもう1台に当たります。車間を空けてください。';
  if(bodies.some(body=>overlaps(body,rect({...FRAME_RACK,heading:0},11,6))))return '車体が型枠の資材置き場に当たります。';
  const works=[...f.completed,...(!['design','complete'].includes(f.stage)?[{...f.location,fill:Array.from({length:16},(_,i)=>f.mask&(1<<i)?1:0),frame:true,...(f.layout?{layout:f.layout}:{})}]:[])];
  for(const w of works)for(let i=0;i<16;i++)if(freePlacedFill(w,i)){const c=groundTile(i,w),r=rect({x:w.x-f.location.x+c.x,z:w.z-f.location.z+c.z,heading:0},c.w/2+(w.frame?.3:0),c.d/2+(w.frame?.3:0));if(bodies.some(body=>overlaps(body,r)))return '車体が型枠・完成作品に当たります。';}
@@ -67,7 +90,7 @@ export function vehicleActionProblem(f,a,environment,visit){
  // Removing an empty hose moves neither vehicle; leave recovery available on changed ground.
  if(a.type==='FREE_CONNECT'&&a.connected===false)return ''; 
  if(a.type==='FREE_MOVE'&&a.groundY!==undefined){let g;try{g=(environment?.groundAt??createVehicleGroundReader(f,environment?.supportHeightAt))({...f[a.vehicle],x:a.x,z:a.z,heading:a.heading});}catch(e){return e.message;}if(g.quarryDescent&&g.slope>VEHICLE_GROUND.maxSlope&&environment?.supportHeightAt){const old=f[a.vehicle],height=(v)=>environment.supportHeightAt(f.location.x+v.x,f.location.z+v.z,old.groundY??0);if(height(a)>height(old)+.05)return '登りは緩やかな坂から進もう。';}if(Math.abs(g.position.y-a.groundY)>1e-5)return '車を支える床と、走る高さが合わないよ。';}
- if(a.type==='FREE_MOVE')return freeVehicleProblem(f,a.vehicle,a.x,a.z)||vehicleSweepProblem(f,a.vehicle,f[a.vehicle],{...f[a.vehicle],x:a.x,z:a.z,heading:a.heading,...(a.groundY===undefined?{}:{groundY:a.groundY})},{...environment,terrainTravel:true},visit);
+ if(a.type==='FREE_MOVE')return freeVehicleProblem(f,a.vehicle,a.x,a.z,a.groundY)||vehicleSweepProblem(f,a.vehicle,f[a.vehicle],{...f[a.vehicle],x:a.x,z:a.z,heading:a.heading,...(a.groundY===undefined?{}:{groundY:a.groundY})},{...environment,terrainTravel:true},visit);
  if(a.type==='FREE_BOARD'||a.type==='FREE_LEAVE'){const name=a.type==='FREE_BOARD'?a.vehicle:f.aboard;return name?vehiclePoseProblem(f,name,f[name],{...environment,terrainTravel:!f[name].legs}):'';}
  if(a.type==='FREE_LEGS')return vehiclePoseProblem(f,'pump',{...f.pump,legs:a.deployed},environment)||vehicleLevelWorkProblem(f,f.pump,environment?.supportHeightAt);
  const names=a.type==='FREE_BOARD'?[a.vehicle]:a.type==='FREE_LEAVE'&&f.aboard?[f.aboard]:a.type==='FREE_BUCKET_LOAD'||a.type==='FREE_MIX_START'?['truck']:a.type==='FREE_PRIME'||a.type==='FREE_CONNECT'?['truck','pump']:a.type==='FREE_POUR'&&a.source!=='bucket'?(a.source==='pump'?['truck','pump']:['truck']):[];

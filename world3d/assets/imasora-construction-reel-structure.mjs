@@ -1,6 +1,6 @@
 import{pipeLinkParts,pipeLinkShapeProblem,branchShapeProblem,pipeJointContact}from'./imasora-construction-pipe-links.mjs?v=120pl';
 import{pipeItems,pipePoints,pipeParts,pipeProblem,transferPipe}from'./imasora-construction-reel-pipes.mjs?v=120pl';
-import{rampItems,rampParts,rampProblem,rampPoint}from'./imasora-construction-reel-ramp.mjs?v=120oz';
+import{rampItems,rampParts,rampProblem,rampPoint}from'./imasora-construction-reel-ramp.mjs?v=121tv-ramp-load';
 import{girderProblem,girderParts,girderTarget}from'./imasora-construction-girder-shape.mjs?v=120pl';
 import{furnitureProblem,furnitureParts,furniturePoint,furnitureFeet}from'./imasora-construction-reel-furniture.mjs?v=120pl';
 import{stairItems,stairProblem,stairParts,stairPoint,floorParts}from'./imasora-construction-reel-stairs.mjs?v=120pi';

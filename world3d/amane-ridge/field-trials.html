@@ -6,7 +6,7 @@
   <title>アマネ星の試遊</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./ridge.css?v=121nr">
-  <link rel="stylesheet" href="./field-trials.css?v=121rf">
+  <link rel="stylesheet" href="./field-trials.css?v=121uz-map-output">
 </head>
 <body>
   <canvas id="ridge" tabindex="0"></canvas>
@@ -30,6 +30,11 @@
   <div id="landing-sighting" role="status" hidden>着陸地点</div>
   <div class="flight-bottom">
     <output id="status" class="status" aria-live="polite"></output>
+    <p id="render-recovery" class="status" data-tone="caution" role="alert" hidden>飛行を一時停止しています。3D表示が戻るまでお待ちください。</p>
+    <section id="flight-pause" class="status" hidden>
+      <span role="status">飛行を一時停止中</span>
+      <button type="button" id="resume-flight" aria-keyshortcuts="Enter">飛行を再開 <kbd>Enter</kbd></button>
+    </section>
     <section id="landing-card" role="status" hidden>
       <div><strong id="landing-title"></strong><p id="landing-detail"></p><button type="button" id="landed-return" aria-keyshortcuts="Enter" hidden>乗り場に戻る <kbd>Enter</kbd></button></div>
       <figure id="landing-plot"><canvas id="landing-map" width="272" height="144" aria-hidden="true"></canvas><figcaption id="landing-legend"></figcaption></figure>
@@ -49,12 +54,19 @@
   <dialog id="guide" aria-labelledby="help-title">
     <h2 id="help-title">遊び方</h2>
     <div id="help-body"></div>
-    <button type="button" id="control-display" hidden aria-keyshortcuts="F2"></button>
+    <section id="flight-output-tools" hidden aria-label="ゲームの映像・写真">
+      <div class="flight-output-actions">
+        <button type="button" id="flight-output-open" disabled>ゲーム配信用画面を開く</button>
+        <button type="button" id="flight-photo-save" disabled>画像で保存</button>
+      </div>
+      <p id="flight-output-notice" role="status"></p>
+      <p id="flight-photo-notice" role="status"></p>
+    </section>
     <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
   </dialog>
   <p id="load-error" role="alert" hidden>3Dを読み込めませんでした。ページを再読み込みしてください。</p>
   <script type="module">
-    import('./field-trials.mjs?v=121rf').catch(error=>{
+    import('./field-trials.mjs?v=121w5').catch(error=>{
       document.querySelector('#load-error').hidden=false;
       if(parent!==window&&new URLSearchParams(location.search).get('from')==='mountain-stand')parent.postMessage({type:'amane-glide-error'},location.origin);
       console.error(error);

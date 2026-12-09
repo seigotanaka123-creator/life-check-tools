@@ -1,9 +1,11 @@
 import {nativeSoilLayers} from './imasora-construction-native-soil-layers.mjs?v=120pv';
 import {createBuildingGroundProbe} from './imasora-construction-building-ground.mjs?v=120et';
 import {earthBase,earthHoles,earthPatches,patchColumns,quarryRock} from './imasora-construction-field-earth.mjs?v=120ov';
-import {soilVoxel,soilTransportGeometry} from './imasora-construction-soil-transport.mjs?v=120pv';
+import {soilVoxel,soilTransportGeometry,isValidatedFrozenSoil} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {boxExtent} from './imasora-construction-native-dump-pose.mjs?v=120pv';
+import {isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
 import {fieldWorkOverlaps} from './imasora-construction-field-contact.mjs?v=120pv';
+import {hasValidWorldFootprint} from './imasora-construction-world-yard-reservation.js?v=512';
 import {transportFences} from './imasora-construction-transport-field.mjs?v=120ov';
 import {SITE,WALKER} from './imasora-construction-loader-physics.js?v=120ov';
 import {PLOT} from './imasora-construction-excavator.js?v=120ov';
@@ -31,6 +33,7 @@ export function transportWorldPose(record){const o=transportSiteOrigin(record),p
 export function transportSiteOpening(record){const o=transportSiteOrigin(record);return{minX:o[0]+PLOT.minX,maxX:o[0]+PLOT.maxX,minZ:o[2]+PLOT.minZ,maxZ:o[2]+PLOT.maxZ};}
 export function transportSiteGate(record){const o=transportSiteOrigin(record);return{x:o[0]+EXCAVATION_GATE.x,y:0,z:o[2]+EXCAVATION_GATE.z,heading:0};}
 const groundReservations=new WeakMap();
+const canReuseReservations=soil=>isCapturedConstructionJson(soil)||isValidatedFrozenSoil(soil);
 function openedGroundReservations(soil){
  let boxes=groundReservations.get(soil);if(boxes)return boxes;boxes=[];
  // Merely preparing natural ground for digging must not reserve the entire
@@ -38,19 +41,93 @@ function openedGroundReservations(soil){
  for(const patch of earthPatches(soil).values())for(const [x,z] of patchColumns(soil,patch))for(let dx=0;dx<4;dx++)for(let dz=0;dz<4;dz++){
   const vx=x*4+dx,vz=z*4+dz;if(!soilVoxel(soil,[vx,-1,vz]))boxes.push({x:vx*2+1,z:vz*2+1,w:2,d:2});
  }
- groundReservations.set(soil,boxes);return boxes;
+ if(canReuseReservations(soil))groundReservations.set(soil,boxes);
+ return boxes;
 }
 const buildingGroundProbes=new WeakMap();
+const terrainReservationCache=new WeakMap(),vehicleReservationCache=new WeakMap();
+const RESERVATION_CELL=64;
+
+function reservationFootprint(box){
+ const half=box.axes?boxExtent(box):box.half??Array(3).fill(box.size/2);
+ return{x:box.position[0],z:box.position[2],w:half[0]*2,d:half[2]*2,angle:box.axes?0:box.heading??0};
+}
+function reservationCells(x,z,halfX,halfZ){
+ const cell=value=>Math.floor(value/RESERVATION_CELL);
+ return [cell(x-halfX),cell(x+halfX),cell(z-halfZ),cell(z+halfZ)];
+}
+function terrainReservationIndex(soil,supported){
+ const cached=terrainReservationCache.get(soil);
+ if(cached?.[Number(supported)])return cached[Number(supported)];
+ const earth=supported
+  ?soilTransportGeometry({blocks:{},loose:soil.loose??{}})
+  :shovelSoilBoxes(soil).filter(box=>box.position[1]+box.size/2>.001);
+ const all=earth.map(reservationFootprint);
+ // Keep the plot-wide exclusion separate. Each dirt pile or dug hole goes
+ // only into the cells its footprint actually crosses.
+ if(!supported)all.push(...openedGroundReservations(soil));
+ const cells=new Map();
+ for(const box of all){
+  const [x0,x1,z0,z1]=reservationCells(box.x,box.z,box.w/2,box.d/2);
+  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+   const key=ix+','+iz;
+   const cell=cells.get(key)??[];
+   if(!cells.has(key))cells.set(key,cell);
+   cell.push(box);
+  }
+ }
+ const index={all,cells};
+ if(canReuseReservations(soil)){
+  const pair=cached??[];
+  pair[Number(supported)]=index;
+  terrainReservationCache.set(soil,pair);
+ }
+ return index;
+}
+function nearbyTerrainReservations(index,x,z,halfX,halfZ){
+ const [x0,x1,z0,z1]=reservationCells(x,z,halfX,halfZ);
+ if(![x0,x1,z0,z1].every(Number.isSafeInteger)||(x1-x0+1)*(z1-z0+1)>4096)return index.all;
+ const visible=new Set();
+ for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+  for(const box of index.cells.get(ix+','+iz)??[])visible.add(box);
+ }
+ return visible;
+}
+const plotReservation=[{x:(PLOT.minX+PLOT.maxX)/2,z:(PLOT.minZ+PLOT.maxZ)/2,w:PLOT.maxX-PLOT.minX,d:PLOT.maxZ-PLOT.minZ}];
 export function transportSiteReserved(record,position,size,{terrainSupport=false}={}){
  const o=transportSiteOrigin(record),f=record.work.frame;
  if(transportFences(f))return excavationReserved(worldTransportSoil(record).initial.source.site,position,size);
- // Catalog placement measures the whole foundation again. Other callers still
- // reserve earth and holes, including concrete approach planning.
- let supported=false;
- if(terrainSupport){if(f.job||f.soil.pending||record.work.scoop||record.work.link||record.work.unload)return true;let probe=buildingGroundProbes.get(f.soil);if(!probe){const read=transportGroundHeightReader(record);probe=createBuildingGroundProbe({heightAt:(x,z)=>read(x,z)??0});buildingGroundProbes.set(f.soil,probe);}const g=probe.inspect(position,size);supported=g.valid&&Number.isFinite(position[1])&&Math.abs(g.y-position[1])<.001;if(!supported)return true;}
- const earth=supported?soilTransportGeometry({blocks:{},loose:f.soil.loose??{}}):[...shovelSoilBoxes(f.soil).filter(b=>b.position[1]+b.size/2>.001),{position:[(PLOT.minX+PLOT.maxX)/2,0,(PLOT.minZ+PLOT.maxZ)/2],half:[(PLOT.maxX-PLOT.minX)/2,1,(PLOT.maxZ-PLOT.minZ)/2]}];
- const boxes=[...shovelMachines(f),shovelDumpBody(f),...earth].map(b=>{const h=b.axes?boxExtent(b):b.half??Array(3).fill(b.size/2);return{x:b.position[0],z:b.position[2],w:h[0]*2,d:h[2]*2,angle:b.axes?0:b.heading??0};});
- return fieldWorkOverlaps({x:o[0],z:o[2]},position,size,[...boxes,...(supported?[]:openedGroundReservations(f.soil))]);
+ if(!hasValidWorldFootprint(position,size))return true;
+ const origin={x:o[0],z:o[2]};
+ // Catalog placement measures the whole foundation again. Other callers
+ // reserve the open plot and unsheltered earth, including approach planning.
+ if(terrainSupport){
+  if(f.job||f.soil.pending||record.work.scoop||record.work.link||record.work.unload)return true;
+  let probe=buildingGroundProbes.get(f.soil);
+  if(!probe){
+   const read=transportGroundHeightReader(record);
+   probe=createBuildingGroundProbe({heightAt:(x,z)=>read(x,z)??0});
+   buildingGroundProbes.set(f.soil,probe);
+  }
+  const ground=probe.inspect(position,size);
+  if(!ground.valid||!Number.isFinite(position[1])||Math.abs(ground.y-position[1])>=.001)return true;
+ }else if(fieldWorkOverlaps(origin,position,size,plotReservation))return true;
+
+ const x=position[0]-origin.x,z=position[2]-origin.z,halfX=size[0]/2,halfZ=size[2]/2;
+ let vehicles=vehicleReservationCache.get(f);
+ if(!vehicles){
+  vehicles=[...shovelMachines(f),shovelDumpBody(f)].map(reservationFootprint);
+  if(isCapturedConstructionJson(f))vehicleReservationCache.set(f,vehicles);
+ }
+ // Circumscribe each vehicle first. Keep the existing polygon test for
+ // candidates so tyres, the bucket and exact edge contact retain their rules.
+ const nearby=vehicles.filter(box=>{
+  const radius=Math.hypot(box.w,box.d)/2;
+  return Math.abs(x-box.x)<=radius+halfX&&Math.abs(z-box.z)<=radius+halfZ;
+ });
+ if(nearby.length&&fieldWorkOverlaps(origin,position,size,nearby))return true;
+ const terrain=nearbyTerrainReservations(terrainReservationIndex(f.soil,Boolean(terrainSupport)),x,z,halfX,halfZ);
+ return fieldWorkOverlaps(origin,position,size,Array.isArray(terrain)?terrain:[...terrain]);
 }
 export function transportGateFits(){return EXCAVATION_GATE.x>=SITE.minX+WALKER.radius&&EXCAVATION_GATE.x<=SITE.maxX-WALKER.radius&&EXCAVATION_GATE.z>=SITE.minZ+WALKER.radius&&EXCAVATION_GATE.z<=SITE.maxZ-WALKER.radius;}
 export function requireTransportSceneCheckpoint(record){
@@ -66,11 +143,24 @@ function columns(soil){let index=columnsCache.get(soil);if(!index){index=new Map
 export function transportGroundHeightReader(record){
  let read=null;return(x,z,reference=null)=>{read??=buildTransportGroundHeightReader(record);return read(x,z,reference);};
 }
+const handCutLayers=new WeakMap();
+function readTransportSoilLayers(frame,keepSource){
+ const soil=frame.soil;
+ if(!keepSource)return nativeSoilLayers(soil);
+ const cacheable=canReuseReservations(soil);
+ if(cacheable&&handCutLayers.has(soil))return handCutLayers.get(soil);
+ // Restore the reserved grains to their own intervals while the blade
+ // approaches. A visible pile on a deck cannot become the terrain below it.
+ const layers=nativeSoilLayers(soil,soil.pending.positions);
+ if(cacheable)handCutLayers.set(soil,layers);
+ return layers;
+}
 function buildTransportGroundHeightReader(record){
- const o=transportSiteOrigin(record),f=record.work.frame,layers=f.decks?nativeSoilLayers(f.soil):null,visible=visibleTransportSources(f);
+ const o=transportSiteOrigin(record),f=record.work.frame,visible=visibleTransportSources(f);
+ const layers=f.decks?readTransportSoilLayers(f,visible.length>0&&f.soil.pending?.from==='terrain'):null;
  return(x,z,reference=null)=>{
  if(!Number.isFinite(x)||!Number.isFinite(z))return undefined;const p={x:x-o[0],z:z-o[2]},inside=p.x>=PLOT.minX&&p.x<PLOT.maxX&&p.z>=PLOT.minZ&&p.z<PLOT.maxZ;
- if(layers){let h=layers.read(p.x,p.z,reference,2.01);for(const b of visible){const r=b.size/2,top=b.position[1]+r;if(p.x>=b.position[0]-r&&p.x<b.position[0]+r&&p.z>=b.position[2]-r&&p.z<b.position[2]+r&&(!Number.isFinite(reference)||top<=reference+2.01))h=Math.max(h,top);}return h;}
+ if(layers)return layers.read(p.x,p.z,reference,2.01);
  let h=inside||earthBase(f.soil,p.x,p.z)<0?-32:undefined;
  for(const box of [...(columns(f.soil).get(Math.floor(p.x/8)+','+Math.floor(p.z/8))??[]),...visible]){const r=box.size/2;if(p.x>=box.position[0]-r&&p.x<box.position[0]+r&&p.z>=box.position[2]-r&&p.z<box.position[2]+r)h=Math.max(h??0,box.position[1]+r);}
  return h;
@@ -95,7 +185,7 @@ export function createTransportWalkingColliders(record){
    const [x,y,z]=box.position,rotation=tilt?0:box.heading??0;
    const c=Math.abs(Math.cos(rotation)),t=Math.abs(Math.sin(rotation));
    return {id,x:originX+x,z:originZ+z,rotation,localHalfX:hx,localHalfZ:hz,
-    halfX:c*hx+t*hz,halfZ:t*hx+c*hz,minY:y-hy,maxY:y+hy};
+    halfX:c*hx+t*hz,halfZ:t*hx+c*hz,minY:y-hy,maxY:y+hy,contactBox:{...box,position:[originX+x,y,originZ+z]}};
   });
   return {
    colliders,
@@ -107,8 +197,8 @@ export function createTransportWalkingColliders(record){
   footprints('ショベルカー',shovelMachines(frame).filter((_,index)=>index!==1)), // The storage bin is registered separately.
   footprints('ダンプカー',[shovelDumpBody(frame),...shovelDumpObstacles(frame)]),
  ];
- return (fromX,fromZ,toX=fromX,toZ=fromZ)=>{
-  const margin=45; // Broad phase only. The caller applies the measured footprint.
+ return (fromX,fromZ,toX=fromX,toZ=fromZ,margin=45)=>{
+  // Broad phase only. The caller applies the measured footprint.
   return vehicles.flatMap(({colliders,minX,maxX,minZ,maxZ})=>
    Math.min(fromX,toX)>maxX+margin||Math.max(fromX,toX)<minX-margin
    ||Math.min(fromZ,toZ)>maxZ+margin||Math.max(fromZ,toZ)<minZ-margin?[]:colliders);

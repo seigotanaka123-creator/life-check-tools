@@ -45,7 +45,14 @@ const PERIMETER_ROUTE_RULES='tag-perimeter-route-v112';
 const INTERCEPT_LEAD_RULES='tag-intercept-lead-v113';
 const JUMP_REACTION_RULES='tag-jump-reaction-v114';
 const JUMP_ONSET_DELAY_RULES='tag-jump-onset-delay-v115';
-const usesInterceptLead=rules=>rules===INTERCEPT_LEAD_RULES||rules===JUMP_REACTION_RULES||rules===JUMP_ONSET_DELAY_RULES;
+const DIVE_WALL_CONTACT_RULES='tag-dive-wall-contact-v116';
+const BASIN_TERRAIN_RULES='tag-basin-terrain-v117';
+const DIVE_RAIL_CONTACT_RULES='tag-dive-rail-contact-v118';
+const usesDiveRailContact=rules=>rules===DIVE_RAIL_CONTACT_RULES;
+const usesBasinTerrain=rules=>rules===BASIN_TERRAIN_RULES||usesDiveRailContact(rules);
+const usesDiveWallContact=rules=>rules===DIVE_WALL_CONTACT_RULES||usesBasinTerrain(rules);
+const usesJumpOnsetDelay=rules=>rules===JUMP_ONSET_DELAY_RULES||usesDiveWallContact(rules);
+const usesInterceptLead=rules=>rules===INTERCEPT_LEAD_RULES||rules===JUMP_REACTION_RULES||usesJumpOnsetDelay(rules);
 const usesStableRamps=rules=>rules===PERIMETER_ROUTE_RULES||usesInterceptLead(rules);
 const usesRaisedApproaches=rules=>rules===FASTEST_DASH_CAP_RULES||usesStableRamps(rules);
 const usesDirectDrop=rules=>rules===DIRECT_DROP_RULES||usesRaisedApproaches(rules);
@@ -83,7 +90,7 @@ const usesBalloonAirApproach=rules=>rules===BALLOON_AIR_APPROACH_RULES||usesCloa
 const usesCommittedBalloonDescent=rules=>rules===BALLOON_FAN_DESCENT_RULES||usesBalloonAirApproach(rules);
 const usesRenderedContact=rules=>rules===RENDERED_CONTACT_RULES||usesCommittedBalloonDescent(rules);
 
-return {RENDERED_CONTACT_RULES,BALLOON_FAN_DESCENT_RULES,BALLOON_AIR_APPROACH_RULES,CLOAK_WITNESS_RULES,DIVE_FACING_RULES,OPENING_SUPPLY_RULES,BALLOON_DROP_PURSUIT_RULES,EXTRA_BALLOONS_RULES,TRAINING_STEP_RULES,BALLOON_DESCENT_TURN_RULES,ROLE_BALANCE_RULES,RUNNER_TACTICS_RULES,OPENING_PICKUP_RULES,FAIR_CHASE_RULES,CORNER_CHASE_RULES,BALLOON_PURSUIT_RULES,LANDING_DIVE_RULES,CONTINUOUS_CHASE_RULES,CORNER_EXIT_RULES,TRAINING_LEDGE_RULES,BALLOON_EXIT_RULES,BALLOON_GLIDE_RULES,BALLOON_CORNER_RULES,ESCAPE_TURN_RULES,ESCAPE_DASH_RULES,CHASE_RESTORE_RULES,CPU_CHASE_RESTORE_RULES,LEDGE_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,HUNTER_PURSUIT_RULES,HUNTER_DASH_RULES,DIRECT_DROP_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,usesInterceptLead,usesStableRamps,usesRaisedApproaches,usesDirectDrop,usesHunterPursuit,huntHunterDashBoost,usesEscapeBalanceRestore,usesLedgePursuit,usesCpuChaseRestore,usesChaseRestore,usesEscapeTurn,usesBalloonCorner,usesBalloonGlide,usesBalloonExit,usesTrainingLedge,usesCornerExit,usesContinuousChase,usesLandingDive,usesBalloonPursuit,usesCornerChase,usesFairChase,usesOpeningPickup,usesRunnerTactics,usesRoleBalance,usesTrainingStep,usesExtraBalloons,usesBalloonDropPursuit,usesOpeningSupply,usesDiveFacing,usesCloakWitness,usesBalloonAirApproach,usesCommittedBalloonDescent,usesRenderedContact};
+return {RENDERED_CONTACT_RULES,BALLOON_FAN_DESCENT_RULES,BALLOON_AIR_APPROACH_RULES,CLOAK_WITNESS_RULES,DIVE_FACING_RULES,OPENING_SUPPLY_RULES,BALLOON_DROP_PURSUIT_RULES,EXTRA_BALLOONS_RULES,TRAINING_STEP_RULES,BALLOON_DESCENT_TURN_RULES,ROLE_BALANCE_RULES,RUNNER_TACTICS_RULES,OPENING_PICKUP_RULES,FAIR_CHASE_RULES,CORNER_CHASE_RULES,BALLOON_PURSUIT_RULES,LANDING_DIVE_RULES,CONTINUOUS_CHASE_RULES,CORNER_EXIT_RULES,TRAINING_LEDGE_RULES,BALLOON_EXIT_RULES,BALLOON_GLIDE_RULES,BALLOON_CORNER_RULES,ESCAPE_TURN_RULES,ESCAPE_DASH_RULES,CHASE_RESTORE_RULES,CPU_CHASE_RESTORE_RULES,LEDGE_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,HUNTER_PURSUIT_RULES,HUNTER_DASH_RULES,DIRECT_DROP_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIVE_WALL_CONTACT_RULES,BASIN_TERRAIN_RULES,DIVE_RAIL_CONTACT_RULES,usesDiveRailContact,usesBasinTerrain,usesDiveWallContact,usesJumpOnsetDelay,usesInterceptLead,usesStableRamps,usesRaisedApproaches,usesDirectDrop,usesHunterPursuit,huntHunterDashBoost,usesEscapeBalanceRestore,usesLedgePursuit,usesCpuChaseRestore,usesChaseRestore,usesEscapeTurn,usesBalloonCorner,usesBalloonGlide,usesBalloonExit,usesTrainingLedge,usesCornerExit,usesContinuousChase,usesLandingDive,usesBalloonPursuit,usesCornerChase,usesFairChase,usesOpeningPickup,usesRunnerTactics,usesRoleBalance,usesTrainingStep,usesExtraBalloons,usesBalloonDropPursuit,usesOpeningSupply,usesDiveFacing,usesCloakWitness,usesBalloonAirApproach,usesCommittedBalloonDescent,usesRenderedContact};
 })();
 const __tagModule2=(()=>{
 const {usesRenderedContact}=__tagModule3;
@@ -460,6 +467,7 @@ const ITEM_EFFECT_SCOPE=Object.freeze({speed:'self',cloak:'self',clone:'hunter-d
 return {ITEM_DEFS,ITEM_TYPES,PLAYER_ITEMS,HUNTER_ITEMS,SUPPLY_COUNT,EXTRA_BALLOON_COUNT,SUPPLY_CAPACITY,INK,HUNT_FIELDS,HOOK_POLES,itemIcon,ITEM_EFFECT_SCOPE};
 })();
 const __tagModule9=(()=>{
+const {usesBasinTerrain}=__tagModule3;
 const {makeCornerStairs,cornerStairHeight,cornerStairReserved}=__tagModule10;
 // New hunt-world physics under construction. The live v13 preview stays untouched.
 // Shared roster and timing; coordinate scale follows the canonical .36-scale Ren model.
@@ -554,13 +562,76 @@ const WORLD_BLOCKS=Object.freeze([...Array.from({length:30},(_,i)=>{const col=i%
  ...courtyardParts(),...WORLD_GARDEN_BEDS]);
 const WORLD_TREES=Object.freeze(Array.from({length:100},(_,i)=>({x:-292+(i%10)*61,z:-222+Math.floor(i/10)*49,r:2.8,h:11})).filter(p=>!cornerStairReserved(p.x,p.z,WORLD_CORNER_STAIRS,p.r+7)&&!(Math.abs(p.x-112)<100&&Math.abs(p.z+180)<50)&&(((p.x-WORLD_BASIN.x)/WORLD_BASIN.rx)**2+((p.z-WORLD_BASIN.z)/WORLD_BASIN.rz)**2>1.15)&&(Math.abs(p.x-WORLD_GARDEN.x)>WORLD_GARDEN.halfW||Math.abs(p.z-WORLD_GARDEN.z)>WORLD_GARDEN.halfD)&&Math.abs(p.x)>=25&&Math.abs(p.z)>=22&&WORLD_BLOCKS.every(b=>Math.abs(p.x-b.x)>b.w/2+8||Math.abs(p.z-b.z)>b.d/2+8)&&Math.abs(p.x-260)>=23&&WORLD_PATHS.every(r=>Math.abs(p.x-r.x)>r.w/2+6||Math.abs(p.z-r.z)>r.d/2+6)).map(p=>Object.freeze({...p,y:worldGroundHeight(p.x,p.z)})));
 
-function worldHeight(x,z){let ground=Math.max(worldGroundHeight(x,z),cornerStairHeight(x,z,WORLD_CORNER_STAIRS));for(const t of WORLD_JUMP_STEPS){if(Math.abs(x-t.x)<=t.w/2){if(Math.abs(z-t.z)<=t.d/2)ground=Math.max(ground,t.h);else if(z<t.z-t.d/2&&z>t.z-t.d/2-t.ramp)ground=Math.max(ground,t.h*(z-(t.z-t.d/2-t.ramp))/t.ramp);}}if(Math.abs(x-deck.x)>deck.w/2)return ground;const az=Math.abs(z);return Math.max(ground,az<=deck.length/2?deck.h:az<deck.length/2+deck.ramp?deck.h*(1-(az-deck.length/2)/deck.ramp):0);}
+let useBasinFloor=false;
+let basinNavigation;
+function withHuntTerrain(rules,run){
+ const priorFloor=useBasinFloor,priorNavigation=worldNavigation;
+ useBasinFloor=usesBasinTerrain(rules);
+ try{
+  worldNavigation=useBasinFloor?(basinNavigation??=makeWorldNavigation()):originalNavigation;
+  return run();
+ }finally{
+  useBasinFloor=priorFloor;
+  worldNavigation=priorNavigation;
+ }
+}
+function worldHeight(x,z){let ground=worldGroundHeight(x,z);
+ // Only the basin is below the base plane, beyond the raised route footprints.
+ if(useBasinFloor&&ground<0)return ground;
+ ground=Math.max(ground,cornerStairHeight(x,z,WORLD_CORNER_STAIRS));for(const t of WORLD_JUMP_STEPS){if(Math.abs(x-t.x)<=t.w/2){if(Math.abs(z-t.z)<=t.d/2)ground=Math.max(ground,t.h);else if(z<t.z-t.d/2&&z>t.z-t.d/2-t.ramp)ground=Math.max(ground,t.h*(z-(t.z-t.d/2-t.ramp))/t.ramp);}}if(Math.abs(x-deck.x)>deck.w/2)return ground;const az=Math.abs(z);return Math.max(ground,az<=deck.length/2?deck.h:az<deck.length/2+deck.ramp?deck.h*(1-(az-deck.length/2)/deck.ramp):0);}
 function worldSurface(x,z){if(WORLD_PATHS.some(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2))return'grip';return WORLD_ICE_LOOP.some(p=>Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2)||((x-WORLD_BASIN.x)/WORLD_BASIN.rx)**2+((z-WORLD_BASIN.z)/WORLD_BASIN.rz)**2<1?'ice':'grip';}
 function worldValid(p,padding=BODY.radius){return Math.abs(p.x)<WORLD.width/2-padding&&Math.abs(p.z)<WORLD.depth/2-padding&&WORLD_BLOCKS.every(b=>(p.y??worldHeight(p.x,p.z))+5.4<=(b.base??0)+.001||Math.abs(p.x-b.x)>b.w/2+padding||Math.abs(p.z-b.z)>b.d/2+padding)&&WORLD_TREES.every(t=>Math.hypot(p.x-t.x,p.z-t.z)>t.r+padding)&&HOOK_POLES.every(t=>(p.y??worldHeight(p.x,p.z))>worldHeight(t.x,t.z)+4||Math.hypot(p.x-t.x,p.z-t.z)>.65+padding); }
 // Slab intersection tests the whole segment; roof/floor separation cannot tag through a wall.
 // Immutable broad-phase bounds are shared by navigation, sight and camera rays.
 // The narrow phase retains the same divisions, axis order and contact rules.
 const sightBoxes=WORLD_BLOCKS.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,minY:b.base??0,maxY:(b.base??0)+b.h}));
+// The rail models and dive collision share the same dimensions and heights.
+function makePerimeterRails(){
+ const flat=[],raised=[];
+ function add(x,z,alongX){
+  const elevated=[-9,0,9].some(offset=>worldHeight(
+   x+(alongX?offset:0),z+(alongX?0:offset))>.05);
+  if(!elevated){flat.push([x,1,z,alongX?19:1,2,alongX?1:19]);return;}
+  for(let offset=-8;offset<=8;offset+=4){
+   const px=x+(alongX?offset:0),pz=z+(alongX?0:offset);
+   if(Math.abs(px)>WORLD.width/2||Math.abs(pz)>WORLD.depth/2)continue;
+   const floor=worldHeight(px,pz);
+   raised.push([px,floor+1.05,pz,alongX?3.7:1,2.1,alongX?1:3.7]);
+  }
+ }
+ const xSide=WORLD.width/2,zSide=WORLD.depth/2;
+ for(let x=-xSide;x<=xSide;x+=20)for(const z of [-zSide,zSide])add(x,z,true);
+ for(let z=-zSide+10;z<=zSide-10;z+=20)for(const x of [-xSide,xSide])add(x,z,false);
+ return {flat,raised};
+}
+const WORLD_PERIMETER_RAILS=makePerimeterRails();
+const perimeterRailBoxes=[...WORLD_PERIMETER_RAILS.flat,...WORLD_PERIMETER_RAILS.raised].map(
+ ([x,y,z,w,h,d])=>({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2})
+);
+const diveWallsAndRails=[...sightBoxes,...perimeterRailBoxes];
+// Keep an extended dive pose on the same side of the wall as the actor.
+// The running and navigation collision radius is unchanged.
+function worldDiveWallOffset(actor,bounds,includeRails=false){
+ let x=0,z=0;
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  const touchesPerimeter=Math.max(Math.abs(bounds.minX+x),Math.abs(bounds.maxX+x))>WORLD.width/2-.5||
+   Math.max(Math.abs(bounds.minZ+z),Math.abs(bounds.maxZ+z))>WORLD.depth/2-.5;
+  const surfaces=includeRails&&touchesPerimeter?diveWallsAndRails:sightBoxes;
+  for(const wall of surfaces){
+   const left=bounds.minX+x,right=bounds.maxX+x,near=bounds.minZ+z,far=bounds.maxZ+z;
+   if(right<=wall.minX||left>=wall.maxX||far<=wall.minZ||near>=wall.maxZ||bounds.maxY<=wall.minY||bounds.minY>=wall.maxY)continue;
+   // At a corner, use the face that requires the smallest correction.
+   let dx=actor.x<=wall.minX?wall.minX-right-.02:actor.x>=wall.maxX?wall.maxX-left+.02:0;
+   let dz=actor.z<=wall.minZ?wall.minZ-far-.02:actor.z>=wall.maxZ?wall.maxZ-near+.02:0;
+   if(dx&&dz){if(Math.abs(dx)<=Math.abs(dz))dz=0;else dx=0;}
+   if(dx||dz){x+=dx;z+=dz;changed=true;}
+  }
+  if(!changed)break;
+ }
+ return {x,z};
+}
+
 const sightRaisedGround=[...WORLD_CORNER_STAIRS.map(c=>({minX:Math.min(c.x,c.x-c.sx*c.reach),maxX:Math.max(c.x,c.x-c.sx*c.reach),minZ:Math.min(c.z,c.z-c.sz*c.reach),maxZ:Math.max(c.z,c.z-c.sz*c.reach)})),...WORLD_JUMP_STEPS.map(t=>({minX:t.x-t.w/2,maxX:t.x+t.w/2,minZ:t.z-t.d/2-t.ramp,maxZ:t.z+t.d/2})),
  {minX:WORLD_HILL.x-WORLD_HILL.rx-WORLD_HILL.cell,maxX:WORLD_HILL.x+WORLD_HILL.rx+WORLD_HILL.cell,minZ:WORLD_HILL.z-WORLD_HILL.rz-WORLD_HILL.cell,maxZ:WORLD_HILL.z+WORLD_HILL.rz+WORLD_HILL.cell},
  {minX:WORLD_RISE.x-WORLD_RISE.halfW-WORLD_HILL.cell,maxX:WORLD_RISE.x+WORLD_RISE.halfW+WORLD_HILL.cell,minZ:WORLD_RISE.z-WORLD_RISE.halfD-WORLD_HILL.cell,maxZ:WORLD_RISE.z+WORLD_RISE.halfD+WORLD_HILL.cell},
@@ -715,30 +786,44 @@ function worldTraversable(a,b,padding=BODY.radius+.2){
  // inward even when the planning margin is wider than its actual radius.
  if(Math.abs(b.x)>WORLD.width/2-padding||Math.abs(b.z)>WORLD.depth/2-padding)return false;
  if(!worldSight({...a,y:worldHeight(a.x,a.z)+2},{...b,y:worldHeight(b.x,b.z)+2},padding))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*2));let h=worldHeight(a.x,a.z);for(let i=1;i<=steps;i++){const t=i/steps,next=worldHeight(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(Math.abs(next-h)>.3)return false;h=next;}return true;}
-// A fixed sparse graph, built once. Search runs on decisions, never once per render frame.
-const WORLD_NODES=[];for(let z=-224;z<=224;z+=16)for(let x=-304;x<=304;x+=16)if(worldValid({x,z},BODY.radius+1))WORLD_NODES.push({x,z,y:worldHeight(x,z)});
-const worldCell=new Map(WORLD_NODES.map((n,i)=>[n.x+','+n.z,i]));
-const WORLD_LINKS=WORLD_NODES.map(a=>{const list=[];for(const [dx,dz]of[[16,0],[-16,0],[0,16],[0,-16],[16,16],[16,-16],[-16,16],[-16,-16]]){const i=worldCell.get((a.x+dx)+','+(a.z+dz));if(i===undefined)continue;const b=WORLD_NODES[i];if(Math.abs(b.y-a.y)/Math.hypot(dx,dz)<.32&&worldTraversable(a,b))list.push(i);}return list;});
+// Height, connectivity and edge caches must come from the same terrain.
+function makeWorldNavigation(){
+ const nodes=[];
+ for(let z=-224;z<=224;z+=16)for(let x=-304;x<=304;x+=16){
+  if(worldValid({x,z},BODY.radius+1))nodes.push({x,z,y:worldHeight(x,z)});
+ }
+ const cells=new Map(nodes.map((node,i)=>[node.x+','+node.z,i]));
+ const links=nodes.map(a=>{
+  const list=[];
+  for(const [dx,dz]of[[16,0],[-16,0],[0,16],[0,-16],[16,16],[16,-16],[-16,16],[-16,-16]]){
+   const i=cells.get((a.x+dx)+','+(a.z+dz));
+   if(i===undefined)continue;
+   const b=nodes[i];
+   if(Math.abs(b.y-a.y)/Math.hypot(dx,dz)<.32&&worldTraversable(a,b))list.push(i);
+  }
+  return list;
+ });
+ return {nodes,cells,links,clearance:new Map(),widths:new Map(),samples:new Map()};
+}
+const originalNavigation=makeWorldNavigation();
+let worldNavigation=originalNavigation;
 function segmentClearance(a,b){const dx=b.x-a.x,dz=b.z-a.z,length=dx*dx+dz*dz||1,point=(x,z)=>{const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/length,0,1);return Math.hypot(a.x+dx*t-x,a.z+dz*t-z);};let clearance=Infinity;for(const box of WORLD_BLOCKS){if(Math.max(a.y??0,b.y??0)+5.4<=(box.base??0)+.001)continue;const hx=box.w/2,hz=box.d/2;for(const p of[a,b])clearance=Math.min(clearance,Math.hypot(Math.max(Math.abs(p.x-box.x)-hx,0),Math.max(Math.abs(p.z-box.z)-hz,0)));for(const x of[box.x-hx,box.x+hx])for(const z of[box.z-hz,box.z+hz])clearance=Math.min(clearance,point(x,z));}for(const tree of WORLD_TREES)clearance=Math.min(clearance,point(tree.x,tree.z)-tree.r);return clearance;}
-const worldEdgeCache=new Map();
 // The player and CPU need at most two widths. Keep exact physical clearance,
 // including square wall corners, without rounding a body into a larger size.
-const worldWidthCaches=new Map();
 function worldWidthEdges(padding){
- let edges=worldWidthCaches.get(padding);
- if(!edges){if(worldWidthCaches.size>=4)worldWidthCaches.delete(worldWidthCaches.keys().next().value);edges=new Map();worldWidthCaches.set(padding,edges);}
+ let edges=worldNavigation.widths.get(padding);
+ if(!edges){if(worldNavigation.widths.size>=4)worldNavigation.widths.delete(worldNavigation.widths.keys().next().value);edges=new Map();worldNavigation.widths.set(padding,edges);}
  return edges;
 }
-const WORLD_NAV_COUNT=WORLD_NODES.length;
-function worldNear(p,padding,cornerAccess,reverse=false){const candidates=[],gx=Math.round(p.x/16)*16,gz=Math.round(p.z/16)*16,h=worldHeight(p.x,p.z);for(let dz=-32;dz<=32;dz+=16)for(let dx=-32;dx<=32;dx+=16){const i=worldCell.get((gx+dx)+','+(gz+dz));if(i===undefined)continue;const n=WORLD_NODES[i];candidates.push({i,d:Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-h)*4});}candidates.sort((a,b)=>a.d-b.d);for(const c of candidates)if((!reverse||cornerAccess===undefined||worldCornerIndex(WORLD_NODES[c.i])<0||worldCornerIndex(WORLD_NODES[c.i])===cornerAccess)&&worldValid(WORLD_NODES[c.i],padding)&&worldCornerPathAllowed(reverse?WORLD_NODES[c.i]:p,reverse?p:WORLD_NODES[c.i],cornerAccess)&&worldTraversable(p,WORLD_NODES[c.i],Math.max(0,padding-.25)))return c.i;return -1;}
+const WORLD_NAV_COUNT=originalNavigation.nodes.length;
+function worldNear(p,padding,cornerAccess,reverse=false){const candidates=[],gx=Math.round(p.x/16)*16,gz=Math.round(p.z/16)*16,h=worldHeight(p.x,p.z);for(let dz=-32;dz<=32;dz+=16)for(let dx=-32;dx<=32;dx+=16){const i=worldNavigation.cells.get((gx+dx)+','+(gz+dz));if(i===undefined)continue;const n=worldNavigation.nodes[i];candidates.push({i,d:Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-h)*4});}candidates.sort((a,b)=>a.d-b.d);for(const c of candidates)if((!reverse||cornerAccess===undefined||worldCornerIndex(worldNavigation.nodes[c.i])<0||worldCornerIndex(worldNavigation.nodes[c.i])===cornerAccess)&&worldValid(worldNavigation.nodes[c.i],padding)&&worldCornerPathAllowed(reverse?worldNavigation.nodes[c.i]:p,reverse?p:worldNavigation.nodes[c.i],cornerAccess)&&worldTraversable(p,worldNavigation.nodes[c.i],Math.max(0,padding-.25)))return c.i;return -1;}
 // Geometry-only edge samples are shared across bodies; the cache is limited to graph edges.
-const worldTravelCache=new Map();
 function routeSamples(a,b){
- const ai=worldCell.get(a.x+','+a.z),bi=worldCell.get(b.x+','+b.z),cacheable=WORLD_NODES[ai]===a&&WORLD_NODES[bi]===b&&WORLD_LINKS[ai].includes(bi),key=ai+'>'+bi;
- if(cacheable&&worldTravelCache.has(key))return worldTravelCache.get(key);
+ const ai=worldNavigation.cells.get(a.x+','+a.z),bi=worldNavigation.cells.get(b.x+','+b.z),cacheable=worldNavigation.nodes[ai]===a&&worldNavigation.nodes[bi]===b&&worldNavigation.links[ai].includes(bi),key=ai+'>'+bi;
+ if(cacheable&&worldNavigation.samples.has(key))return worldNavigation.samples.get(key);
  const length=Math.hypot(b.x-a.x,b.z-a.z),count=Math.max(1,Math.ceil(length/4)),rows=[];
  for(let i=0;i<count;i++){const t=i/count,u=(i+1)/count,m=(t+u)/2,x=a.x+(b.x-a.x)*m,z=a.z+(b.z-a.z)*m,d=length/count;rows.push({length:d,grip:worldSurface(x,z)==='grip',grade:d?(worldHeight(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u)-worldHeight(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))/d:0});}
- if(cacheable)worldTravelCache.set(key,rows);return rows;
+ if(cacheable)worldNavigation.samples.set(key,rows);return rows;
 }
 const worldTravelMemos=new Map();
 function routeConfig(a){const t=a.tuning??{},top=BODY.dash*(a.dashScale??1)*(t.speed??1),accel=100*(t.accel??1),iceDrive=BODY.accel*(t.accel??1)*WORLD_DASH_FORCE,brake=t.brake??1,key=top+':'+accel+':'+brake;let memo=worldTravelMemos.get(key);if(!memo){if(worldTravelMemos.size>=4)worldTravelMemos.delete(worldTravelMemos.keys().next().value);memo=new WeakMap();worldTravelMemos.set(key,memo);}return{top,accel,iceDrive,turn:t.turn??1,brake,vx:a.vx??0,vz:a.vz??0,memo};}
@@ -754,16 +839,16 @@ function routePush(heap,item){let at=heap.length;heap.push(item);while(at){const
 function routePop(heap){const first=heap[0],last=heap.pop();if(heap.length){let at=0;while(at*2+1<heap.length){let child=at*2+1;if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;if(heap[child].f>=last.f)break;heap[at]=heap[child];at=child;}heap[at]=last;}return first;}
 function worldRoute(a,b,cornerAccess){
  const padding=(a.radius??2.7)+.2,start=worldNear(a,padding,cornerAccess),end=worldNear(b,padding,cornerAccess,true);if(start<0||end<0)return[];
- const widthEdges=worldWidthEdges(padding),config=routeConfig(a),fastest=Math.max(config.top+3,Math.hypot(config.vx,config.vz)),heuristic=i=>Math.hypot(WORLD_NODES[i].x-WORLD_NODES[end].x,WORLD_NODES[i].z-WORLD_NODES[end].z)/fastest,cost=new Float64Array(WORLD_NODES.length).fill(Infinity),prev=new Int32Array(WORLD_NODES.length).fill(-1),heap=[];
+ const widthEdges=worldWidthEdges(padding),config=routeConfig(a),fastest=Math.max(config.top+3,Math.hypot(config.vx,config.vz)),heuristic=i=>Math.hypot(worldNavigation.nodes[i].x-worldNavigation.nodes[end].x,worldNavigation.nodes[i].z-worldNavigation.nodes[end].z)/fastest,cost=new Float64Array(worldNavigation.nodes.length).fill(Infinity),prev=new Int32Array(worldNavigation.nodes.length).fill(-1),heap=[];
  cost[start]=0;routePush(heap,{i:start,g:0,f:heuristic(start)});let at=-1,visits=0;
- while(heap.length&&visits<WORLD_NODES.length*3){const item=routePop(heap);if(item.g!==cost[item.i])continue;at=item.i;visits++;if(at===end)break;
-  for(const i of WORLD_LINKS[at]){const edge=Math.min(at,i)+':'+Math.max(at,i);let clearance=worldEdgeCache.get(edge);if(clearance===undefined){clearance=segmentClearance(WORLD_NODES[at],WORLD_NODES[i]);worldEdgeCache.set(edge,clearance);}if(clearance<padding)continue;
-   let allowed=widthEdges.get(edge);if(allowed===undefined){allowed=worldTraversable(WORLD_NODES[at],WORLD_NODES[i],padding);widthEdges.set(edge,allowed);}if(!allowed||!worldCornerPathAllowed(WORLD_NODES[at],WORLD_NODES[i],cornerAccess))continue;
-   const from=WORLD_NODES[at],to=WORLD_NODES[i],prior=prev[at]>=0?WORLD_NODES[prev[at]]:a,c=cost[at]+segmentSeconds(config,from,to,prior,prev[at]<0);
+ while(heap.length&&visits<worldNavigation.nodes.length*3){const item=routePop(heap);if(item.g!==cost[item.i])continue;at=item.i;visits++;if(at===end)break;
+  for(const i of worldNavigation.links[at]){const edge=Math.min(at,i)+':'+Math.max(at,i);let clearance=worldNavigation.clearance.get(edge);if(clearance===undefined){clearance=segmentClearance(worldNavigation.nodes[at],worldNavigation.nodes[i]);worldNavigation.clearance.set(edge,clearance);}if(clearance<padding)continue;
+   let allowed=widthEdges.get(edge);if(allowed===undefined){allowed=worldTraversable(worldNavigation.nodes[at],worldNavigation.nodes[i],padding);widthEdges.set(edge,allowed);}if(!allowed||!worldCornerPathAllowed(worldNavigation.nodes[at],worldNavigation.nodes[i],cornerAccess))continue;
+   const from=worldNavigation.nodes[at],to=worldNavigation.nodes[i],prior=prev[at]>=0?worldNavigation.nodes[prev[at]]:a,c=cost[at]+segmentSeconds(config,from,to,prior,prev[at]<0);
    if(c<cost[i]){cost[i]=c;prev[i]=at;routePush(heap,{i,g:c,f:c+heuristic(i)});}
   }
  }
- if(at!==end)return[];const path=[WORLD_NODES[end]];while(at!==start){at=prev[at];if(at<0)return[];path.push(WORLD_NODES[at]);}
+ if(at!==end)return[];const path=[worldNavigation.nodes[end]];while(at!==start){at=prev[at];if(at<0)return[];path.push(worldNavigation.nodes[at]);}
  const route=path.reverse(),endNode=route.at(-1),endHeight=worldHeight(b.x,b.z);if(worldValid(b,padding)&&Math.abs(endHeight-endNode.y)<=Math.hypot(b.x-endNode.x,b.z-endNode.z)*.32+.01&&worldTraversable(endNode,b,padding)&&worldCornerPathAllowed(endNode,b,cornerAccess))route.push({x:b.x,z:b.z,y:endHeight});return route;
 }
 
@@ -828,8 +913,8 @@ function deckRampRoute(a,target,preferredEnd=0,stable=false){
 function steerHuntRoute(a,path,at,sprint){
  const goal=path[at]??a,next=path[at+1];
  let memo=worldSteeringMemos.get(a);
- if(!memo||memo.path!==path||memo.at!==at||memo.radius!==a.radius){
-  memo={path,at,radius:a.radius,room:steeringRoom(a,goal,next)};worldSteeringMemos.set(a,memo);
+ if(!memo||memo.path!==path||memo.at!==at||memo.radius!==a.radius||memo.navigation!==worldNavigation){
+  memo={path,at,radius:a.radius,navigation:worldNavigation,room:steeringRoom(a,goal,next)};worldSteeringMemos.set(a,memo);
  }
  return worldSteering(a,goal,next,{sprint,room:memo.room});
 }
@@ -860,7 +945,7 @@ function worldRouteLookahead(a,path,start=0,threat=null,cornerAccess){
  return at;
 }
 function worldSearchPlan(seen,radius=2.7,{role,reserved=[],cornerAccess}={}){
- const candidates=WORLD_NODES.filter(n=>{const d=Math.hypot(n.x-seen.x,n.z-seen.z);return d>=22&&d<=62&&worldValid(n,radius+.2)&&(cornerAccess===undefined||worldCornerIndex(n)<0||worldCornerIndex(n)===cornerAccess);}),heading=Math.atan2(seen.vx??0,seen.vz??1),used=new Set(),plan=[];
+ const candidates=worldNavigation.nodes.filter(n=>{const d=Math.hypot(n.x-seen.x,n.z-seen.z);return d>=22&&d<=62&&worldValid(n,radius+.2)&&(cornerAccess===undefined||worldCornerIndex(n)<0||worldCornerIndex(n)===cornerAccess);}),heading=Math.atan2(seen.vx??0,seen.vz??1),used=new Set(),plan=[];
  const offsets=role==='intercept'?[.8,-.8,0,1.8,-1.8,Math.PI]:role==='patrol'?[-1.8,1.8,Math.PI,-.8,.8,0]:[0,.8,-.8,1.8,-1.8,Math.PI];
  for(const offset of offsets){let best=-Infinity,pick;
   for(const n of candidates){if(used.has(n))continue;const dx=n.x-seen.x,dz=n.z-seen.z,d=Math.hypot(dx,dz),occupied=plan.length===0?reserved.reduce((penalty,p)=>penalty+Math.max(0,24-Math.hypot(n.x-p.x,n.z-p.z))*1.6,0):0;
@@ -869,7 +954,7 @@ function worldSearchPlan(seen,radius=2.7,{role,reserved=[],cornerAccess}={}){
   }if(pick){used.add(pick);plan.push({...pick});}
  }return plan;
 }
-function localPatrol(a,m,cornerAccess){m.patrol=(m.patrol??0)+1;const angle=m.patrol*2.399963,tx=a.x+Math.sin(angle)*45,tz=a.z+Math.cos(angle)*45;let best=Infinity,pick=a;for(const n of WORLD_NODES){const d=Math.hypot(n.x-a.x,n.z-a.z);if(d<20||d>70||!worldValid(n,(a.radius??2.7)+.2)||cornerAccess!==undefined&&worldCornerIndex(n)>=0&&worldCornerIndex(n)!==cornerAccess)continue;const score=Math.hypot(n.x-tx,n.z-tz)+Math.abs(n.y-a.y)*2;if(score<best){best=score;pick=n;}}return {...pick};}
+function localPatrol(a,m,cornerAccess){m.patrol=(m.patrol??0)+1;const angle=m.patrol*2.399963,tx=a.x+Math.sin(angle)*45,tz=a.z+Math.cos(angle)*45;let best=Infinity,pick=a;for(const n of worldNavigation.nodes){const d=Math.hypot(n.x-a.x,n.z-a.z);if(d<20||d>70||!worldValid(n,(a.radius??2.7)+.2)||cornerAccess!==undefined&&worldCornerIndex(n)>=0&&worldCornerIndex(n)!==cornerAccess)continue;const score=Math.hypot(n.x-tx,n.z-tz)+Math.abs(n.y-a.y)*2;if(score<best){best=score;pick=n;}}return {...pick};}
 // Inspect the real escape route, not just its endpoint. Only visible threats enter this planner.
 function worldEscapeClearance(a,threat,path,horizon=80){
  if(!path.length)return -Infinity;
@@ -883,15 +968,15 @@ function worldEscapePlan(a,threat,preferred){
  let best=plan(preferred);const gap=Math.hypot(a.x-threat.x,a.z-threat.z),safe=Math.max((a.radius??2.7)+(threat.radius??2.7)+5,Math.min(28,gap*.6));
  if(best.clearance>=safe)return best;
  // At most one alternative per direction; normal open-ground decisions need only one route.
- const sectors=new Array(8);for(const n of WORLD_NODES){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>65||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||score(n)>score(sectors[sector]))sectors[sector]=n;}
+ const sectors=new Array(8);for(const n of worldNavigation.nodes){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>65||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||score(n)>score(sectors[sector]))sectors[sector]=n;}
  for(const n of sectors.filter(Boolean).sort((a,b)=>score(b)-score(a))){const candidate=plan(n);if(candidate.clearance>best.clearance+.001||Math.abs(candidate.clearance-best.clearance)<=.001&&score(n)>score(best.target))best=candidate;if(best.clearance>=safe)break;}
  return best;
 }
 // Bounded team evasion uses only observations supplied by the runner's senses.
 function worldEscapeTeamPlan(a,threats,prior){
  const forecasts=threats.map(t=>{const cap=Math.min(1,24/(Math.hypot(t.vx??0,t.vz??0)||1)),p={x:t.x+(t.vx??0)*cap*1.2,z:t.z+(t.vz??0)*cap*1.2,y:t.y};return{...t,end:worldTraversable(t,p,(t.radius??2.7)-.05)?p:t};}),top=BODY.dash*(a.tuning?.speed??1),endpoint=n=>Math.min(...forecasts.map(t=>Math.min(Math.hypot(n.x-t.x,n.z-t.z),Math.hypot(n.x-t.end.x,n.z-t.end.z))-(a.radius+t.radius)))-Math.hypot(n.x-a.x,n.z-a.z)*.2;
- const sectors=new Array(8);for(const n of WORLD_NODES){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>88||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||endpoint(n)>endpoint(sectors[sector]))sectors[sector]=n;}
- const choices=[];if(prior&&Math.hypot(prior.x-a.x,prior.z-a.z)>12&&Math.hypot(prior.x-a.x,prior.z-a.z)<100&&worldValid(prior,a.radius+.2))choices.push(prior);const velocity=Math.hypot(a.vx,a.vz);if(velocity>3){const forward={x:a.x+a.vx/velocity*60,z:a.z+a.vz/velocity*60},coast=WORLD_NODES.filter(n=>Math.hypot(n.x-forward.x,n.z-forward.z)<18&&worldValid(n,a.radius+.2)).sort((x,y)=>Math.hypot(x.x-forward.x,x.z-forward.z)-Math.hypot(y.x-forward.x,y.z-forward.z))[0];if(coast)choices.push(coast);}for(const n of sectors.filter(Boolean).sort((a,b)=>endpoint(b)-endpoint(a)))if(choices.length<6&&!choices.includes(n))choices.push(n);
+ const sectors=new Array(8);for(const n of worldNavigation.nodes){const dx=n.x-a.x,dz=n.z-a.z,d=Math.hypot(dx,dz);if(d<22||d>88||!worldValid(n,(a.radius??2.7)+.2))continue;const sector=Math.floor((Math.atan2(dz,dx)+Math.PI)*4/Math.PI)%8;if(!sectors[sector]||endpoint(n)>endpoint(sectors[sector]))sectors[sector]=n;}
+ const choices=[];if(prior&&Math.hypot(prior.x-a.x,prior.z-a.z)>12&&Math.hypot(prior.x-a.x,prior.z-a.z)<100&&worldValid(prior,a.radius+.2))choices.push(prior);const velocity=Math.hypot(a.vx,a.vz);if(velocity>3){const forward={x:a.x+a.vx/velocity*60,z:a.z+a.vz/velocity*60},coast=worldNavigation.nodes.filter(n=>Math.hypot(n.x-forward.x,n.z-forward.z)<18&&worldValid(n,a.radius+.2)).sort((x,y)=>Math.hypot(x.x-forward.x,x.z-forward.z)-Math.hypot(y.x-forward.x,y.z-forward.z))[0];if(coast)choices.push(coast);}for(const n of sectors.filter(Boolean).sort((a,b)=>endpoint(b)-endpoint(a)))if(choices.length<6&&!choices.includes(n))choices.push(n);
  let best={target:a,path:[],clearance:-Infinity,score:-Infinity};
  for(const target of choices){const path=worldRoute(a,target);if(!path.length)continue;let from=a,travel=0,min=Infinity,sum=0,count=0;
   for(const to of path){const length=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(length/8));for(let i=1;i<=steps;i++){const fraction=i/steps,x=from.x+(to.x-from.x)*fraction,z=from.z+(to.z-from.z)*fraction,at=Math.min(1,(travel+length*fraction)/Math.max(8,top)/1.2),margin=Math.min(...forecasts.map(t=>Math.min(Math.hypot(x-t.x,z-t.z),Math.hypot(x-(t.x+(t.end.x-t.x)*at),z-(t.z+(t.end.z-t.z)*at)))-a.radius-t.radius));min=Math.min(min,margin);sum+=margin;count++;}travel+=length;from=to;if(travel>=48)break;}
@@ -1022,7 +1107,7 @@ function worldPilot(a,other,chasing,time,m,reachObserved=false,cornerAccess,corn
   }target=m.searchPlan[m.searchIndex%m.searchPlan.length];m.mode='search';}
  }
  else if(!chasing&&m.escapeThreats?.length){const escape=worldEscapeTeamPlan(a,m.escapeThreats,m.target);target=escape.target;plannedPath=escape.path;m.mode='escape';m.goalSince=time;}
- else if(!chasing&&visible){let best=-Infinity;const candidates=[];for(let i=0;i<WORLD_NODES.length;i+=3){const n=WORLD_NODES[i],distance=Math.hypot(n.x-a.x,n.z-a.z);if(distance<22||distance>75||!worldValid(n,(a.radius??2.7)+.2))continue;candidates.push({n,score:Math.hypot(n.x-other.x,n.z-other.z)-distance*.35});}candidates.sort((a,b)=>b.score-a.score);for(const c of candidates.slice(0,24)){const score=c.score+(worldSight({...other,y:other.y+3},{...c.n,y:c.n.y+3})?0:12+spec.cover*4);if(score>best){best=score;target=c.n;}}if(target){const escape=worldEscapePlan(a,other,target);target=escape.target;plannedPath=escape.path;}m.mode='escape';m.goalSince=time;
+ else if(!chasing&&visible){let best=-Infinity;const candidates=[];for(let i=0;i<worldNavigation.nodes.length;i+=3){const n=worldNavigation.nodes[i],distance=Math.hypot(n.x-a.x,n.z-a.z);if(distance<22||distance>75||!worldValid(n,(a.radius??2.7)+.2))continue;candidates.push({n,score:Math.hypot(n.x-other.x,n.z-other.z)-distance*.35});}candidates.sort((a,b)=>b.score-a.score);for(const c of candidates.slice(0,24)){const score=c.score+(worldSight({...other,y:other.y+3},{...c.n,y:c.n.y+3})?0:12+spec.cover*4);if(score>best){best=score;target=c.n;}}if(target){const escape=worldEscapePlan(a,other,target);target=escape.target;plannedPath=escape.path;}m.mode='escape';m.goalSince=time;
  }
  if(!target){if(m.target&&time-(m.goalSince??0)<4&&Math.hypot(a.x-m.target.x,a.z-m.target.z)>8&&m.stuck<3)target=m.target;else{target=localPatrol(a,m,cornerAccess);m.goalSince=time;}m.mode='patrol';}
  if(chasing&&reachObserved&&['pursuit','intercept','last-seen'].includes(m.mode))target=huntContactApproach(a,target);
@@ -1113,7 +1198,7 @@ function worldCameraPose(target,{yaw=0,pitch=.38,distance=31,minDistance=16,prev
 function worldCameraInput(memory,x,z,renderYaw){const length=Math.hypot(x,z);if(length>1){x/=length;z/=length;}const previous=Math.hypot(memory.x??0,memory.z??0),direction=length>1e-8&&previous>1e-8?(x*memory.x+z*memory.z)/(Math.hypot(x,z)*previous):1;if(length<.01||previous<.01||direction<.98)memory.yaw=renderYaw;memory.x=x;memory.z=z;const yaw=memory.yaw??renderYaw;return{x:x*Math.cos(yaw)+z*Math.sin(yaw),z:-x*Math.sin(yaw)+z*Math.cos(yaw)};}
 
 
-return {STEP,TAG_CHARACTERS,actor,opponentSpec,HUNT_REFERENCE_HEIGHT,HUNT_CHARACTER_HEIGHT,HUNT_MAP_SCALE,HUNT_JUMP,BODY,WORLD_RADII,WORLD_RULES,WORLD_DASH_FORCE,WORLD,WORLD_CORNER_STAIRS,worldNearCornerStairs,worldCornerIndex,worldCornerPathAllowed,worldForwardBlocked,WORLD_JUMP_STEPS,WORLD_HILL,WORLD_BASIN,WORLD_RISE,WORLD_ICE_LOOP,WORLD_DECK,WORLD_RIDGE,worldGroundHeight,worldGradient,worldBasinContours,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_PATHS,WORLD_COURTYARD,WORLD_BLOCKS,WORLD_TREES,worldHeight,worldSurface,worldValid,worldSight,worldMove,worldTraversable,WORLD_NAV_COUNT,worldRouteSeconds,worldRoute,worldRouteLookahead,worldSearchPlan,worldEscapeClearance,worldEscapePlan,worldEscapeTeamPlan,worldSteering,worldHuntAim,worldPilot,WORLD_STARTS,worldStart,worldNextStart,worldMatch,worldStep,worldCameraPose,worldCameraInput};
+return {STEP,TAG_CHARACTERS,actor,opponentSpec,HUNT_REFERENCE_HEIGHT,HUNT_CHARACTER_HEIGHT,HUNT_MAP_SCALE,HUNT_JUMP,BODY,WORLD_RADII,WORLD_RULES,WORLD_DASH_FORCE,WORLD,WORLD_CORNER_STAIRS,worldNearCornerStairs,worldCornerIndex,worldCornerPathAllowed,worldForwardBlocked,WORLD_JUMP_STEPS,WORLD_HILL,WORLD_BASIN,WORLD_RISE,WORLD_ICE_LOOP,WORLD_DECK,WORLD_RIDGE,worldGroundHeight,worldGradient,worldBasinContours,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_PATHS,WORLD_COURTYARD,WORLD_BLOCKS,WORLD_TREES,withHuntTerrain,worldHeight,worldSurface,worldValid,WORLD_PERIMETER_RAILS,worldDiveWallOffset,worldSight,worldMove,worldTraversable,WORLD_NAV_COUNT,worldRouteSeconds,worldRoute,worldRouteLookahead,worldSearchPlan,worldEscapeClearance,worldEscapePlan,worldEscapeTeamPlan,worldSteering,worldHuntAim,worldPilot,WORLD_STARTS,worldStart,worldNextStart,worldMatch,worldStep,worldCameraPose,worldCameraInput};
 })();
 const __tagModule8=(()=>{
 const {worldCameraPose,worldHeight,worldSight}=__tagModule9;
@@ -1178,43 +1263,75 @@ function createHuntSmoothCamera({plan=worldCameraPose,clear=clearRay}={}){
 return {easeHuntCamera,createHuntSmoothCamera};
 })();
 const __tagModule7=(()=>{
-const {createHuntSmoothCamera}=__tagModule8;
-const {worldCameraPose,worldSight}=__tagModule9;
-// A replay begins with its own establishing shot. The ordinary camera's
-// history remains available when returning to the result or starting again.
+const {createHuntSmoothCamera,easeHuntCamera}=__tagModule8;
+const {worldCameraPose,worldHeight,worldSight}=__tagModule9;
+
+const DEG=Math.PI/180;
+
+// Replays own their camera history, so returning to the game retains its angle.
 function createHuntReplayCamera({plan=worldCameraPose,clear}={}){
- const camera=createHuntSmoothCamera({plan,...(clear?{clear}:{})});let first=true,cuts=0,elevated=false;
- return{reset(){camera.reset();first=true;cuts=0;elevated=false;},update(target,options){
-  if(first){const shot=options.keepAngle?options:plan(target,{...options,previousYaw:options.yaw,maxTurn:Infinity});camera.reset({yaw:shot.yaw,pitch:shot.pitch});first=false;cuts++;}
-  const pose=camera.update(target,options);
-  if(!options.wide)return pose;
-  const minimum=options.minDistance;
-  elevated=pose.distance<minimum+(elevated?5:0);
+ const camera=createHuntSmoothCamera({plan,...(clear?{clear}:{})});
+ let first=true,cuts=0,elevated=false,lastElevatedPose=null;
+
+ function widePose(target,options,pose){
+  elevated=pose.distance<options.minDistance+(elevated?5:0);
   const seesSubjects=position=>!options.subjects||options.subjects.every(subject=>worldSight(subject,position));
-  if(!elevated&&seesSubjects(pose.position))return pose;
-  const distance=options.distance,yaw=pose.yaw;
-  const elevatedPose=pitch=>{
+  const seesTarget=position=>position.y>worldHeight(position.x,position.z)+.2&&worldSight(target,position,.8);
+  const poseAt=(pitch,distance)=>{
    const reach=distance*Math.cos(pitch);
-   const position={x:target.x+Math.sin(yaw)*reach,y:target.y+Math.sin(pitch)*distance,z:target.z+Math.cos(yaw)*reach};
+   const position={x:target.x+Math.sin(pose.yaw)*reach,y:target.y+Math.sin(pitch)*distance,z:target.z+Math.cos(pose.yaw)*reach};
    return{...pose,position,pitch,distance,adjusted:true};
   };
-  let anchorView=null;
-  for(const pitch of [1.08,1.22,1.36,1.48]){
-   if(pitch<pose.pitch)continue;
-   if(!elevated&&pitch-pose.pitch>.27)break;
-   const candidate=elevatedPose(pitch);
-   if(!worldSight(target,candidate.position,.8))continue;
-   if(seesSubjects(candidate.position))return candidate;
-   anchorView??=candidate;
+  function chooseView(){
+   if(!elevated&&seesSubjects(pose.position))return pose;
+   let anchorView=null;
+   for(const pitch of [1.08,1.22,1.36,1.48]){
+    if(pitch<pose.pitch)continue;
+    if(!elevated&&pitch-pose.pitch>.27)break;
+    const candidate=poseAt(pitch,options.distance);
+    if(!seesTarget(candidate.position))continue;
+    if(seesSubjects(candidate.position))return candidate;
+    anchorView??=candidate;
+   }
+   if(!elevated)return pose;
+   const overhead=poseAt(Math.PI/2-.015,options.distance);
+   const overheadClear=seesTarget(overhead.position);
+   if(overheadClear&&seesSubjects(overhead.position))return overhead;
+   if(anchorView)return anchorView;
+   // When a roof blocks the overhead view, clip it away for this shot.
+   return{...overhead,near:overheadClear ? .15 : options.distance-8};
   }
-  if(!elevated)return pose;
-  const overhead=elevatedPose(Math.PI/2-.015);
-  const overheadClear=worldSight(target,overhead.position,.8);
-  if(overheadClear&&seesSubjects(overhead.position))return overhead;
-  if(anchorView)return anchorView;
-  // Use a cutaway only when a roof also blocks the overhead view.
-  return{...overhead,near:overheadClear ? .15 : distance-8};
- },stats:()=>({...camera.stats(),cuts})};
+  const view=chooseView();
+  if(lastElevatedPose&&!view.near&&lastElevatedPose.pitch>=view.pitch){
+   const old=lastElevatedPose;
+   const pitch=Math.max(view.pitch,old.pitch-DEG,easeHuntCamera(old.pitch,view.pitch,options.dt,{rate:45*DEG}));
+   const distance=Math.max(view.distance,easeHuntCamera(old.distance,view.distance,options.dt,{rate:18,response:7}));
+   if(pitch-view.pitch>.01*DEG||Math.abs(distance-view.distance)>.01){
+    const next=poseAt(pitch,distance);
+    // Keep an elevated shot while the base camera catches up. If its path
+    // crosses a wall, use the clear shot rather than sliding through a wall.
+    if(seesTarget(next.position)&&seesSubjects(next.position)){
+     lastElevatedPose=next;
+     return next;
+    }
+   }
+  }
+  lastElevatedPose=view===pose?null:view;
+  return view;
+ }
+ return{
+  reset(){camera.reset();first=true;cuts=0;elevated=false;lastElevatedPose=null;},
+  update(target,options){
+   if(first){
+    const shot=options.keepAngle?options:plan(target,{...options,previousYaw:options.yaw,maxTurn:Infinity});
+    camera.reset({yaw:shot.yaw,pitch:shot.pitch});
+    first=false;cuts++;
+   }
+   const pose=camera.update(target,options);
+   return options.wide?widePose(target,options,pose):pose;
+  },
+  stats:()=>({...camera.stats(),cuts}),
+ };
 }
 
 return {createHuntReplayCamera};
@@ -1417,10 +1534,10 @@ return {huntTerrainTilt,HUNT_DIVE,startHuntDive,moveHuntDive,diveCanTouch,huntDi
 })();
 const __tagModule17=(()=>{
 const {HUNT_TOUCH_SHAPES}=__tagModule18;
-const {usesRenderedContact}=__tagModule3;
+const {usesRenderedContact,usesDiveWallContact,usesBasinTerrain,usesDiveRailContact}=__tagModule3;
 const {HUNT_RENDERED_TOUCH_UPDATES}=__tagModule19;
 const {trampolineSurface}=__tagModule20;
-const {worldHeight,worldSight}=__tagModule9;
+const {worldHeight,worldSight,worldDiveWallOffset}=__tagModule9;
 const {huntDiveTilt,huntTerrainTilt}=__tagModule21;
 const DEFAULT_TOUCH_SHAPE='white-michi-road-saber-ren';
 function huntTouchShapeKey(companion){return companion?['seed','sprout','young'].includes(companion.stage)?'companion-'+companion.stage:companion.artId:DEFAULT_TOUCH_SHAPE;}
@@ -1433,34 +1550,75 @@ function rotate([x,y,z],yaw,pitch,roll){
  const py=y*cp-z*sp,pz=y*sp+z*cp;
  return [x*cy+pz*sy,py,-x*sy+pz*cy];
 }
+function contactShape(actor,rendered){
+ const key=actor.contactKey??(validHuntTouchShape(actor.id)?actor.id:DEFAULT_TOUCH_SHAPE);
+ return {key,shape:(rendered?HUNT_RENDERED_TOUCH_UPDATES[key]:undefined)??HUNT_TOUCH_SHAPES[key]};
+}
+
+function divePose(actor,shape,match,rendered){
+ const angle=huntDiveTilt(actor.dive);
+ const sine=Math.sin(angle),pivot=2.7,back=-pivot*sine,yaw=actor.yaw;
+ const terrain=rendered?huntTerrainTilt(actor):null;
+ const pitch=angle+(terrain?.pitch??0),roll=terrain?.roll??0;
+ const position=[actor.x+Math.sin(yaw)*back,
+  actor.y+(shape.diveLift-pivot)*sine*sine+pivot*(1-Math.cos(angle)),
+  actor.z+Math.cos(yaw)*back];
+ const adjustWalls=usesDiveWallContact(match?.rules);
+ let correction=0;
+ const corners=adjustWalls?[]:null;
+ const [minX,minY,minZ,maxX,maxY,maxZ]=shape.bounds;
+ for(const x of[minX,maxX])for(const y of[minY,maxY])for(const z of[minZ,maxZ]){
+  const point=rotate([x,y,z],yaw,pitch,roll);
+  corners?.push(point);
+  const floorX=position[0]+point[0],floorZ=position[2]+point[2];
+  const floor=rendered?trampolineSurface(match,floorX,floorZ):worldHeight(floorX,floorZ);
+  correction=Math.max(correction,floor+.03-position[1]-point[1]);
+ }
+ if(adjustWalls){
+  const [x,y,z]=position;
+  const bounds={
+   minX:x+Math.min(...corners.map(point=>point[0])),maxX:x+Math.max(...corners.map(point=>point[0])),
+   minY:y+correction+Math.min(...corners.map(point=>point[1])),maxY:y+correction+Math.max(...corners.map(point=>point[1])),
+   minZ:z+Math.min(...corners.map(point=>point[2])),maxZ:z+Math.max(...corners.map(point=>point[2]))
+  };
+  const offset=worldDiveWallOffset(actor,bounds,usesDiveRailContact(match?.rules));
+  if(offset.x||offset.z){
+   position[0]+=offset.x;position[2]+=offset.z;
+   correction=0;
+   for(const point of corners){
+    const floor=trampolineSurface(match,position[0]+point[0],position[2]+point[2]);
+    correction=Math.max(correction,floor+.03-position[1]-point[1]);
+   }
+  }
+ }
+ position[1]+=correction;
+ return {position,pitch,yaw,roll};
+}
+
+// The current match and older replays use the same pose as their own contact rule.
+function huntDiveContactPose(actor,match){
+ const rendered=usesRenderedContact(match?.rules);
+ const {shape}=contactShape(actor,rendered);
+ return divePose(actor,shape,match,rendered);
+}
+
 // A conservative solid-body proxy, not the broad navigation/cape/hand radius.
 // The air sphere is inside the rotating body at every flip angle; no enlarged
 // upright catch volume remains around an airborne or somersaulting monster.
 function huntSolidBody(a,match){
  if(!a||![a.x,a.y,a.z,a.yaw??0].every(Number.isFinite))return null;
- const key=a.contactKey??(validHuntTouchShape(a.id)?a.id:DEFAULT_TOUCH_SHAPE);
  const rendered=usesRenderedContact(match?.rules);
- const b=(rendered?HUNT_RENDERED_TOUCH_UPDATES[key]:undefined)??HUNT_TOUCH_SHAPES[key];
+ const {key,shape:b}=contactShape(a,rendered);
  if(!b)return null;
  const speed=Math.hypot(a.vx??0,a.vz??0),dive=!!a.dive&&Number.isFinite(a.dive.age);
  const pose=dive?a.dive.age:a.grounded?Math.min(.07,speed*.0035)*.5:-1;
  const trampoline=rendered&&dive?match.trampoline:null;
- const signature=[a.x,a.y,a.z,a.yaw??0,pose,key,rendered,trampoline,trampoline?.used,a.grounded];
+ const signature=[a.x,a.y,a.z,a.yaw??0,pose,key,rendered,usesDiveWallContact(match?.rules),usesBasinTerrain(match?.rules),usesDiveRailContact(match?.rules),trampoline,trampoline?.used,a.grounded];
  const old=cache.get(a);
  if(old&&signature.every((n,i)=>n===old.signature[i]))return old.body;
  let pitch=0,roll=0,position=[a.x,a.y,a.z],centre=b.c,axes;
  if(dive){
-  const angle=huntDiveTilt(a.dive),sine=Math.sin(angle),pivot=2.7,back=-pivot*sine;
-  const terrain=rendered?huntTerrainTilt(a):null;
-  pitch=angle+(terrain?.pitch??0);roll=terrain?.roll??0;
-  position=[a.x+Math.sin(a.yaw)*back,a.y+(b.diveLift-pivot)*sine*sine+pivot*(1-Math.cos(angle)),a.z+Math.cos(a.yaw)*back];
-  let correction=0;
-  for(const x of[b.bounds[0],b.bounds[3]])for(const y of[b.bounds[1],b.bounds[4]])for(const z of[b.bounds[2],b.bounds[5]]){
-   const p=rotate([x,y,z],a.yaw,pitch,roll),floorX=position[0]+p[0],floorZ=position[2]+p[2];
-   const floor=rendered?trampolineSurface(match,floorX,floorZ):worldHeight(floorX,floorZ);
-   correction=Math.max(correction,floor+.03-position[1]-p[1]);
-  }
-  position[1]+=correction;
+  ({position,pitch,roll}=divePose(a,b,match,rendered));
   axes=b.axes.map(v=>Math.max(.08,v-.04));
  }else if(!a.grounded){axes=[b.inner-.06,b.inner-.06,b.inner-.06];}
  else{pitch=pose;centre=[b.c[0],b.c[1]-b.originY,b.c[2]];position[1]+=b.originY-.03;axes=b.axes.map(v=>Math.max(.08,v-.24));}
@@ -1491,7 +1649,7 @@ function huntBodiesTouch(a,b,match){
  return !!(x?.diveParts?.some(part=>contact(part,y))||y?.diveParts?.some(part=>contact(x,part)));
 }
 
-return {DEFAULT_TOUCH_SHAPE,huntTouchShapeKey,validHuntTouchShape,huntSolidBody,solidBodiesOverlap,huntBodiesTouch};
+return {DEFAULT_TOUCH_SHAPE,huntTouchShapeKey,validHuntTouchShape,huntDiveContactPose,huntSolidBody,solidBodiesOverlap,huntBodiesTouch};
 })();
 const __tagModule22=(()=>{
 const {huntInkTrailSuppressed}=__tagModule1;
@@ -1896,7 +2054,7 @@ return {createHuntRenderQuality};
 const __tagModule31=(()=>{
 // Rendering can disappear while a mobile browser still runs timers and input.
 // Suspend the existing round, never replace it or simulate hidden catch-up.
-function createHuntRenderRecovery({canvas,isActive,suspend,restore,onStatus=()=>{}}){
+function createHuntRenderRecovery({canvas,isActive,suspend,restore,prepareRestore=()=>true,onStatus=()=>{}}){
  let lost=false,resumePending=false,disposed=false,losses=0,restores=0;
  const publish=()=>onStatus({lost,resumePending,losses,restores});
  function onLost(event){
@@ -1906,7 +2064,7 @@ function createHuntRenderRecovery({canvas,isActive,suspend,restore,onStatus=()=>
   suspend();publish();
  }
  function onRestored(){
-  if(disposed||!lost)return;
+  if(disposed||!lost||!prepareRestore())return;
   const resume=resumePending;lost=false;resumePending=false;restores++;
   restore(resume);publish();
  }
@@ -2240,17 +2398,21 @@ function createLiveOutputAudio(audio){
 // A separate, game-only live window. OBS captures this window, not the desktop.
 function createLiveOutput({canvas,captureCanvas=()=>canvas,windowTarget=globalThis.window,makeAudio=()=>null,gameName='鬼ごっこ',onLost=()=>{},setTimer=setTimeout,clearTimer=clearTimeout}={}){
  const owner='imasora-live-'+Math.random().toString(36).slice(2);
- let child=null,stream=null,audio=null,check=null,video=null,ready=false,lastHud='',generation=0,audioRetryBlocked=false;
+ let child=null,outputDocument=null,stream=null,audio=null,check=null,video=null,ready=false,lastHud='',generation=0,audioRetryBlocked=false;
+ function ownsWindow(){
+  try{return !!child&&!child.closed&&child.document===outputDocument;}catch{return false;}
+ }
  function close(notify=false){
   generation++;
   const old=child,capture=stream,tap=audio?.tap,player=video;
-  child=null;stream=null;audio=null;video=null;ready=false;audioRetryBlocked=false;
+  const canClose=ownsWindow();
+  child=null;outputDocument=null;stream=null;audio=null;video=null;ready=false;audioRetryBlocked=false;
   if(check!==null)clearTimer(check);
   check=null;
   try{player?.pause();if(player)player.srcObject=null;}catch{}
   for(const track of capture?.getVideoTracks?.()??[])try{track.stop();}catch{}
   try{tap?.release();}catch{}
-  try{old?.close();}catch{}
+  if(canClose)try{old.close();}catch{}
   if(notify&&old)onLost();
  }
  function detachAudio(connection){
@@ -2287,16 +2449,22 @@ function createLiveOutput({canvas,captureCanvas=()=>canvas,windowTarget=globalTh
   check=setTimer(()=>{
    if(id!==generation)return;
    check=null;
-   if(!child||child.closed){close(true);return;}
+   if(!ownsWindow()){close(true);return;}
    if(audio?.tracks.some(track=>track.readyState==='ended'))detachAudio(audio);
    audioRetryBlocked=false;
    try{attachAudio();}catch{}
    watch();
   },500);
  }
- function open(){if(child&&!child.closed){child.focus();return true;}if(child)close(true);const source=captureCanvas();if(typeof source?.captureStream!=='function')throw Error('このブラウザでは配信用画面を作れません。OBSでゲームのウィンドウを選んでください。');
-  child=windowTarget.open('about:blank','imasora_walk_live_output_v1','popup,width=1280,height=720');if(!child)throw Error('配信用画面が開けません。ポップアップの設定を確認してください。');
-  try{const previous=child.document.documentElement?.dataset.liveOwner;if(previous&&previous!==owner){child=null;throw Error('別のゲームの配信用画面が開いています。先にそちらで配信を終了してください。');}}catch(e){child=null;throw e;}
+ function open(){if(ownsWindow()){child.focus();return true;}if(child)close(true);const source=captureCanvas();if(typeof source?.captureStream!=='function')throw Error('このブラウザでは配信用画面を作れません。OBSでゲームのウィンドウを選んでください。');
+  // Reuse the named window without navigating it before ownership is checked.
+  const popup=windowTarget.open('','imasora_walk_live_output_v1','popup,width=1280,height=720');
+  if(!popup)throw Error('配信用画面が開けません。ポップアップの設定を確認してください。');
+  let page;
+  try{page=popup.document;}catch{}
+  if(page?.documentElement?.dataset.liveOwner)throw Error('別のゲームの配信用画面が開いています。先にそちらで配信を終了してください。');
+  if(!page||page.URL&&page.URL!=='about:blank'||page.body?.firstElementChild)throw Error('配信用ではないページが開いています。そのウィンドウを閉じてからお試しください。');
+  child=popup;outputDocument=page;
 
   try{const id=++generation;lastHud='';const doc=child.document;doc.open();doc.write('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102231;color:white;font:600 18px system-ui}video{width:100%;height:100%;object-fit:contain}header{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;gap:18px;text-shadow:0 2px 5px #000}small{font-size:13px;opacity:.8}button{position:absolute;bottom:18px;right:20px;padding:10px 18px;border:0;border-radius:12px}#waiting{position:absolute;inset:0;display:grid;place-items:center;background:#102231}</style><video autoplay playsinline></video><header><span>イマソラーズウォーク <small>鬼ごっこ</small></span><span id="live-hud"></span></header><div id="waiting">ゲーム映像を準備中</div><button hidden>音を有効にする</button></html>');doc.close();if(doc.documentElement)doc.documentElement.dataset.liveOwner=owner;doc.title=LIVE_WINDOW_TITLE;doc.querySelector('small').textContent=String(gameName).slice(0,30);
    video=doc.querySelector('video');stream=source.captureStream(30);attachAudio();video.srcObject=stream;
@@ -2304,7 +2472,7 @@ function createLiveOutput({canvas,captureCanvas=()=>canvas,windowTarget=globalTh
    let playback=0;
    // A rejected play() may arrive after this popup is closed or replaced.
    // Both the output and the latest user activation must still own the reply.
-   const current=attempt=>id===generation&&child===openedChild&&!openedChild.closed&&video===player&&attempt===playback;
+   const current=attempt=>id===generation&&child===openedChild&&ownsWindow()&&video===player&&attempt===playback;
    const monitor=value=>{try{audio?.tap.monitor?.(value);}catch{}};
    function showPlaying(){
     ready=true;waiting.hidden=true;waiting.style.display='none';
@@ -2346,8 +2514,8 @@ function createLiveOutput({canvas,captureCanvas=()=>canvas,windowTarget=globalTh
    }
    enable.onclick=()=>{player.muted=false;void play();};void play();for(const track of stream.getVideoTracks())track.addEventListener?.('ended',()=>{if(id===generation)close(true);},{once:true});watch();return true;
   }catch(e){close();throw Error('配信用画面を準備できませんでした。');}}
- function update(text){if(!child||child.closed)return;try{attachAudio();}catch{}const value=String(text).slice(0,160);if(value===lastHud)return;lastHud=value;try{child.document.querySelector('#live-hud').textContent=value;}catch{close(true);}}
- return{open,close,update,get ready(){return ready&&!video?.paused&&!!child&&!child.closed&&stream?.getVideoTracks?.().some(t=>t.readyState==='live');},get opened(){return!!child&&!child.closed;}};
+ function update(text){if(!child)return;if(!ownsWindow()){close(true);return;}try{attachAudio();}catch{}const value=String(text).slice(0,160);if(value===lastHud)return;lastHud=value;try{outputDocument.querySelector('#live-hud').textContent=value;}catch{close(true);}}
+ return{open,close,update,get ready(){return ready&&!video?.paused&&ownsWindow()&&stream?.getVideoTracks?.().some(t=>t.readyState==='live');},get opened(){return ownsWindow();}};
 }
 
 return {createLiveOutputAudio,createLiveOutput};
@@ -2738,7 +2906,10 @@ function randomHuntStart(random,mode='escape'){
  for(let i=0;i<4;i++)random();const pick=n=>{const r=random();if(!Number.isFinite(r)||r<0||r>=1)throw Error('INVALID_START_RANDOM');return Math.floor(r*n);};
  let r,t;if(mode==='hunt'){const rows=leads[pick(20)],row=rows[pick(rows.length)];r=row.r;t=[...row.t];}else{r=pick(20);const rows=RANDOM_START_LAYOUTS[r];t=[...rows[pick(rows.length)]];for(let i=2;i>0;i--){const j=pick(i+1);[t[i],t[j]]=[t[j],t[i]];}}
  const runner={...RUNNER_STARTS[r]},hunters=t.map(i=>({...HUNTER_STARTS[i]})),all=[runner,...hunters];
- for(const p of all)if(!worldValid(p,6.2)||Math.abs(p.y-worldHeight(p.x,p.z))>.001)throw Error('UNSAFE_RANDOM_START');
+ for(const p of all){
+  p.y=worldHeight(p.x,p.z);
+  if(!worldValid(p,6.2))throw Error('UNSAFE_RANDOM_START');
+ }
  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(gap(all[i],all[j])<(i===0?MIN_OPPONENT_START_GAP:MIN_HUNTER_START_GAP)||worldSight({...all[i],y:all[i].y+3},{...all[j],y:all[j].y+3}))throw Error('UNSAFE_RANDOM_START');
  return{runner,hunters};
 }
@@ -3846,8 +4017,9 @@ function runnerItemTactic(s,input,{checkAllCushionThreats=false,checkFanExposure
 return {runnerSupplyControl,runnerItemTactic};
 })();
 const __tagModule37=(()=>{
+const {withHuntTerrain}=__tagModule9;
 const {CLOAK_INK_RULES,huntInkTrailSuppressed}=__tagModule1;
-const {usesDirectDrop,usesInterceptLead,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,usesHunterPursuit,HUNTER_PURSUIT_RULES,usesEscapeBalanceRestore,ESCAPE_BALANCE_RESTORE_RULES,usesLedgePursuit,LEDGE_PURSUIT_RULES,usesCpuChaseRestore,CPU_CHASE_RESTORE_RULES,usesChaseRestore,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,usesEscapeTurn,ESCAPE_TURN_RULES,usesBalloonCorner,BALLOON_CORNER_RULES,usesBalloonGlide,BALLOON_GLIDE_RULES,usesBalloonExit,BALLOON_EXIT_RULES,usesTrainingLedge,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,usesCornerExit,CONTINUOUS_CHASE_RULES,usesContinuousChase,LANDING_DIVE_RULES,usesLandingDive,BALLOON_PURSUIT_RULES,usesBalloonPursuit,CORNER_CHASE_RULES,usesCornerChase,FAIR_CHASE_RULES,usesFairChase,usesOpeningPickup,usesRunnerTactics,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,usesRoleBalance,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,usesTrainingStep,TRAINING_STEP_RULES,usesExtraBalloons,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,usesBalloonDropPursuit,usesOpeningSupply,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,usesDiveFacing,usesCloakWitness,usesBalloonAirApproach,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES}=__tagModule3;
+const {usesDirectDrop,usesInterceptLead,usesJumpOnsetDelay,DIVE_RAIL_CONTACT_RULES,BASIN_TERRAIN_RULES,DIVE_WALL_CONTACT_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,usesHunterPursuit,HUNTER_PURSUIT_RULES,usesEscapeBalanceRestore,ESCAPE_BALANCE_RESTORE_RULES,usesLedgePursuit,LEDGE_PURSUIT_RULES,usesCpuChaseRestore,CPU_CHASE_RESTORE_RULES,usesChaseRestore,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,usesEscapeTurn,ESCAPE_TURN_RULES,usesBalloonCorner,BALLOON_CORNER_RULES,usesBalloonGlide,BALLOON_GLIDE_RULES,usesBalloonExit,BALLOON_EXIT_RULES,usesTrainingLedge,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,usesCornerExit,CONTINUOUS_CHASE_RULES,usesContinuousChase,LANDING_DIVE_RULES,usesLandingDive,BALLOON_PURSUIT_RULES,usesBalloonPursuit,CORNER_CHASE_RULES,usesCornerChase,FAIR_CHASE_RULES,usesFairChase,usesOpeningPickup,usesRunnerTactics,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,usesRoleBalance,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,usesTrainingStep,TRAINING_STEP_RULES,usesExtraBalloons,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,usesBalloonDropPursuit,usesOpeningSupply,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,usesDiveFacing,usesCloakWitness,usesBalloonAirApproach,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES}=__tagModule3;
 const {rememberCloakDisappearance,cloakDisappearanceMovement}=__tagModule38;
 const {huntDropPursuit}=__tagModule40;
 
@@ -3923,7 +4095,10 @@ const alive=(s,a,key)=>(a.effects[key]??0)>s.time;
 function body(x,z,id,radius){const spec=opponentSpec(id),a=Object.assign(actor(x,z),{y:worldHeight(x,z),id,radius,keepInputFacing:true,contactKey:id==='player'?DEFAULT_TOUCH_SHAPE:id,baseTuning:{accel:1,speed:1,turn:1,brake:1,...spec?.movement},effects:{},item:null,flight:null,nextHop:0});a.tuning={...a.baseTuning};return a;}
 const FASTEST_DASH_FACTOR=.98;
 function random(s){s.randomState=(Math.imul(s.randomState,1664525)+1013904223)>>>0;return s.randomState/4294967296;}
-function createHunt({hunterCount=HUNTER_COUNT,opponents,startKey='random',seed=12031,duration=MATCH_SECONDS,playerItem='none',playerRadius=2.7,playerShape=DEFAULT_TOUCH_SHAPE,mode='escape',hunterItem='none',matchSky}={}, {rules=HUNT_RULES}={}){
+function createHunt(config,{rules=HUNT_RULES}={}){
+ return withHuntTerrain(rules,()=>createHuntOnTerrain(config,rules));
+}
+function createHuntOnTerrain({hunterCount=HUNTER_COUNT,opponents,startKey='random',seed=12031,duration=MATCH_SECONDS,playerItem='none',playerRadius=2.7,playerShape=DEFAULT_TOUCH_SHAPE,mode='escape',hunterItem='none',matchSky}={},rules){
  if(hunterCount!==HUNTER_COUNT||!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||duration!==MATCH_SECONDS)throw Error('INVALID_HUNT_CONFIG');
  if(!validHuntTouchShape(playerShape))throw Error('INVALID_TOUCH_SHAPE');
  if(playerItem!=='none'&&!PLAYER_ITEMS.includes(playerItem)||!Number.isFinite(playerRadius)||playerRadius<2||playerRadius>6)throw Error('INVALID_PLAYER_CONFIG');
@@ -4350,7 +4525,7 @@ function airbornePursuitAction(s,hunter,runner,control){
    huntJumpRestRemaining(s,hunter)===0&&hunter.jumps<HUNT_JUMP.maxJumps&&
    (hunter.grounded||hunter.vy<=1);
  const jump=canJump&&rise>=2&&rise<=5.2;
- const jumpCount=s.rules===JUMP_ONSET_DELAY_RULES?runnerJumpCount(runner):0;
+ const jumpCount=usesJumpOnsetDelay(s.rules)?runnerJumpCount(runner):0;
  if(jumpCount){
   const brain=hunter.brain;
   if(brain.pendingJump?.count!==jumpCount||!canJump||control.jump)brain.pendingJump=null;
@@ -4403,6 +4578,9 @@ function hunterContacts(s){
  }
 }
 function huntStep(s,input={},dt=STEP){
+ return withHuntTerrain(s.rules,()=>stepHuntOnTerrain(s,input,dt));
+}
+function stepHuntOnTerrain(s,input,dt){
  if(dt!==STEP)throw Error('FIXED_STEP_REQUIRED');if(!['countdown','playing'].includes(s.phase))return s;s.events.length=0;
  if(s.countdown>0){s.countdown=Math.max(0,s.countdown-dt);if(!s.countdown)s.phase='playing';return s;}
  s.gadgets=s.gadgets.filter(g=>['clone','cushion','curtain','sheet','fan'].includes(g.kind));
@@ -4508,10 +4686,10 @@ function huntStep(s,input={},dt=STEP){
 function huntThreatCues(s){return s.hunters.filter(a=>canSee(s,s.player,a,52)).map(a=>({owner:a.owner,role:a.role,x:a.x,y:a.y+3,z:a.z,preparing:!!a.pendingItem||a.flight?.stage==='prepare'}));}
 // Display data is read-only and includes an always-visual counterpart to sounds.
 function huntPresentation(s){const view=a=>({owner:a.owner,character:a.id,role:a.role,x:a.x,y:a.y,z:a.z,yaw:a.yaw,item:a.item,grounded:a.grounded,jumps:a.jumps,vy:a.vy,cloaked:alive(s,a,'cloak'),speedUp:alive(s,a,'speed'),flight:a.flight?structuredClone(a.flight):null});return{time:s.time,phase:s.phase,player:view(s.player),hunters:s.hunters.map(view),events:s.events.map(e=>structuredClone(e)),pools:s.pools.map(p=>({...p})),footprints:s.footprints.map(f=>({...f}))};}
-function recordHunt(config,{rules=HUNT_RULES}={}){if(![FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES,JUMP_REST_CONTINUITY_RULES,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,HUNT_RULES,CONTACT_APPROACH_RULES,CORNER_SEARCH_RULES,RUNNER_SUPPLY_RULES,RUNNER_CUSHION_RULES,RUNNER_FAN_RULES,COURTYARD_WIND_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_TEAM_RULES,JUMP_RECOVERY_RULES].includes(rules))throw Error('INVALID_HUNT_RULES');const s=createHunt(config,{rules}),frames=[];return{state:s,tick(input={}){if(s.phase==='finished')return s;if(frames.length>=TRACE_CAPACITY)throw Error('TRACE_FULL');const x=input.x??0,z=input.z??0;if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>1||Math.abs(z)>1)throw Error('INVALID_INPUT');frames.push([x,z,(input.jump?1:0)|(input.dash?2:0)|(input.use?4:0)|(input.dive?8:0)|(usesBalloonPursuit(rules)&&input.manualSteering?16:0)]);return huntStep(s,input);},proof(){if(s.phase!=='finished')throw Error('ROUND_UNFINISHED');return{rules,config:structuredClone(s.config),frames:frames.map(f=>[...f]),claim:{...s.result}};}};}
-function verifyHunt(proof){if(![FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES,JUMP_REST_CONTINUITY_RULES,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,COURTYARD_TEAM_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_WIND_RULES,RUNNER_FAN_RULES,RUNNER_CUSHION_RULES,RUNNER_SUPPLY_RULES,CORNER_SEARCH_RULES,CONTACT_APPROACH_RULES,HUNT_RULES,SHORTER_REST_RULES,AIR_PURSUIT_RULES,PREVIOUS_HUNT_RULES].includes(proof?.rules)||proof?.config?.startKey!=='random'||!Array.isArray(proof.frames)||proof.frames.length>TRACE_CAPACITY)throw Error('INVALID_PROOF');const s=createHunt(proof.config,{rules:proof.rules});let movingTicks=0;for(const f of proof.frames){if(s.phase==='finished'||!Array.isArray(f)||f.length!==3||!Number.isFinite(f[0])||!Number.isFinite(f[1])||Math.abs(f[0])>1||Math.abs(f[1])>1||!Number.isInteger(f[2])||f[2]<0||f[2]>(usesBalloonPursuit(s.rules)?31:15))throw Error('INVALID_TRACE');const actor=controlledHuntActor(s),x=actor.x,z=actor.z,playing=s.phase==='playing';huntStep(s,{x:f[0],z:f[1],jump:!!(f[2]&1),dash:!!(f[2]&2),use:!!(f[2]&4),dive:!!(f[2]&8),manualSteering:!!(f[2]&16)});if(playing&&Math.hypot(f[0],f[1])>.15&&Math.hypot(actor.x-x,actor.z-z)>.005)movingTicks++;}if(s.phase!=='finished'||JSON.stringify(s.result)!==JSON.stringify(proof.claim))throw Error('RESULT_MISMATCH');return{rules:s.rules,...s.result,participation:{version:1,movingTicks}};}
+function recordHunt(config,{rules=HUNT_RULES}={}){if(![DIVE_RAIL_CONTACT_RULES,BASIN_TERRAIN_RULES,DIVE_WALL_CONTACT_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES,JUMP_REST_CONTINUITY_RULES,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,HUNT_RULES,CONTACT_APPROACH_RULES,CORNER_SEARCH_RULES,RUNNER_SUPPLY_RULES,RUNNER_CUSHION_RULES,RUNNER_FAN_RULES,COURTYARD_WIND_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_TEAM_RULES,JUMP_RECOVERY_RULES].includes(rules))throw Error('INVALID_HUNT_RULES');const s=createHunt(config,{rules}),frames=[];return{state:s,tick(input={}){if(s.phase==='finished')return s;if(frames.length>=TRACE_CAPACITY)throw Error('TRACE_FULL');const x=input.x??0,z=input.z??0;if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>1||Math.abs(z)>1)throw Error('INVALID_INPUT');frames.push([x,z,(input.jump?1:0)|(input.dash?2:0)|(input.use?4:0)|(input.dive?8:0)|(usesBalloonPursuit(rules)&&input.manualSteering?16:0)]);return huntStep(s,input);},proof(){if(s.phase!=='finished')throw Error('ROUND_UNFINISHED');return{rules,config:structuredClone(s.config),frames:frames.map(f=>[...f]),claim:{...s.result}};}};}
+function verifyHunt(proof){if(![DIVE_RAIL_CONTACT_RULES,BASIN_TERRAIN_RULES,DIVE_WALL_CONTACT_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,BALLOON_AIR_APPROACH_RULES,BALLOON_FAN_DESCENT_RULES,RENDERED_CONTACT_RULES,JUMP_REST_CONTINUITY_RULES,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,COURTYARD_TEAM_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_WIND_RULES,RUNNER_FAN_RULES,RUNNER_CUSHION_RULES,RUNNER_SUPPLY_RULES,CORNER_SEARCH_RULES,CONTACT_APPROACH_RULES,HUNT_RULES,SHORTER_REST_RULES,AIR_PURSUIT_RULES,PREVIOUS_HUNT_RULES].includes(proof?.rules)||proof?.config?.startKey!=='random'||!Array.isArray(proof.frames)||proof.frames.length>TRACE_CAPACITY)throw Error('INVALID_PROOF');const s=createHunt(proof.config,{rules:proof.rules});let movingTicks=0;for(const f of proof.frames){if(s.phase==='finished'||!Array.isArray(f)||f.length!==3||!Number.isFinite(f[0])||!Number.isFinite(f[1])||Math.abs(f[0])>1||Math.abs(f[1])>1||!Number.isInteger(f[2])||f[2]<0||f[2]>(usesBalloonPursuit(s.rules)?31:15))throw Error('INVALID_TRACE');const actor=controlledHuntActor(s),x=actor.x,z=actor.z,playing=s.phase==='playing';huntStep(s,{x:f[0],z:f[1],jump:!!(f[2]&1),dash:!!(f[2]&2),use:!!(f[2]&4),dive:!!(f[2]&8),manualSteering:!!(f[2]&16)});if(playing&&Math.hypot(f[0],f[1])>.15&&Math.hypot(actor.x-x,actor.z-z)>.005)movingTicks++;}if(s.phase!=='finished'||JSON.stringify(s.result)!==JSON.stringify(proof.claim))throw Error('RESULT_MISMATCH');return{rules:s.rules,...s.result,participation:{version:1,movingTicks}};}
 
-return {FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,CLOAK_INK_RULES,JUMP_REST_CONTINUITY_RULES,RENDERED_CONTACT_RULES,BALLOON_FAN_DESCENT_RULES,BALLOON_AIR_APPROACH_RULES,STEP,HUNT_JUMP,ITEM_TYPES,PLAYER_ITEMS,HUNTER_ITEMS,HUNT_RULES,CONTACT_APPROACH_RULES,CORNER_SEARCH_RULES,RUNNER_SUPPLY_RULES,RUNNER_CUSHION_RULES,RUNNER_FAN_RULES,COURTYARD_WIND_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_TEAM_RULES,JUMP_RECOVERY_RULES,TERRITORY_SEARCH_RULES,STABLE_BALLOON_RULES,TEAM_PRESSURE_RULES,HUNTER_COUNT,HUNTER_ROLES,createHunt,controlledHuntActor,huntBalloonCornerSteering,huntEscapeTurnRate,activateHuntItem,huntItemOpportunity,huntStep,huntThreatCues,huntPresentation,recordHunt,verifyHunt};
+return {DIVE_RAIL_CONTACT_RULES,BASIN_TERRAIN_RULES,DIVE_WALL_CONTACT_RULES,FASTEST_DASH_CAP_RULES,PERIMETER_ROUTE_RULES,INTERCEPT_LEAD_RULES,JUMP_REACTION_RULES,JUMP_ONSET_DELAY_RULES,DIRECT_DROP_RULES,HUNTER_DASH_RULES,HUNTER_PURSUIT_RULES,ESCAPE_BALANCE_RESTORE_RULES,LEDGE_PURSUIT_RULES,CPU_CHASE_RESTORE_RULES,CHASE_RESTORE_RULES,ESCAPE_DASH_RULES,ESCAPE_TURN_RULES,BALLOON_CORNER_RULES,BALLOON_GLIDE_RULES,BALLOON_EXIT_RULES,TRAINING_LEDGE_RULES,CORNER_EXIT_RULES,CONTINUOUS_CHASE_RULES,LANDING_DIVE_RULES,BALLOON_PURSUIT_RULES,CORNER_CHASE_RULES,FAIR_CHASE_RULES,OPENING_PICKUP_RULES,RUNNER_TACTICS_RULES,ROLE_BALANCE_RULES,BALLOON_DESCENT_TURN_RULES,TRAINING_STEP_RULES,EXTRA_BALLOONS_RULES,BALLOON_DROP_PURSUIT_RULES,OPENING_SUPPLY_RULES,DIVE_FACING_RULES,CLOAK_WITNESS_RULES,CLOAK_INK_RULES,JUMP_REST_CONTINUITY_RULES,RENDERED_CONTACT_RULES,BALLOON_FAN_DESCENT_RULES,BALLOON_AIR_APPROACH_RULES,STEP,HUNT_JUMP,ITEM_TYPES,PLAYER_ITEMS,HUNTER_ITEMS,HUNT_RULES,CONTACT_APPROACH_RULES,CORNER_SEARCH_RULES,RUNNER_SUPPLY_RULES,RUNNER_CUSHION_RULES,RUNNER_FAN_RULES,COURTYARD_WIND_RULES,COURTYARD_REACQUIRE_RULES,COURTYARD_TEAM_RULES,JUMP_RECOVERY_RULES,TERRITORY_SEARCH_RULES,STABLE_BALLOON_RULES,TEAM_PRESSURE_RULES,HUNTER_COUNT,HUNTER_ROLES,createHunt,controlledHuntActor,huntBalloonCornerSteering,huntEscapeTurnRate,activateHuntItem,huntItemOpportunity,huntStep,huntThreatCues,huntPresentation,recordHunt,verifyHunt};
 })();
 const __tagModule36=(()=>{
 const {WORLD_BLOCKS,worldHeight,worldSight,worldValid}=__tagModule9;
@@ -4526,7 +4704,7 @@ const FULL_REPLAY_HZ=10,HIGHLIGHT_LIMIT=32;
 const EMPTY_GADGETS=Object.freeze([]);
 const immediateEffects=new Set(['cloak','sunglasses','radar','mirror','speed']);
 const HUNT_FULL_REPLAY_CAPACITY=MATCH_SECONDS*FULL_REPLAY_HZ+2;
-const fields=['owner','id','kind','type','audience','x','y','z','vx','vy','vz','yaw','radius','grounded','jumps','slippery','item','readyAt','lift','bobPhase','until','ringingUntil','spawnedAt','attached','trampolineSupport','at','fake','used','usedAt','matRadius','top','launch'];
+const fields=['owner','id','contactKey','kind','type','audience','x','y','z','vx','vy','vz','yaw','radius','grounded','jumps','slippery','item','readyAt','lift','bobPhase','until','ringingUntil','spawnedAt','attached','trampolineSupport','at','fake','used','usedAt','matRadius','top','launch'];
 function row(a){if(!a)return null;const out={};for(const k of fields)if(['number','string','boolean'].includes(typeof a[k])||a[k]===null)out[k]=a[k];return out;}
 function shareEffects(source,previous){
  if(previous){
@@ -5901,7 +6079,7 @@ function createHuntReplayVideo({createCanvas=()=>document.createElement('canvas'
     if(!context)throw Error('VIDEO_CONTEXT_UNAVAILABLE');
     const stream=canvas.captureStream(VIDEO_FPS);
     const caption=summary?(summary.mode==='hunt'?'鬼役':'逃走役')+'  ·  '+summary.title+'  '+summary.time+'秒':'';
-    c={caption,canvas,context,stream,resolve,chunks:[],bytes:0,lastSlot:-1,complete:false,cancelled:false};
+    c={caption,headline:summary?.headline,canvas,context,stream,resolve,chunks:[],bytes:0,lastSlot:-1,complete:false,cancelled:false};
     current=c;
     c.audio=makeAudio();
     for(const track of c.audio?.stream?.getAudioTracks?.()??[])stream.addTrack(track);
@@ -5941,7 +6119,7 @@ function createHuntReplayVideo({createCanvas=()=>document.createElement('canvas'
    const footerHeight=c.caption?52:34,textWidth=Math.max(1,w-24);
    ctx.fillStyle='#102d3beb';ctx.fillRect(0,h-footerHeight,w,footerHeight);
    ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';
-   ctx.fillText('イマソラーズウォーク  ·  鬼ごっこ REPLAY',12,h-footerHeight+20,textWidth);
+   ctx.fillText(c.headline||'イマソラーズウォーク  ·  鬼ごっこ REPLAY',12,h-footerHeight+20,textWidth);
    if(c.caption){
     ctx.fillStyle='#fff1bf';ctx.font='bold 15px system-ui';
     ctx.fillText(c.caption,12,h-11,textWidth);
@@ -5994,7 +6172,7 @@ function createHuntVideoShare({nav=globalThis.navigator,urlApi=URL,makeFile=(blo
  // Cancelling a capture is a user choice, not an encoding failure. Invalidate
  // its pending promise before the recorder settles, but retain ready videos.
  function cancel(ticket){if(current?.ticket!==ticket||current.status!=='preparing')return false;generation++;current={ticket,status:'idle',notice:'動画作成を中止しました'};emit();return true;}
- async function activate(download,{save=false}={}){if(current?.status!=='ready')return false;const row=current,token=generation,sharing=row.share&&!save;row.status='busy';row.busyAction=sharing?'share':'download';row.notice='';emit();if(token!==generation)return false;try{if(sharing)await nav.share({files:[row.file],title:'イマソラーズウォーク',text:'#イマソラーズウォーク #鬼ごっこ'});else await download(row.url,row.name);if(token===generation)row.notice=sharing?'共有先へ動画を渡しました':'動画の保存を開始しました';return true;}catch(e){if(token===generation){if(e?.name==='AbortError')row.notice=sharing?'共有を取り消しました':'保存を取り消しました';else if(sharing){row.share=false;row.notice='動画を保存して共有できます';}else row.notice='動画を保存できませんでした。もう一度試せます。';}return false;}finally{if(token===generation){row.status='ready';delete row.busyAction;emit();}}}
+ async function activate(download,{save=false,text='#イマソラーズウォーク'}={}){if(current?.status!=='ready')return false;const row=current,token=generation,sharing=row.share&&!save;row.status='busy';row.busyAction=sharing?'share':'download';row.notice='';emit();if(token!==generation)return false;try{if(sharing)await nav.share({files:[row.file],title:'イマソラーズウォーク',text});else await download(row.url,row.name);if(token===generation)row.notice=sharing?'共有先へ動画を渡しました':'動画の保存を開始しました';return true;}catch(e){if(token===generation){if(e?.name==='AbortError')row.notice=sharing?'共有を取り消しました':'保存を取り消しました';else if(sharing){row.share=false;row.notice='動画を保存して共有できます';}else row.notice='動画を保存できませんでした。もう一度試せます。';}return false;}finally{if(token===generation){row.status='ready';delete row.busyAction;emit();}}}
  return{prepare,activate,cancel,reset,snapshot};
 }
 
@@ -6167,56 +6345,21 @@ function startHuntFrameDriver(draw,{
 return {createHuntFrameBudget,startHuntFrameDriver};
 })();
 const __tagModule73=(()=>{
-// Canonical early-stage silhouettes: seed with a leaf; sprout; walking leaf
-// and cloud-wing young branches. The stable 224-entry naming tree owns IDs.
+// Retain the caller-facing API while using the same model as the home and catalogue.
 function buildEarlyMonsterCharacter360(THREE,Characters,id,options={}){
- const entry=Characters.MonsterNames.get(id);if(!entry||!['タネ期','新芽期','青葉期'].includes(entry.stage))throw Error('Unknown early monster: '+id);
- const palette={walk:'#ffb978',sky:'#9ed8ff',leaf:'#aee58b',city:'#c4b9ff',river:'#8eeadf',night:'#f9a7cb',luck:'#ffd66f',white:'#ffffff'};
- const seed=entry.stage==='タネ期',sprout=entry.stage==='新芽期',sky=!seed&&!sprout&&entry.id.endsWith('-sky'),white=entry.family==='white';
- const model=new THREE.Group();model.name=entry.id+'-360';
- const material=color=>new THREE.MeshStandardMaterial({color,roughness:.8,metalness:0});
- const materials={body:material(palette[entry.family]),eye:material('#17202c'),leaf:material('#67ad63'),foot:material(options.footColor||'#8b5a34'),spark:material(options.handColor||'#ffe39a'),band:material(sky?'#ecfbff':'#ffebbd')};
- const mesh=(geometry,mat,name,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geometry,mat);m.name=name;m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;model.add(m);return m;};
- const oval=(mat,name,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,28,20),mat,name,x,y,z);m.scale.set(sx,sy,sz);return m;};
- const extrude=(points,depth,bevel=1)=>{const shape=new THREE.Shape();shape.moveTo(...points[0]);for(const p of points.slice(1))shape.lineTo(...p);shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:16,steps:1});g.translate(0,0,-depth/2);g.computeVertexNormals();return g;};
- let body;const feet=[],eyes=[];
- if(seed){
-  const points=[new THREE.Vector2(0,2),new THREE.Vector2(9,4),new THREE.Vector2(15,12),new THREE.Vector2(17,25),new THREE.Vector2(14,38),new THREE.Vector2(7,47),new THREE.Vector2(0,50)];
-  body=mesh(new THREE.LatheGeometry(points,36),materials.body,'seed-pod');body.rotation.z=-.1;
-  const seam=new THREE.CatmullRomCurve3([new THREE.Vector3(1,10,14),new THREE.Vector3(3,23,17.1),new THREE.Vector3(1,38,12)]);
-  mesh(new THREE.TubeGeometry(seam,18,.28,5,false),material(white?'#c2cbd0':'#c59868'),'seed-seam');
- }else if(sprout){body=oval(materials.body,'sprout-body',0,37,0,23,24,17);}
- else if(sky){body=oval(materials.body,'young-cloud-body',0,38,0,27,23,18);}
- else{body=mesh(extrude([[-17,14],[17,14],[24,48],[0,64],[-24,48]],28,4),materials.body,'young-trail-body');}
- if(!sky){
-  const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(-14,1,-19,17,0,27);leafShape.bezierCurveTo(18,18,14,5,0,0);
-  const leafGeometry=new THREE.ExtrudeGeometry(leafShape,{depth:2,bevelEnabled:true,bevelSize:.7,bevelThickness:.7,bevelSegments:2,curveSegments:16});leafGeometry.translate(0,0,-1);
-  const leaf=mesh(leafGeometry,materials.leaf,'new-leaf',seed?0:-4,seed?46:sprout?61:62,0);leaf.rotation.z=seed?-.45:sprout?-.3:-.65;leaf.scale.setScalar(seed?.65:sprout?1:1.08);
-  const vein=mesh(new THREE.CylinderGeometry(.4,.6,20,6),material('#bbdf96'),'leaf-vein');leaf.add(vein);vein.position.set(0,12,1.8);vein.rotation.z=-.07;
- }
- if(!seed){
-  for(const side of[-1,1]){const eye=oval(materials.eye,side<0?'eye-left':'eye-right',side*9,sprout?42:43,sky?17.7:sprout?16.7:18.4,3.1,3.1,1.3);eyes.push(eye);const shine=globalThis.ImasoraMonsterExpressions.eyeAppearance;oval(material(shine.glintColor),'eye-highlight',side*9-.7,sprout?43:44,sky?19:sprout?18:19.7,.8*shine.glintScale,.9*shine.glintScale,.26);feet.push(oval(materials.foot,side<0?'foot-left':'foot-right',side*11,7,7,7.5,4.6,8.5));}
-  if(sky){mesh(extrude([[-37,40],[-27,47],[-16,41],[-5,48],[7,41],[20,48],[37,40],[23,29],[10,34],[-3,28],[-17,34],[-28,29]],4,1),materials.band,'cloud-wings',0,0,-3);}
-  else if(!sprout){mesh(extrude([[-18,31],[17,34],[18,39],[-19,36]],2,.5),materials.band,'trail-scarf',0,0,19);}
-  else{oval(material('#578554'),'little-mouth',0,32,17.5,3,.9,.6);}
-  const star=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;const r=i%2?2.2:6;star.push([Math.sin(a)*r,Math.cos(a)*r]);}mesh(extrude(star,2,.3),materials.spark,'growth-spark',30,65,5);
- }
- model.userData={characterId:entry.id,characterName:entry.name,growthStage:entry.stage,familyKey:entry.family,whiteVariant:white,stageKey:seed?'seed':sprout?'sprout':'young',body,faceFeatures:eyes,hands:[],feet,materials,decorationType:null};
- if(!seed){
-  const face={surfaceZ:(x,y)=>sprout?17*Math.sqrt(Math.max(0,1-(x/23)**2-((y-37)/24)**2)):sky?18*Math.sqrt(Math.max(0,1-(x/27)**2-((y-38)/23)**2)):18};
-  if(options.baseExpression===false)Characters.applyMonsterEyeAppearance(model,face);
-  else Characters.applyMonsterBaseExpression(model,entry.id,face);
- }
- return model;
+ return Characters.buildEarlyMonsterCharacter360(id,options);
 }
 
 function buildAnyMonsterCharacter360(THREE,Characters,id,options={}){
- const entry=Characters.MonsterNames.get(id);if(!entry)throw Error('Unknown monster ID: '+id);
+ const entry=Characters.MonsterNames.get(id);
+ if(!entry)throw Error('Unknown monster ID: '+id);
  let model;
  if(entry.stage==='満開期')model=Characters.buildMatureStarCharacter360(entry.id,options);
  else if(entry.stage==='開花期')model=Characters.buildFloweringHeroCharacter360(entry.id,options);
  else model=buildEarlyMonsterCharacter360(THREE,Characters,entry.id,options);
- model.userData.characterId=entry.id;model.userData.characterName=entry.name;model.userData.growthStage=entry.stage;
+ model.userData.characterId=entry.id;
+ model.userData.characterName=entry.name;
+ model.userData.growthStage=entry.stage;
  return model;
 }
 
@@ -6241,14 +6384,37 @@ function disposeHuntModel(actor){const root=actor?.root;if(!root||disposed.has(r
 return {createHuntModelCache,resetHuntModel,disposeHuntModel};
 })();
 const __tagModule75=(()=>{
-const {huntDiveTilt}=__tagModule21;
+const {huntDiveContactPose}=__tagModule17;
 const {Vector3,Quaternion}=__tagExternal0;
-const divePoint=new Vector3();
 // Attachments live under the scene and must be placed while all actors' final
 // gait/jump matrices are applied, before those temporary poses are restored.
-function renderHuntActorPoses({actors,models,dt,groundAt,isIce,paused,human,onStep,replayTime},draw){
- function next(i){if(i===models.length)return draw();const a=actors[i],m=models[i];if(a.dive){const root=m.root,position=root.position.clone(),pitch=root.rotation.x,angle=huntDiveTilt(a.dive),pivot=2.7,back=-pivot*Math.sin(angle),lift=m.diveLift??1.5;root.rotation.x+=angle;root.position.x+=Math.sin(a.yaw)*back;root.position.z+=Math.cos(a.yaw)*back;root.position.y+=(lift-pivot)*Math.sin(angle)**2+pivot*(1-Math.cos(angle));root.updateMatrixWorld(true);const b=m.diveBounds??{minX:-1,maxX:1,minY:0,maxY:5.4,minZ:-1,maxZ:1};let correction=0;for(const x of[b.minX,b.maxX])for(const y of[b.minY,b.maxY])for(const z of[b.minZ,b.maxZ]){divePoint.set(x,y,z).applyMatrix4(root.matrixWorld);correction=Math.max(correction,groundAt(divePoint.x,divePoint.z)+.03-divePoint.y);}root.position.y+=correction;root.updateMatrixWorld(true);try{return next(i+1);}finally{root.position.copy(position);root.rotation.x=pitch;root.updateMatrixWorld(true);}}return m.gait.render({owner:a,grounded:a.grounded,x:a.x,z:a.z,speed:Math.hypot(a.vx,a.vz),ice:a.slippery||isIce(a),groundAt,frozen:paused,onStep:a===human?onStep:null},dt,()=>m.action.render({owner:a,airborne:!a.grounded,stage:a.jumps,velocity:a.vy,height:a.y,elapsed:Number.isFinite(a.jumpAt)?replayTime-a.jumpAt:undefined,handsFree:!(a.item||a.pendingItem||a.flight||a.hook)},dt,()=>next(i+1)));}
- return next(0);
+function renderHuntActorPoses({actors,models,match,dt,groundAt,isIce,paused,human,onStep,replayTime},draw){
+ function renderNext(index){
+  if(index===models.length)return draw();
+  const actor=actors[index],model=models[index],next=()=>renderNext(index+1);
+  if(actor.dive){
+   const root=model.root;
+   const position=root.position.clone(),rotation=root.rotation.clone();
+   const pose=huntDiveContactPose(actor,match);
+   root.position.fromArray(pose.position);
+   root.rotation.set(pose.pitch,pose.yaw,pose.roll,'YXZ');
+   root.updateMatrixWorld(true);
+   try{return next();}
+   finally{
+    root.position.copy(position);
+    root.rotation.copy(rotation);
+    root.updateMatrixWorld(true);
+   }
+  }
+  return model.gait.render({owner:actor,grounded:actor.grounded,x:actor.x,z:actor.z,
+   speed:Math.hypot(actor.vx,actor.vz),ice:actor.slippery||isIce(actor),groundAt,
+   frozen:paused,onStep:actor===human?onStep:null},dt,()=>model.action.render({
+    owner:actor,airborne:!actor.grounded,stage:actor.jumps,velocity:actor.vy,height:actor.y,
+    elapsed:Number.isFinite(actor.jumpAt)?replayTime-actor.jumpAt:undefined,
+    handsFree:!(actor.item||actor.pendingItem||actor.flight||actor.hook)
+   },dt,next));
+ }
+ return renderNext(0);
 }
 function createHuntHandAttachments(){const handPosition=new Vector3(),offset=new Vector3(),rotation=new Quaternion();return{
  held(root,a,hand,pending){if(hand){hand.getWorldPosition(handPosition);hand.getWorldQuaternion(rotation);root.position.copy(handPosition).add(offset.set(0,.25,0).applyQuaternion(rotation));root.quaternion.copy(rotation);}else{root.position.set(a.x+.6,a.y+3.25,a.z);root.rotation.set(0,a.yaw,0);}root.scale.setScalar(pending?.55:.34);},
@@ -7267,7 +7433,7 @@ const {cornerStairGeometry}=__tagModule10;
 const {huntBuildingArchitecture}=__tagModule82;
 const T=__tagExternal0;
 const {huntBarkMaterial,huntCanopyMaterial,huntFoliageDetails,applyHuntWallDetail}=__tagModule83;
-const {WORLD,WORLD_CORNER_STAIRS,WORLD_JUMP_STEPS,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_BASIN,worldBasinContours,WORLD_DECK,WORLD_RISE,WORLD_RIDGE,WORLD_ICE_LOOP,WORLD_HILL,WORLD_PATHS,WORLD_BLOCKS,WORLD_TREES,worldGroundHeight,worldHeight,worldSurface}=__tagModule9;
+const {WORLD,WORLD_CORNER_STAIRS,WORLD_PERIMETER_RAILS,WORLD_JUMP_STEPS,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_BASIN,worldBasinContours,WORLD_DECK,WORLD_RISE,WORLD_RIDGE,WORLD_ICE_LOOP,WORLD_HILL,WORLD_PATHS,WORLD_BLOCKS,WORLD_TREES,worldGroundHeight,worldHeight,worldSurface}=__tagModule9;
 const {tagAtmosphere}=__tagExternal1;
 const {huntSurfaceTexture,setHuntTerrainUV,huntMasonryTexture,huntRoadMarkings,createHuntSunShadows,huntEntranceMaterial,createHuntGlass,huntContactShadows}=__tagModule84;
 // Build the tread and retaining faces from the same profile so the slope
@@ -7428,24 +7594,8 @@ const pineGeo=new T.ConeGeometry(1,1,6);
 batch(pineGeo,0x426371,pineLower).name='hunt-distant-conifer-lower';
 batch(pineGeo,0x64858b,pineMiddle).name='hunt-distant-conifer-middle';
 batch(pineGeo,0xaac2c6,pineTips).name='hunt-distant-conifer-tips';
-// Follow the two ramps and upper decks with the same ground samples used by
-// movement. Subdivide only where the old ground-level rail would be buried.
-const barriers=[],cornerRails=[];
-function perimeterRail(x,z,alongX){
- const elevated=[-9,0,9].some(offset=>worldHeight(
-  x+(alongX?offset:0),z+(alongX?0:offset))>.05);
- if(!elevated){barriers.push([x,1,z,alongX?19:1,2,alongX?1:19]);return;}
- for(let offset=-8;offset<=8;offset+=4){
-  const px=x+(alongX?offset:0),pz=z+(alongX?0:offset);
-  if(Math.abs(px)>WORLD.width/2||Math.abs(pz)>WORLD.depth/2)continue;
-  const floor=worldHeight(px,pz);
-  cornerRails.push([px,floor+1.05,pz,alongX?3.7:1,2.1,alongX?1:3.7]);
- }
-}
-for(let x=-320;x<=320;x+=20)for(const z of[-240,240])perimeterRail(x,z,true);
-for(let z=-230;z<=230;z+=20)for(const x of[-320,320])perimeterRail(x,z,false);
-batch(boxGeo,0x9aabb7,barriers);
-batch(boxGeo,0xb98c55,cornerRails).name='hunt-raised-corner-rails';
+batch(boxGeo,0x9aabb7,WORLD_PERIMETER_RAILS.flat).name='hunt-perimeter-rails';
+batch(boxGeo,0xb98c55,WORLD_PERIMETER_RAILS.raised).name='hunt-raised-corner-rails';
 
 // One small baked cloud texture, one sky draw and one star draw. No bloom or shadow maps.
 const cloudCanvas=document.createElement('canvas');cloudCanvas.width=512;cloudCanvas.height=128;const cloudCtx=cloudCanvas.getContext('2d');
@@ -7680,10 +7830,23 @@ const {MATCH_SECONDS}=__tagModule14;
 // Result presentation is independent of the simulation and reward settlement.
 const validTime=n=>Number.isFinite(n)&&n>=0&&n<=MATCH_SECONDS;
 function formatBest(mode,best,temporary){return validTime(best)?(mode==='hunt'?'最速 ':'最高 ')+best.toFixed(1)+'秒'+(temporary?'（このタブのみ）':''):'';}
-function huntResultSummary({result,config,controlledOwner,best,bestTemporary=false,ticket}){
+function huntResultSummary({result,config,controlledOwner,catcherName,best,bestTemporary=false,ticket}){
  if(!result||!validTime(result.time)||!['escape','hunt'].includes(config?.mode)||!Number.isSafeInteger(ticket)||ticket<1)return null;
  const hunt=config.mode==='hunt',title=hunt?(result.caught?(result.catcher===controlledOwner?'あなたがタッチ！':'仲間がタッチ！'):'時間切れ'):result.caught?'タッチされた！':'にげきった！';
- return Object.freeze({ticket,title,win:!!result.win,mode:config.mode,time:result.time.toFixed(1),label:hunt?(result.caught?'タッチまで':'経過時間'):'にげた時間',best:formatBest(config.mode,best,bestTemporary),recordNotice:'',verified:false});
+ const remaining=Math.max(0,MATCH_SECONDS-result.time);
+ const seconds=remaining<.05?'0.1秒未満':Number(remaining.toFixed(1))+'秒';
+ const when=remaining===0?'終了の瞬間':'残り'+seconds;
+ let headline;
+ if(!result.caught){
+  headline=hunt?'最後まで追いかけたけど、逃げ切られた！':'鬼3匹を振り切って、逃げ切り！';
+ }else if(!hunt){
+  headline=when+'、'+(catcherName||'鬼')+'にタッチされた！';
+ }else if(result.catcher===controlledOwner&&controlledOwner){
+  headline=when+(remaining<1?'、届いたタッチ！':'、追いついてタッチ！');
+ }else{
+  headline=when+'、'+(catcherName?'仲間の'+catcherName:'仲間')+'がタッチ！';
+ }
+ return Object.freeze({ticket,title,headline,postText:headline+'\n#イマソラーズウォーク',win:!!result.win,mode:config.mode,time:result.time.toFixed(1),label:hunt?(result.caught?'タッチまで':'経過時間'):'にげた時間',best:formatBest(config.mode,best,bestTemporary),recordNotice:'',verified:false});
 }
 function createHuntResultState(){
  let current=null,roundTime,previousBest;
@@ -7725,7 +7888,6 @@ function createHuntResults({onRetry,onRetrySame,onConfigure,onShare,onSaveVideo,
   content:"";position:fixed;inset:0;background:#081b2dc2;pointer-events:none;z-index:7
  }
  body.hunt:has(#round-result:not([hidden])) .game-hud .hunt-clock{visibility:hidden}
- body.hunt:has(#round-result:not([hidden])) .imasora-control-display-toggle{visibility:hidden}
  .tag-rematch[data-win=true]{box-shadow:0 5px 0 #d6b26b88,0 9px 28px #234e6740}
  .tag-rematch h2{font-size:25px;line-height:1.25;margin:2px 0 4px;font-weight:900;overflow-wrap:anywhere}.tr-metric{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.tr-metric strong{font-size:38px;font-variant-numeric:tabular-nums;line-height:1.2}.tr-metric span{font-size:15px}.tr-metric small{font-size:12px;color:#557886}.tr-record{margin:7px 0 5px;padding:6px 10px;border-radius:10px;background:#ffe7a3;color:#664510;font-size:14px;font-weight:850}.tr-best{font-size:13px;font-weight:800;color:#876e3f;margin:5px 0}.tr-actions{display:grid;grid-template-columns:1.1fr 1fr;gap:8px;margin-top:10px}.tr-actions button{min-width:0;min-height:50px;padding:8px 6px;border-radius:17px;font-size:16px;line-height:1.3;box-shadow:0 3px 0 #729c9d55}.tr-actions [data-retry]{background:linear-gradient(#ffe5a7,#f8d382);font-size:16px;color:#674e29}.tr-same{min-height:44px;padding:7px 13px;margin-top:8px;border-radius:14px;background:#dceff3;color:#31566a;font-size:14px}.tr-actions [data-configure]{background:#dceff3}.tr-unavailable{font-size:13px;line-height:1.5;margin:7px 0 0}
  .tr-replays{
@@ -7740,6 +7902,8 @@ function createHuntResults({onRetry,onRetrySame,onConfigure,onShare,onSaveVideo,
  }
  .tr-replays button::before{content:"";width:10px;height:12px;clip-path:polygon(0 0,100% 50%,0 100%);background:#285e76}
  .tr-video-tools{margin-top:14px;padding-top:10px;border-top:1px solid #acc9ca}.tr-video-tools>summary{cursor:pointer;padding:6px 0;color:#426574;font-size:14px;font-weight:750;line-height:1.5}.tr-video-tools[open]>summary{margin-bottom:8px}.tr-video-actions{display:flex;flex-wrap:wrap;gap:8px}.tr-video-actions button{flex:1;min-height:44px;padding:8px 10px;border-radius:14px;font-size:14px;background:#e8e3f2;color:#344d66}.tr-share-notice,.tr-video-tools .sharing-inline-notice{font-size:12px;line-height:1.6;margin:9px 0 0;color:#426574}
+ .tr-video-actions .tr-x-post{box-sizing:border-box;display:grid;place-items:center;flex:1 0 100%;min-height:44px;padding:8px 12px;border:1px solid #476579;border-radius:14px;background:#172c3d;color:white;text-decoration:none;text-align:center;font:800 15px/1.4 system-ui,sans-serif}
+ .tr-x-post:focus-visible{outline:3px solid #b57412;outline-offset:2px}
  .tag-rematch .tag-video-scope{display:flex;flex-direction:column;gap:10px;min-width:0;margin:12px 0;padding:12px;border:1px solid #91b5ad;border-radius:15px;background:#edf6eb;text-align:left}
  .tag-rematch #tag-video-scope-title{position:static;display:block;inset:auto;transform:none;width:auto;height:auto;margin:0;padding:0;font-size:15px;line-height:1.5;font-weight:850;color:#284e57}
  .tag-rematch .tag-video-scope-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
@@ -8151,6 +8315,7 @@ const {createHuntMaterialState,withHuntCameraClearance}=__tagModule65;
 const T=__tagExternal0;
 const Characters=__tagExternal3;
 const {buildEarlyMonsterCharacter360}=__tagModule73;
+const {HUNT_RENDERED_TOUCH_UPDATES}=__tagModule19;
 const {buildMatureStarCharacter360,buildFloweringHeroCharacter360,getFloweringHeroCharacter}=Characters;
 const {buildTagCompanion}=__tagExternal4;
 const {createHuntModelCache,disposeHuntModel,resetHuntModel}=__tagModule74;
@@ -8160,9 +8325,9 @@ const {trampolineSurface}=__tagModule20;
 const {createCharacterJumpAction}=__tagExternal5;
 const {TOUCH_LAYOUT_KEY}=__tagExternal6;
 const {createHuntTouchSettings}=__tagModule77;
-const {TAG_CHARACTERS,worldSurface,HUNT_CHARACTER_HEIGHT}=__tagModule9;
+const {TAG_CHARACTERS,worldSurface,HUNT_CHARACTER_HEIGHT,withHuntTerrain}=__tagModule9;
 const {huntTerrainTilt}=__tagModule21;
-const {STEP,JUMP_ONSET_DELAY_RULES,huntEscapeTurnRate,huntBalloonCornerSteering,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,recordHunt,controlledHuntActor}=__tagModule37;
+const {STEP,DIVE_RAIL_CONTACT_RULES,huntEscapeTurnRate,huntBalloonCornerSteering,CLOAK_INK_RULES,TEAM_PRESSURE_RULES,STABLE_BALLOON_RULES,TERRITORY_SEARCH_RULES,JUMP_RECOVERY_RULES,recordHunt,controlledHuntActor}=__tagModule37;
 const {readHuntDashMode,saveHuntDashMode,huntMenuCommand,HUNT_DIVE_KEY,huntDiveShortcutAvailable,huntItemShortcutAvailable,huntItemKeyCodes,createHuntJumpOwners,createHuntKeyboardTimeline,createHuntButtonOwners,releaseHuntPointerCaptures,bindHuntLifecycle,captureHuntPointer,createHuntActionInput,huntKeyboardContext,bindHuntTouchGuard}=__tagModule78;
 const {huntCompass}=__tagModule54;
 const {huntCanObserve}=__tagModule29;
@@ -8212,11 +8377,31 @@ function saveChoices(){try{storage?.setItem(PREF_KEY,JSON.stringify({version:5,m
 const soleShadowGeometry=new T.CircleGeometry(1,24),soleShadows=Array.from({length:4},()=>{const m=new T.Mesh(soleShadowGeometry,new T.MeshBasicMaterial({color:0x375363,transparent:true,opacity:.22,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m;});
 const models=[],balloons=[],handAttachments=createHuntHandAttachments();
 function avatar(id,player=false){
- const species=names.get(id),early=species&&['新芽期','青葉期'].includes(species.stage);
- const m=player&&companion?buildTagCompanion(companion):early?buildEarlyMonsterCharacter360(T,Characters,id):getFloweringHeroCharacter(id)?buildFloweringHeroCharacter360(id):buildMatureStarCharacter360(id),b=new T.Box3().setFromObject(m),scale=HUNT_CHARACTER_HEIGHT/(b.max.y-b.min.y);m.scale.multiplyScalar(scale);m.position.y=-b.min.y*scale;const root=new T.Group();root.add(m);root.rotation.order='YXZ';scene.add(root);return{root,model:m,contactKey:player?huntTouchShapeKey(companion):id,controlled:player,gait:createHuntGait(m),action:createCharacterJumpAction(m),diveLift:Math.max(1,(b.max.z-b.min.z)*scale/2+.1),diveBounds:{minX:b.min.x*scale,maxX:b.max.x*scale,minY:0,maxY:HUNT_CHARACTER_HEIGHT,minZ:b.min.z*scale,maxZ:b.max.z*scale},radius:Math.max(2,Math.min(6,Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*scale/2)),materials:new Set(),feet:(m.userData.feet??[]).map(f=>({part:f,x:f.rotation.x}))};}
+ const species=names.get(id);
+ const early=species&&['新芽期','青葉期'].includes(species.stage);
+ const model=player&&companion?buildTagCompanion(companion)
+  :early?buildEarlyMonsterCharacter360(T,Characters,id)
+  :getFloweringHeroCharacter(id)?buildFloweringHeroCharacter360(id):buildMatureStarCharacter360(id);
+ const bounds=new T.Box3().setFromObject(model);
+ const touchKey=player?huntTouchShapeKey(companion):id;
+ const rivalShape=!player&&early?HUNT_RENDERED_TOUCH_UPDATES[
+  species.stage==='新芽期'?'rival-sprout':id.endsWith('-sky')?'rival-young-sky':'rival-young-walk'
+ ]:null;
+ // A leaf can sit flatter without changing the size of the body and its tag area.
+ const scale=rivalShape&&bounds.min.y>0
+  ? -rivalShape.originY/bounds.min.y
+  : HUNT_CHARACTER_HEIGHT/(bounds.max.y-bounds.min.y);
+ model.scale.multiplyScalar(scale);
+ model.position.y=-bounds.min.y*scale;
+ const root=new T.Group();
+ root.add(model);root.rotation.order='YXZ';scene.add(root);
+ return {root,model,contactKey:touchKey,controlled:player,gait:createHuntGait(model),action:createCharacterJumpAction(model),
+  radius:Math.max(2,Math.min(6,Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)*scale/2)),
+  materials:new Set(),feet:(model.userData.feet??[]).map(part=>({part,x:part.rotation.x}))};
+}
 function balloon(){const root=new T.Group(),body=new T.Mesh(new T.SphereGeometry(1,12,9),new T.MeshStandardMaterial({color:0xffa9c7,roughness:.5}));body.scale.set(1.7,2.1,1.7);root.add(body);const knot=new T.Mesh(new T.ConeGeometry(.22,.5,8),new T.MeshStandardMaterial({color:0xf9df98}));knot.position.y=-2.15;root.add(knot);scene.add(root);const ropeGeo=new T.BufferGeometry(),ends=new Float32Array(6);ropeGeo.setAttribute('position',new T.BufferAttribute(ends,3));const rope=new T.Line(ropeGeo,new T.LineBasicMaterial({color:0xcba465}));rope.frustumCulled=false;scene.add(rope);root.visible=rope.visible=false;return{root,rope,ends};}
 const inkView=createHuntInkView(scene),inkNotice=createHuntItemNotice(),smoothCamera=createHuntSmoothCamera(),replayCamera=createHuntReplayCamera();
-const recordPlayableHunt=config=>recordHunt(config,{rules:JUMP_ONSET_DELAY_RULES});
+const recordPlayableHunt=config=>recordHunt(config,{rules:DIVE_RAIL_CONTACT_RULES});
 let wideRearView=false;
 const roundCue=createGameCue(document.body,'tag'),SKY_TITLE_MS=2000;
 let introRemaining=0;
@@ -8234,7 +8419,7 @@ const liveBroadcast=createLiveBroadcastUI({canvas,audio,captureCanvas:liveViews.
 function rebuild(){const humanIndex=s.config.mode==='hunt'?1:0,specs=[s.player,...s.hunters].map((a,i)=>{const id=a.id==='player'?'white-michi-road-saber-ren':a.id,controlled=i===humanIndex;return{id,controlled,key:controlled&&companion?'companion:'+companion.id:'roster:'+id};}),next=actorModels.reconcile(specs);models.length=0;models.push(...next);while(balloons.length<3)balloons.push(balloon());for(const b of balloons)b.root.visible=b.rope.visible=false;dirty=true;}
 rebuild();const props=createHuntProps({scene,camera,handAttachments,makeClone:()=>avatar(s.player.id==='player'?'white-michi-road-saber-ren':s.player.id,s.config.mode!=='hunt')}),feedback=createHuntFeedback({scene}),motionTrails=createHuntMotionTrails({scene});props.prepare(models[0],{needed:s.player.item==='clone'});
 const itemStatus=createHuntItemStatus(),itemCueStyle=document.createElement('style');itemCueStyle.textContent='#notice{white-space:pre-line}body.hunt:has(.tag-ink-paint:not([hidden])) #notice{display:none}';document.head.append(itemCueStyle);$('#notice').setAttribute('role','status');$('#notice').setAttribute('aria-live','polite');
-const proofClient=createHuntProofClient({createWorker:()=>new Worker(new URL('./imasora-sliding-tag-proof-worker.mjs?v=121gb',import.meta.url),{type:'module'}),onReply:receiveProof});let receiptId=0;
+const proofClient=createHuntProofClient({createWorker:()=>new Worker(new URL('./imasora-sliding-tag-proof-worker.mjs?v=121tb-dive-rail',import.meta.url),{type:'module'}),onReply:receiveProof});let receiptId=0;
 let replayTicket=0,recordingReplay=false,recordingScope='finish';
 const recordShare=createHuntScopedVideoShare({onChange:syncReplayShare});
 function syncReplayShare(info){
@@ -8245,7 +8430,7 @@ function syncReplayShare(info){
  }
 }
 function saveReplayFile(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();}
-const results=createHuntResults({onSaveVideo:()=>recordShare.activate(saveReplayFile,{save:true}),onRetry:()=>begin(),onConfigure:()=>openResultConfig(),onShare:()=>{if(recordShare.snapshot().status!=='ready'){startReplay(undefined,recordShare.scope,{record:true});return;}return recordShare.activate(saveReplayFile);}}),resultBack=document.createElement('button');resultBack.id='result-back';resultBack.textContent='結果へ戻る';resultBack.hidden=true;$('#begin').insertAdjacentElement('afterend',resultBack);resultBack.onclick=showResult;
+const results=createHuntResults({onSaveVideo:()=>recordShare.activate(saveReplayFile,{save:true}),onRetry:()=>begin(),onConfigure:()=>openResultConfig(),onShare:()=>{if(recordShare.snapshot().status!=='ready'){startReplay(undefined,recordShare.scope,{record:true});return;}return recordShare.activate(saveReplayFile,{text:results.summary.postText});}}),resultBack=document.createElement('button');resultBack.id='result-back';resultBack.textContent='結果へ戻る';resultBack.hidden=true;$('#begin').insertAdjacentElement('afterend',resultBack);resultBack.onclick=showResult;
 
 document.querySelector('#round-result [data-configure]').textContent='対戦の準備に戻る';
 document.querySelector('#round-result [data-retry]').textContent='もう一戦';
@@ -8282,7 +8467,7 @@ function returnHuntHome(event){
 function refreshGrowthResult(){if(lastGrowthReply)showGrowthResult(lastGrowthReply.id,lastGrowthReply.reply);}
 addEventListener('storage',event=>{if(event.key===null||event.key===globalThis.ImasoraSlidingTagEntry?.HOME_KEY)refreshGrowthResult();});
 addEventListener('pageshow',refreshGrowthResult);
-const replayLabel=document.createElement('output');replayLabel.id='touch-replay-label';replayLabel.textContent='▶ リプレイ';replayLabel.hidden=true;replayLabel.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:9px 15px;background:#244b65d9;color:#fff7d9;border:2px solid #fff9;border-radius:24px;font:bold 15px system-ui;pointer-events:none;z-index:7';document.body.append(replayLabel);
+const replayLabel=document.createElement('output');replayLabel.id='touch-replay-label';replayLabel.textContent='▶ リプレイ';replayLabel.hidden=true;replayLabel.style.cssText='max-width:calc(100vw - 32px);width:max-content;box-sizing:border-box;text-align:center;position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:9px 15px;background:#244b65d9;color:#fff7d9;border:2px solid #fff9;border-radius:24px;font:bold 15px system-ui;pointer-events:none;z-index:7';document.body.append(replayLabel);
 const replayChoices=document.createElement('div');
 replayChoices.hidden=true;
 replayChoices.setAttribute('role','group');
@@ -8303,7 +8488,21 @@ replayButton('touch-replay-again','決着シーンを再生','finish');
 replayButton('touch-replay-full','試合全体を再生','full');
 $('#round-result .tr-actions').before(replayChoices);
 const videoScopeChoices=document.createElement('div');videoScopeChoices.className='tag-video-scope';videoScopeChoices.setAttribute('role','group');videoScopeChoices.setAttribute('aria-labelledby','tag-video-scope-title');videoScopeChoices.innerHTML='<h3 id="tag-video-scope-title">動画にする範囲</h3><div class="tag-video-scope-buttons"><button type="button" data-video-scope="finish" aria-pressed="true">決着シーン</button><button type="button" data-video-scope="full" aria-pressed="false">試合全体</button></div><p data-video-scope-note>決着の少し前からの短い動画です。</p>';
-$('#round-result .tr-video-actions').before(videoScopeChoices);
+const videoActions=$('#round-result .tr-video-actions');
+videoActions.before(videoScopeChoices);
+const xPost=document.createElement('a');
+xPost.id='tag-x-post';xPost.className='tr-x-post';xPost.target='_blank';xPost.rel='noopener noreferrer';xPost.referrerPolicy='no-referrer';
+xPost.textContent='Xの投稿画面を開く';
+videoActions.append(xPost);
+function showRoundHeadline(data){
+ const catcher=s.hunters.find(actor=>actor.owner===data.result.catcher);
+ results.show({...data,catcherName:roster.get(catcher?.id)?.name});
+ const summary=results.summary;
+ replayTitle.textContent=summary.headline;
+ const url=new URL('https://x.com/intent/tweet');
+ url.searchParams.set('text',summary.postText);
+ xPost.href=url.href;
+}
 function refreshVideoScopeChoices(info){
  for(const button of videoScopeChoices.querySelectorAll('[data-video-scope]')){button.setAttribute('aria-pressed',String(button.dataset.videoScope===info.scope));button.disabled=info.blocked;}
  videoScopeChoices.querySelector('[data-video-scope-note]').textContent=info.scope==='full'?'試合の長さと同じ時間をかけて動画を作ります。画面を開いたまま待ってね。途中で中止できます。':'決着の少し前からの短い動画です。';
@@ -8410,12 +8609,12 @@ function startReplay(state,scope='finish',{record=false}={}){
  if(record){
   recordShare.prepare(replayTicket,()=>{
    recordingReplay=true;recordingScope=scope;renderQuality.setCapture(true);
-   const summary=huntResultSummary({result:s.result,config:s.config,controlledOwner:controlledHuntActor(s).owner,ticket:replayTicket});
+   const summary=results.summary??huntResultSummary({result:s.result,config:s.config,controlledOwner:controlledHuntActor(s).owner,ticket:replayTicket});
    return replayVideo.start(canvas,summary,{scope,seconds:s.time});
   },{scope});
  }
  results.hide();$('#panel').hidden=true;resultBack.hidden=true;
- replayLabel.textContent=recordingReplay?(scope==='full'?'試合全体':'決着シーン')+'の動画を作成中':'▶ '+(scope==='full'?'試合全体':'決着シーン');
+ replayLabel.textContent=recordingReplay?(scope==='full'?'試合全体':'決着シーン')+'の動画を作成中':(results.summary?.headline??('▶ '+(scope==='full'?'試合全体':'決着シーン')));
  replayLabel.hidden=false;replayChoices.hidden=false;openReplayControls(scope);
  if(recordingReplay)replayControls.hidden=true;
  $('#pause').textContent=recordingReplay?'動画作成を中止':'リプレイをとばす';
@@ -8468,7 +8667,15 @@ function updateLiveInterruption(renderLost){
  if(renderLost)liveBroadcast.update(liveRenderRecoveryMessage);
  else if(document.hidden)liveBroadcast.update('ゲーム画面が非表示 · 映像を一時停止中');
 }
-const renderRecovery=createHuntRenderRecovery({canvas,isActive:()=>started&&!paused&&s.phase!=='finished',suspend(){rearMirror.hide();liveViews.showScreen(false);yaw=renderYaw;clear();audio.pause();paused=true;frameBudget.reset();last=performance.now();dirty=true;suspendReplay();},restore(wasPlaying){clear();liveViews.reset();frameBudget.reset();last=performance.now();dirty=true;if(wasPlaying&&$('#panel').hidden)resumeRound({focus:false});},onStatus(state){renderStatus.hidden=!state.lost;canvas.dataset.renderRecovery=JSON.stringify(state);updateLiveInterruption(state.lost);}});canvas.dataset.renderRecovery=JSON.stringify(renderRecovery.stats());
+function prepareHuntDrawing(){
+ const gl=renderer.getContext();
+ if(gl.isContextLost())return false;
+ // A second interruption can happen during the first shader rebuild.
+ // Keep the current round and clock paused until a frame can be drawn.
+ try{renderer.render(scene,camera);}catch(error){if(!gl.isContextLost())throw error;}
+ return !gl.isContextLost();
+}
+const renderRecovery=createHuntRenderRecovery({canvas,prepareRestore:prepareHuntDrawing,isActive:()=>started&&!paused&&s.phase!=='finished',suspend(){rearMirror.hide();liveViews.showScreen(false);yaw=renderYaw;clear();audio.pause();paused=true;frameBudget.reset();last=performance.now();dirty=true;suspendReplay();},restore(wasPlaying){clear();liveViews.reset();frameBudget.reset();last=performance.now();dirty=true;if(wasPlaying&&$('#panel').hidden)resumeRound({focus:false});},onStatus(state){renderStatus.hidden=!state.lost;canvas.dataset.renderRecovery=JSON.stringify(state);updateLiveInterruption(state.lost);}});canvas.dataset.renderRecovery=JSON.stringify(renderRecovery.stats());
 function begin(){
  if(renderRecovery.lost||!growth.canStart())return;
  if(!companionGuard())return;
@@ -8491,7 +8698,7 @@ function begin(){
  document.querySelector('.practice-note').textContent=growth.status();
  startNotice.hidden=true;startNotice.textContent='';
  lastGrowthReply=null;growthStatus.hidden=true;growthStatus.textContent='';
- padCamera=false;clear();delete inputMemory.balloonLandedAt;inkNotice.reset();itemStatus.reset();lastItemCue='';$('#use').dataset.itemCue='';$('#notice').hidden=true;$('#notice').dataset.kind='';$('#notice').dataset.until='0';roleMarkers.reset();replay.reset();replayQueued=false;replayLabel.hidden=true;replayChoices.hidden=true;feedback.reset();motionTrails.reset();replayVideo.cancel();recordingReplay=false;replayTicket=0;recordShare.reset();results.reset();resultBack.hidden=true;$('#resume').hidden=true;$('#pause').textContent='ひと休み';canvas.dataset.spawnLayout=JSON.stringify(s.spawnLayout);canvas.dataset.startItems=JSON.stringify([s.player,...s.hunters].map(a=>a.item));canvas.dataset.seed=String(s.config.seed);rebuild();props.prepare(models[0],{needed:s.player.item==='clone'});yaw=controlledHuntActor(s).yaw+Math.PI;renderYaw=yaw;smoothCamera.reset({yaw:renderYaw,pitch});paused=false;started=true;frameBudget.restart();last=performance.now();lastCount=-1;$('#panel').hidden=true;document.body.dataset.playingRole=s.config.mode;document.body.classList.add('playing','active');canvas.dataset.proof='recording';canvas.setAttribute('aria-label',mode==='hunt'?'広い氷の街で仲間の鬼と追いかけるフィールド':'広い氷の街で鬼3匹から逃げるフィールド');audio.activate();canvas.focus({preventScroll:true});}
+ padCamera=false;clear();delete inputMemory.balloonLandedAt;inkNotice.reset();itemStatus.reset();lastItemCue='';$('#use').dataset.itemCue='';$('#notice').hidden=true;$('#notice').dataset.kind='';$('#notice').dataset.until='0';roleMarkers.reset();replay.reset();replayQueued=false;replayLabel.hidden=true;replayChoices.hidden=true;feedback.reset();motionTrails.reset();replayVideo.cancel();recordingReplay=false;replayTicket=0;recordShare.reset();results.reset();xPost.removeAttribute('href');replayTitle.textContent='リプレイを見る';resultBack.hidden=true;$('#resume').hidden=true;$('#pause').textContent='ひと休み';canvas.dataset.spawnLayout=JSON.stringify(s.spawnLayout);canvas.dataset.startItems=JSON.stringify([s.player,...s.hunters].map(a=>a.item));canvas.dataset.seed=String(s.config.seed);rebuild();props.prepare(models[0],{needed:s.player.item==='clone'});yaw=controlledHuntActor(s).yaw+Math.PI;renderYaw=yaw;smoothCamera.reset({yaw:renderYaw,pitch});paused=false;started=true;frameBudget.restart();last=performance.now();lastCount=-1;$('#panel').hidden=true;document.body.dataset.playingRole=s.config.mode;document.body.classList.add('playing','active');canvas.dataset.proof='recording';canvas.setAttribute('aria-label',mode==='hunt'?'広い氷の街で仲間の鬼と追いかけるフィールド':'広い氷の街で鬼3匹から逃げるフィールド');audio.activate();canvas.focus({preventScroll:true});}
 function pause(){
  renderRecovery.cancelResume();
  if(suspendReplay())return;
@@ -8589,7 +8796,8 @@ addEventListener('keydown',e=>{
  const cameraKey=globalThis.IMASORA_KEYS.cameraKey;
  if(cameraKey&&e.code===cameraKey){
   e.preventDefault();
-  if(!e.repeat&&!e.isComposing){wideRearView=!wideRearView;dirty=true;}
+  // huntKeyboardContext already limits this to the focused playing field.
+  if(!e.repeat){wideRearView=!wideRearView;dirty=true;}
   return;
  }
  const diveKey=e.code===HUNT_DIVE_KEY&&s.config.mode==='hunt'&&huntDiveShortcutAvailable(b);
@@ -8814,7 +9022,7 @@ function screenActorNodes(actors,rivals){
  });
 }
 function foamRender(view,drawCamera,actors,draw){return props.withFoamView(view,drawCamera,()=>withHuntFoamOcclusion(view,drawCamera,actors,actor=>screenActorNodes(actors,[actor]),draw,{extraEntries:()=>props.occlusionEntries()}));}
-function draw(now){now=performance.now();const human=controlledHuntActor(s);const dt=Math.max(0,(now-last)/1000||0);last=Math.max(last,now);if(renderRecovery.lost){liveViews.showScreen(false);return;}const introducing=introRemaining>0;const frameSteps=frameBudget.consume(dt,{running:!paused&&!introducing,visible:!document.hidden});let physicsTicks=0;if(document.hidden){liveViews.showScreen(false);renderQuality.reset();return;}renderQuality.setCapture(recordingReplay||liveBroadcast.output.opened);renderQuality.sample(dt,started&&!paused&&!replay.active);if(replay.paused&&!dirty)return;let replayFrame=replay.advance(dt);if(replayFrame?.done){finishReplay(true);replayFrame=null;}
+function draw(now){now=performance.now();const human=controlledHuntActor(s);const dt=Math.max(0,(now-last)/1000||0);last=Math.max(last,now);if(renderRecovery.lost||renderer.getContext().isContextLost()){liveViews.showScreen(false);return;}const introducing=introRemaining>0;const frameSteps=frameBudget.consume(dt,{running:!paused&&!introducing,visible:!document.hidden});let physicsTicks=0;if(document.hidden){liveViews.showScreen(false);renderQuality.reset();return;}renderQuality.setCapture(recordingReplay||liveBroadcast.output.opened);renderQuality.sample(dt,started&&!paused&&!replay.active);if(replay.paused&&!dirty)return;let replayFrame=replay.advance(dt);if(replayFrame?.done){finishReplay(true);replayFrame=null;}
  // Reuse the final full-replay image during viewing. Capture must keep
  // producing frames through the hold so the exported video stays in sync.
  if(replayFrame?.progress===1&&replayFrame.delta===0&&replay.scope==='full'&&!recordingReplay&&!dirty&&!liveBroadcast.output.opened)return;
@@ -8842,7 +9050,7 @@ function draw(now){now=performance.now();const human=controlledHuntActor(s);cons
  if(s.phase==='playing'&&active('back')&&!active('forward')&&!human.flight&&!human.dive&&!human.hook&&
     Math.cos(human.yaw-oldFacing)<-.9)inputMemory.reverseCameraUntil=s.time+.95;
  physicsTicks++;const diveCue=huntDiveAudioCue(diveStage,human);if(diveCue)playMatchCue(diveCue);if(attempt&&item&&!huntItemUseAcknowledged(s,human.owner))failHint(failureHint);for(const e of s.events)frameEvent(e);if(itemStatus.sample(s))showItemNotice('道具は1つまで\n手持ちを使うと拾えます',1.6,'full');if(human.jumps>jumps)playMatchCue({type:'jump',stage:human.jumps});if(!grounded&&human.grounded&&!s.events.some(e=>e.type==='balloon-land'&&e.owner===human.owner))playMatchCue({type:'land'});motionTrails.sample(s);replay.record(s,{force:s.phase==="finished",lighting:scenery.lighting,feedbackCues:feedback.replayCues,motionCues:motionTrails.cues});
- if(s.phase==='finished'){yaw=renderYaw;paused=true;clear();for(const cue of huntResultAudioCues(s.result))audio.play(cue);audio.setGlide(0);const proof=round.proof(),id=++receiptId;const growthResult=growth.finish(proof,id);growthStatus.hidden=!companion;growthStatus.textContent=growthResult.formal?(growthResult.queued?'育成時間を確認中…':'この画面を閉じず、ホームで成果を受け取ってね。'):companion?'この対戦では育成の報酬はありません。ホームで相棒のようすを確かめてね。':'';growthHome.hidden=!companion;growthHome.textContent=growthResult.formal?'ホームで成果を受け取る':'ホームへ戻る';const submitted=proofClient.submit(proof,id);if(!submitted)canvas.dataset.proof='unavailable';$('#panel').hidden=true;$('#resume').hidden=true;resultBack.hidden=true;results.show({result:s.result,config:s.config,controlledOwner:human.owner,ticket:id});roundCue.show(results.summary?.title,true);if(growthResult.formal)showGrowthResult(id,submitted?null:{ok:false,unavailable:true});replayTicket=id;$('#pause').textContent='結果を隠す';replayQueued=true;document.body.classList.remove('playing','active');break;}}}
+ if(s.phase==='finished'){yaw=renderYaw;paused=true;clear();for(const cue of huntResultAudioCues(s.result))audio.play(cue);audio.setGlide(0);const proof=round.proof(),id=++receiptId;const growthResult=growth.finish(proof,id);growthStatus.hidden=!companion;growthStatus.textContent=growthResult.formal?(growthResult.queued?'育成時間を確認中…':'この画面を閉じず、ホームで成果を受け取ってね。'):companion?'この対戦では育成の報酬はありません。ホームで相棒のようすを確かめてね。':'';growthHome.hidden=!companion;growthHome.textContent=growthResult.formal?'ホームで成果を受け取る':'ホームへ戻る';const submitted=proofClient.submit(proof,id);if(!submitted)canvas.dataset.proof='unavailable';$('#panel').hidden=true;$('#resume').hidden=true;resultBack.hidden=true;showRoundHeadline({result:s.result,config:s.config,controlledOwner:human.owner,ticket:id});roundCue.show(results.summary?.title,true);if(growthResult.formal)showGrowthResult(id,submitted?null:{ok:false,unavailable:true});replayTicket=id;$('#pause').textContent='結果を隠す';replayQueued=true;document.body.classList.remove('playing','active');break;}}}
  const jumpWait=huntJumpRestRemaining(s,human);
  const visual=replayFrame?.state??s,visualHuman=controlledHuntActor(visual),visualGround=(x,z)=>trampolineSurface(visual,x,z),visualDt=replayFrame?replayFrame.delta:physicsTicks*STEP,visualPaused=replayFrame?visualDt<=0:paused;
  const fullReplay=!!replayFrame&&replay.scope==="full";
@@ -8882,7 +9090,7 @@ function draw(now){now=performance.now();const human=controlledHuntActor(s);cons
  const desktop=liveBroadcast.output.opened,screen=liveViews.showScreen(!paused&&!replayFrame&&s.phase==='playing');
  const output=desktop||screen?liveViews.begin(now,visual,visualHuman,{round:s,replaying:replayFrame?replay.scope:null,paused:visualPaused,desktop,screen,mainCamera:camera}):null;
  let curtainChanged=false;
- renderHuntActorPoses({actors,models,dt:visualDt,groundAt:visualGround,isIce:a=>worldSurface(a.x,a.z)==='ice',paused:visualPaused,human:visualHuman,onStep:replayFrame?null:stepSound,replayTime:replayFrame?.state.time},()=>{
+ renderHuntActorPoses({actors,models,match:visual,dt:visualDt,groundAt:visualGround,isIce:a=>worldSurface(a.x,a.z)==='ice',paused:visualPaused,human:visualHuman,onStep:replayFrame?null:stepSound,replayTime:replayFrame?.state.time},()=>{
   if(output?.opponent){
    const otherView={...visual,config:{...visual.config,mode:visual.config.mode==='hunt'?'escape':'hunt'}};
    actors.forEach((a,i)=>applyHuntActorVisibility(otherView,a,models[i],soleShadows[i]));
@@ -8959,7 +9167,10 @@ if(!homeMode&&new URLSearchParams(location.search).get('skyGallery')==='1'){
  document.body.classList.add('hunt-sky-gallery-mode');
  mountHuntSkyGallery(document,'blue',id=>{gallerySky=id;scenery.setMatchSky(id);dirty=true;});
 }
-startHuntFrameDriver(draw,{isInteractive:()=>started&&!paused&&!replay.active&&!renderRecovery.lost&&!document.hidden&&document.hasFocus()});
+function drawHuntFrame(now){
+ try{withHuntTerrain(s.rules,()=>draw(now));}catch(error){if(!renderer.getContext().isContextLost())throw error;}
+}
+startHuntFrameDriver(drawHuntFrame,{isInteractive:()=>started&&!paused&&!replay.active&&!renderRecovery.lost&&!document.hidden&&document.hasFocus()});
 
 return {};
 })();

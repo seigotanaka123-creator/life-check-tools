@@ -41,8 +41,8 @@ export function highPlatform(state){
   const y=level*40;
   for(const x of[-56,56])decks.push({x,y,z:0,w:28,d:140});
   for(const z of[-56,56])decks.push({x:0,y,z,w:84,d:28});
-  if(level)decks.push({x:94,y,z:level%2?-80:80,w:96,d:32});
-  if(level)decks.push({x:56,y,z:level%2?-64:64,w:28,d:32});
+  if(level)decks.push({x:94,y,z:level%2?-80:80,w:96,d:32,exteriorStair:'landing'});
+  if(level)decks.push({x:56,y,z:level%2?-64:64,w:28,d:32,exteriorStair:'landing'});
  }
  // Permanent switchback stair tower outside the building and work decks.
  for(let flight=0;flight<highFloors(state);flight++){

@@ -51,6 +51,11 @@ function install(root){
     const {rainArcadeProgress}=await import('./imasora-world-startup.mjs?v=121nc-town-arrival');
     const saved=access.readState(root.localStorage,key);
     const town={townBuildings:saved?.townBuildings,rainStoryRoomV1:saved?.rainStoryRoomV1};
+    if(saved?.monster){
+     const {seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city}=saved.monster;
+     town.monster={seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city};
+     town.companionColors={hand:saved.companionColors?.hand,foot:saved.companionColors?.foot};
+    }
     if(saved&&Object.hasOwn(saved,'inheritedCoastBridgeRoute'))town.inheritedCoastBridgeRoute=saved.inheritedCoastBridgeRoute;
     data={town,progress:rainArcadeProgress(root.localStorage)};
    }else return;

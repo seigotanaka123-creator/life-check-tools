@@ -2,7 +2,7 @@ import {bucketGroundFlowBoxes,bucketPlanPose} from './imasora-construction-bucke
 import {shovelMachines,shovelDumpBody,shovelSegmentHits} from './imasora-construction-shovel-work.mjs?v=120pv';
 import {boxExtent,boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
 import {nativeDumpHeightAt,nativeDumpHeightReader} from './imasora-construction-native-dump-support.mjs?v=120pv';
-import {dumpRaisedBoxes} from './imasora-construction-dump-work.mjs?v=120pv';
+import {dumpRaisedBoxes,groundDumpFlowClear} from './imasora-construction-dump-work.mjs?v=121u9-dump-clearance';
 import {shovelMachineState} from './imasora-construction-shovel-work.mjs?v=120pv';
 import {armPose} from './imasora-construction-excavator.js?v=120ov';
 import {bucketContactGeometry} from './imasora-construction-excavator-contact.js?v=120fc';
@@ -23,7 +23,16 @@ export function transportSceneMovementAllowed(before,next,{solids=[],blocked=()=
  }
  if(heightAt){const v=walk?p:exc?f.machineVehicle:f.dump,c=Math.cos(v.heading),s=Math.sin(v.heading);
   const samples=walk?[[0,0],[-13,0],[13,0],[0,-13],[0,13]]:[[-28,-36],[28,-36],[-28,36],[28,36],[0,0]];
-  for(const [x,z]of samples){const px=v.x+c*x+s*z,pz=v.z-s*x+c*z,h=heightAt(origin[0]+px,origin[1]+pz,level??0),expected=nativeDumpHeightAt(f,px,pz,level??0);if(!Number.isFinite(h)||!Number.isFinite(expected)||Math.abs(h-expected)>.15)return false;}
+  for(const [x,z]of samples){
+   const px=v.x+c*x+s*z,pz=v.z-s*x+c*z;
+   const h=heightAt(origin[0]+px,origin[1]+pz,level??0),expected=nativeDumpHeightAt(f,px,pz,level??0);
+   if(!Number.isFinite(h)||!Number.isFinite(expected))return false;
+   // Past a roof edge the walking scene may see an old access landing.
+   // Neither lower surface can support this stance at a peripheral sample.
+   // The actual foot point, nearby steps and all wheel contacts still agree.
+   if(walk&&(x!==0||z!==0)&&Math.max(h,expected)<level-6.01)continue;
+   if(Math.abs(h-expected)>.15)return false;
+  }
  }
  return true;
 }
@@ -39,16 +48,17 @@ function terrainCutBoxes(frame,segments){
  }
  return cuts;
 }
-function clearSceneBoxes(frame,boxes,scene,cutOnly=false){
+function clearSceneBoxes(frame,boxes,scene,options){
  const origin=frame.soil.field.origin;
  let solids=scene.solids??[];
- // A cut may touch dozens of grains. Filter distant obstacles once.
- if(cutOnly&&solids.length){
+ // A cut or full unload may involve many grains. The exact tests below
+ // only need objects that can reach the combined volume.
+ if(boxes.length>1&&solids.length){
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-  for(const box of boxes)for(let i=0;i<3;i++){
-   min[i]=Math.min(min[i],box.position[i]-box.half[i]);
-   max[i]=Math.max(max[i],box.position[i]+box.half[i]);
-  }
+  for(const box of boxes){const extent=boxExtent(box);for(let i=0;i<3;i++){
+   min[i]=Math.min(min[i],box.position[i]-extent[i]);
+   max[i]=Math.max(max[i],box.position[i]+extent[i]);
+  }}
   solids=solids.filter(s=>!boxExtent(s).some((half,i)=>s.position[i]+half<min[i]||s.position[i]-half>max[i]));
  }
  const blocked=scene.blocked;
@@ -56,13 +66,19 @@ function clearSceneBoxes(frame,boxes,scene,cutOnly=false){
   if(solids.some(s=>boxesOverlap3D(b,s)))return true;
   if(!blocked)return false;
   const extent=!b.axes&&!b.heading&&b.half?b.half:boxExtent(b);
-  return blocked([origin[0]+b.position[0],b.position[1],origin[1]+b.position[2]],extent.map(v=>v*2));
+  return blocked([origin[0]+b.position[0],b.position[1],origin[1]+b.position[2]],extent.map(v=>v*2),options);
  });
 }
+export function transportSceneHandDigTargetAllowed(frame,target,scene){
+ if(frame.version!==2||target.from!=='terrain')return true;
+ const cuts=terrainCutBoxes(frame,[target]);
+ return !!cuts&&clearSceneBoxes(frame,cuts,scene,{placedVolume:true});
+}
+
 export function transportSceneScoopTargetAllowed(frame,plan,scene){
  if(frame.version!==2)return true;
  const cuts=terrainCutBoxes(frame,plan.cuts);
- return !!cuts&&clearSceneBoxes(frame,cuts,scene,cuts.length>1);
+ return !!cuts&&clearSceneBoxes(frame,cuts,scene);
 }
 export function transportSceneActionAllowed(before,next,name,scene,flight=null){
  if(next.frame.version!==2)return true;
@@ -139,15 +155,24 @@ export function transportSceneActionAllowed(before,next,name,scene,flight=null){
   if(scene.blocked?.([f.soil.field.origin[0]+envelope.position[0],envelope.position[1],f.soil.field.origin[1]+envelope.position[2]],envelope.half.map(v=>v*2)))return false;
   if(nearby.some(s=>motion.some(b=>boxesOverlap3D(b,s))))return false;
  }
- if(p&&p!==before.frame.soil.pending&&p.to==='terrain')for(const q of p.positions??[])boxes.push({position:q.map(v=>v*2+1),half:[1,1,1]});
+ const dumpingToGround=name==='startBucketSiteUnload'&&next.unload?.destination!=='storage';
+ const shovelOnGround=name==='startBucketSiteHand'&&['dig','drop'].includes(f.job?.kind);
+ const checkConcreteVolume=dumpingToGround||shovelOnGround?{placedVolume:true}:undefined;
+ // One press commits to the complete pile, even though only the first
+ // portion is reserved. Test obstructions before the first deposit.
+ const targets=dumpingToGround?next.unload?.positions:p&&p!==before.frame.soil.pending&&p.to==='terrain'?p.positions:[];
+ for(const q of targets??[])boxes.push({position:q.map(v=>v*2+1),half:[1,1,1]});
+ if(dumpingToGround&&targets&&!groundDumpFlowClear(f,targets,scene.solids??[]))return false;
  if(name==='startBucketGroundPour'&&next.link?.plan.kind==='ground-pour-v1')for(let i=0;i<next.link.plan.positions.length;i++)boxes.push(...bucketGroundFlowBoxes(f,next.link.plan,i));
  if(name==='startBucketSiteUnload')for(let i=0;i<=16;i++)boxes.push(...dumpRaisedBoxes(f,.8*i/16));
  // Surveying only reveals ground. The cut itself cannot remove a foundation
  // beneath a saved building or another vehicle.
+ if(shovelOnGround&&p?.from==='terrain'&&p!==before.frame.soil.pending)
+  return transportSceneHandDigTargetAllowed(before.frame,p,scene);
  if(p&&p!==before.frame.soil.pending&&['terrain','batch'].includes(p.from)){
   const cuts=terrainCutBoxes(before.frame,p.from==='batch'?p.segments:[p]);
   if(!cuts)return false;
-  return clearSceneBoxes(f,[...boxes,...cuts],scene,cuts.length>1&&boxes.length===0);
+  return clearSceneBoxes(f,[...boxes,...cuts],scene);
  }
- return clearSceneBoxes(f,boxes,scene);
+ return clearSceneBoxes(f,boxes,scene,checkConcreteVolume);
 }

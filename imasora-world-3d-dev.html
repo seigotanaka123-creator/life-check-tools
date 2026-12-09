@@ -9,16 +9,17 @@
   <script type="importmap">
 {
   "imports": {
-    "./assets/imasora-character-360.js": "./assets/imasora-character-360.js?v=121mv-story-palms",
-    "./assets/imasora-character-360.js?v=121h1": "./assets/imasora-character-360.js?v=121mv-story-palms",
-    "./assets/imasora-character-360.js?v=120ob": "./assets/imasora-character-360.js?v=121mv-story-palms",
+    "./assets/imasora-character-360.js": "./assets/imasora-character-360.js?v=121s8-shared-colors",
+    "./assets/imasora-character-360.js?v=121mv-story-palms": "./assets/imasora-character-360.js?v=121s8-shared-colors",
+    "./assets/imasora-character-360.js?v=121h1": "./assets/imasora-character-360.js?v=121s8-shared-colors",
+    "./assets/imasora-character-360.js?v=120ob": "./assets/imasora-character-360.js?v=121s8-shared-colors",
     "./assets/imasora-world-startup.mjs?v=121mr": "./assets/imasora-world-startup.mjs?v=121nh-first-departure",
     "./assets/imasora-world-startup.mjs?v=121nf-town-wait": "./assets/imasora-world-startup.mjs?v=121nh-first-departure",
     "./assets/imasora-construction-room-walk-body.mjs": "./assets/imasora-construction-room-walk-body.mjs?v=120fx"
   }
 }
   </script>
-  <link rel="modulepreload" href="./imasora-world-3d-dev.js?v=121rf">
+  <link rel="modulepreload" href="./imasora-world-3d-dev.js?v=121y9">
   <!-- 機体の装備モデルから書き出した、装備倉庫用の WebP プレビュー。 -->
   <script type="application/octet-stream" id="ufoWorkshopPart-energy-absorption-tank-1">
 UklGRh4fAABXRUJQVlA4WAoAAAAwAAAAfwEA3wAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAA
@@ -1006,7 +1007,7 @@ H4sIAAAAAAAACuy9/4+k2XXe968E9XP16n6/9+3fKIoMiYiQwKWoHziEUdtdM1Oanq5WdfXsjhYD7AwT
     .construction-mission-workshop{border:0;padding:0;width:min(1100px,98vw);height:min(780px,94dvh);background:#182e35;border-radius:12px}.construction-mission-workshop iframe{width:100%;height:100%;border:0}
     #rainWorksOpening{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:4;pointer-events:none}
   </style>
-  <link rel="stylesheet" href="./imasora-world-3d-dev.css?v=121ra">
+  <link rel="stylesheet" href="./imasora-world-3d-dev.css?v=121sp-intake-plan">
   <link rel="stylesheet" href="./assets/imasora-hold-dash.css?v=121cj">
   <link rel="stylesheet" href="./assets/imasora-space-material-guide.css?v=120ds">
   <link rel="stylesheet" href="./assets/imasora-construction-delivery.css?v=120ds">
@@ -1017,22 +1018,28 @@ H4sIAAAAAAAACuy9/4+k2XXe968E9XP16n6/9+3fKIoMiYiQwKWoHziEUdtdM1Oanq5WdfXsjhYD7AwT
   <link rel="stylesheet" href="./assets/imasora-ufo-flight-survey.css?v=120ds">
   <link rel="stylesheet" href="./assets/imasora-construction-vehicle-play.css?v=121cz">
   <link rel="stylesheet" href="./assets/imasora-world-map-menu.css?v=121cz">
-  <script src="./assets/imasora-keyboard-settings.js?v=121qx"></script>
-  <script src="./assets/imasora-game-touch-guard.js?v=121kb"></script>
+  <script src="./assets/imasora-keyboard-settings.js?v=121s4-auto-controls"></script>
+  <script src="./assets/imasora-game-touch-guard.js?v=121s4-auto-controls"></script>
 <link rel="stylesheet" href="./assets/imasora-player-ui.css?v=120mz">
 <link rel="stylesheet" href="./assets/imasora-construction-player-menu.css?v=121fy">
 <link rel="stylesheet" href="./assets/imasora-game-pastel.css?v=121ip-ufo">
-<link rel="stylesheet" href="./assets/imasora-construction-high-live.css?v=120pb">
+<link rel="stylesheet" href="./assets/imasora-construction-high-live.css?v=121rg">
   <link rel="stylesheet" href="./assets/imasora-coast.css?v=121jc">
 <link rel="stylesheet" href="./assets/imasora-coast-forage.css?v=120nw">
 <link rel="stylesheet" href="./assets/imasora-world-save-notice.css?v=120pw">
 <link rel="stylesheet" href="./assets/imasora-coast-physics.css?v=120mz">
 <link rel="stylesheet" href="./assets/imasora-coast-landmark.css?v=120mz">
-<link rel="stylesheet" href="./assets/imasora-coast-adventure.css?v=120oc">
+<link rel="stylesheet" href="./assets/imasora-coast-adventure.css?v=121sp-retry-wave">
 <link rel="stylesheet" href="./assets/imasora-keyboard-settings.css?v=120od">
 <link rel="stylesheet" href="./assets/imasora-touch-layout.css?v=120og">
 <style>
 /* Opaque menu surfaces and separate rows keep labels out of each other's space. */
+.world-graphics-notice:not([hidden]){position:absolute;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#142637;color:#fff;text-align:center}
+.world-graphics-notice p{margin:0;padding:16px 24px;border:1px solid #8199af;border-radius:16px;background:#20364c;font-weight:750;font-size:clamp(1rem,3vw,1.3rem);box-shadow:0 8px 24px #07152477}
+.world-video-output{padding:14px;margin:0 0 14px;background:#f4fbf8;border:1px solid #a9cfc6;border-radius:14px;color:#173c3b}
+.world-video-output p{margin:7px 0;line-height:1.6}
+.world-video-actions{display:flex;flex-wrap:wrap;gap:8px}
+.world-video-output button{min-height:44px;padding:8px 12px}
 body.world-player-game:has(.world-player-menu[open],.world-map-menu:not([hidden])) .world-shell :is(.world-player-bar,.viewport-footer){opacity:0!important;pointer-events:none!important}
 body.world-player-game:has(.world-player-menu[open],.world-map-menu:not([hidden])) .viewport-card>:not(.viewport){opacity:0!important;pointer-events:none!important}
 body.world-player-game:has(.world-player-menu[open],.world-map-menu:not([hidden])) #viewport>:not(canvas,dialog,[role="dialog"],[role="alertdialog"],.world-map-menu,.world-map-menu-resume){opacity:0!important;pointer-events:none!important}
@@ -1295,6 +1302,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
         </div>
         <div class="viewport" id="viewport" data-game-gesture-surface>
           <canvas id="worldCanvas" aria-label="セハルネが歩く3Dワールド"></canvas>
+          <div id="worldGraphicsNotice" class="world-graphics-notice" hidden><p role="status">3D表示が戻るまで一時停止しています。</p></div>
           <div id="rainStoryControls" class="rain-story-controls">
             <button type="button" class="sky-wind-action" id="constructionMissionAction" hidden></button>
             <p id="constructionMissionNote" class="rain-story-hint" role="status" hidden></p>
@@ -1302,7 +1310,6 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             <button type="button" class="sky-wind-action" id="rainWorksAction" hidden></button>
             <button type="button" class="sky-wind-action" id="skyStationActivity" data-game-action="tool" hidden><span></span></button>
             <button type="button" class="sky-wind-action" id="glideStandAction" aria-keyshortcuts="F" data-game-action="tool" hidden><span>パラグライダーに乗る</span></button>
-            <button type="button" class="sky-wind-action" id="amaneEscapeAction" data-game-action="tool" hidden><span id="amaneEscapeLabel">下流の岩穴に入る</span></button>
           </div>
           <dialog class="sky-race-invitation" id="glideInvitation" aria-labelledby="glideInvitationTitle">
             <h2 id="glideInvitationTitle">パラグライダーに乗りますか？</h2>
@@ -1312,12 +1319,8 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             <p role="status">滑空コースを準備しています…</p>
             <button type="button" aria-keyshortcuts="C">乗り場に戻る</button>
           </dialog>
-          <dialog id="amaneEscapeDialog" class="amane-escape-dialog" aria-label="アマネ星の下流の岩穴">
-            <p id="amaneEscapeLoading" role="status">地下への入口を開いています…</p>
-            <button id="amaneEscapeBack" type="button">山道へ戻る</button>
-          </dialog>
           <dialog class="sky-race-invitation" id="skyRaceInvitation" aria-labelledby="skyRaceInvitationTitle">
-            <h2 id="skyRaceInvitationTitle">雲レースであそぶ？</h2>
+            <h2 id="skyRaceInvitationTitle">相棒とスロープスタイルで滑る？</h2>
             <div>
               <button type="button" id="skyRaceDecline" aria-keyshortcuts="N" autofocus>いいえ</button>
               <button type="button" id="skyRaceAccept" aria-keyshortcuts="Y">はい</button>
@@ -1339,6 +1342,10 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
                   <p>駅前から風見まで</p>
                   <ol><li>駅の正面</li><li>バルティア</li><li>雲の観測台</li></ol>
                 </nav>
+                <div class="station-brochure-route">
+                  <p>雲のスロープスタイル</p>
+                  <span>水色の風が流れる雲の道を進むと、相棒と滑れる競技場に着きます。</span>
+                </div>
               </header>
               <div class="station-brochure-spots">
                 <section class="station-brochure-spot station-brochure-train" aria-labelledby="stationBrochureTrain">
@@ -1396,6 +1403,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             <div class="rain-ending-save" id="rainStoryEndingSave" hidden>
               <p role="status">物語をセーブしています。</p>
               <button type="button" id="rainStoryEndingRetry" hidden>セーブをやり直す</button>
+              <button type="button" id="rainStoryEndingReopen" hidden>最新のセーブを開く</button>
             </div>
           </dialog>
           <button type="button" id="ufoDepartureButton" class="world-ufo-departure-button" aria-haspopup="dialog" hidden>UFOで出発</button>
@@ -1437,7 +1445,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             <i aria-hidden="true"></i>
           </div>
           <section class="sky-station-guide-dialog" id="skyStationGuideDialog" hidden role="dialog" aria-modal="true" aria-live="polite" aria-label="バルティアとの会話">
-            <header class="conversation-heading"><div class="sky-station-guide-dialog-name" id="skyStationGuideDialogSpeaker">バルティア</div><button type="button" class="conversation-close" id="skyStationGuideDialogClose" aria-label="会話を閉じる">閉じる ×</button></header><div class="conversation-body">
+            <header class="conversation-heading"><div class="sky-station-guide-dialog-name" id="skyStationGuideDialogSpeaker">バルティア</div><button type="button" class="conversation-close" id="skyStationGuideDialogClose" data-game-action="menu" aria-label="会話を閉じる">閉じる ×</button></header><div class="conversation-body">
             <p class="sky-station-guide-dialog-text" id="skyStationGuideDialogText" title="タップで全文を読む"></p>
             <div class="sky-station-guide-dialog-choices" id="skyStationGuideDialogChoices" aria-label="会話の選択肢">
               <button type="button" id="skyStationGuideDiagramTopic" data-guide-dialog-topic="cave-diagram" hidden>洞窟の図を見せる</button>
@@ -1455,7 +1463,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             </div>
           </section>
           <section class="sky-station-guide-dialog" id="marsShopDialog" hidden role="dialog" aria-modal="true" aria-live="polite" aria-label="アマネ星素材ショップの宇宙人との会話" aria-describedby="marsShopDialogText">
-            <header class="conversation-heading"><div class="sky-station-guide-dialog-name" id="marsShopDialogSpeaker">宇宙人</div><button type="button" class="conversation-close" id="marsShopDialogClose" aria-label="会話を閉じる">閉じる ×</button></header><div class="conversation-body">
+            <header class="conversation-heading"><div class="sky-station-guide-dialog-name" id="marsShopDialogSpeaker">宇宙人</div><button type="button" class="conversation-close" id="marsShopDialogClose" data-game-action="menu" aria-label="会話を閉じる">閉じる ×</button></header><div class="conversation-body">
             <p class="sky-station-guide-dialog-text" id="marsShopDialogText"></p>
             <div class="sky-station-guide-dialog-choices" id="marsShopDialogChoices" aria-label="セハルネの返答"></div>
 
@@ -1468,7 +1476,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
                 <h2 id="ufoEquipmentWorkshopTitle">UFO装備倉庫</h2>
                 <p>素材を集めてUFOを強化しよう。</p>
               </div>
-              <button type="button" id="ufoEquipmentWorkshopClose">とじる</button>
+              <button type="button" id="ufoEquipmentWorkshopClose" data-game-action="menu">とじる</button>
             </header>
             <div class="ufo-equipment-workshop-scroll">
               <h3 class="ufo-workshop-materials-title">所持素材</h3>
@@ -1610,7 +1618,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
     </footer>
   </main>
   <script type="module">
-    import('./imasora-world-3d-dev.js?v=121rf').catch(error => {
+    import('./imasora-world-3d-dev.js?v=121y9').catch(error => {
       delete window.rainWorksOpeningPending;
       document.getElementById('rainWorksOpening')?.remove();
       console.error('マップの読み込みに失敗しました。', error);
@@ -1637,7 +1645,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
 <footer><output aria-label="残り時間"></output><button id="exit">現場に戻る</button><small data-works-legend hidden></small></footer></main>
 <script type="module">
 import * as T from './assets/three.module.min.js';
-import {openRainWorksControls,workYardCanvasRenderer} from './assets/imasora-construction-guide-scenes.mjs?v=121n3';
+import {openRainWorksControls,workYardCanvasRenderer} from './assets/imasora-construction-guide-scenes.mjs?v=121ts-workshop-clock';
 import {CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent,RAIN_WORKS_JOBS} from './assets/imasora-construction-guide-data.mjs?v=121n3';
 const panel=document.querySelector('main');
 async function run({mission,workshop,touch},complete,leave){
@@ -1645,7 +1653,17 @@ async function run({mission,workshop,touch},complete,leave){
  try{graphics=new T.WebGLRenderer({canvas,antialias:true});graphics.setPixelRatio(Math.min(1.4,devicePixelRatio));
  renderer={domElement:canvas,render(scene,camera){graphics.setSize(canvas.clientWidth,canvas.clientHeight,false);graphics.render(scene,camera);}};}
  catch{const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;renderer=workYardCanvasRenderer(canvas);}
- let view,elapsed=0,countdown=CONSTRUCTION_MISSION_INTRO_MS,previous=null,waiting=false;
+ let view,elapsed=0,countdown=CONSTRUCTION_MISSION_INTRO_MS,previous=null,waiting=false,graphicsLost=false;
+ const clockListeners=new AbortController(),clockEvents={signal:clockListeners.signal};
+ const resetClock=()=>{previous=null;};
+ for(const type of ['focus','blur','pagehide','pageshow'])window.addEventListener(type,resetClock,clockEvents);
+ document.addEventListener('visibilitychange',resetClock,clockEvents);
+ canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();graphicsLost=true;resetClock();
+ },clockEvents);
+ canvas.addEventListener('webglcontextrestored',()=>{
+  graphicsLost=false;resetClock();
+ },clockEvents);
  const nextButton=panel.querySelector('#nextWork'),prompt=panel.querySelector('#rainWorksPrompt');
  const [nextTitle,nextAction]=nextButton.children;
  const beginNext=()=>{
@@ -1658,7 +1676,7 @@ async function run({mission,workshop,touch},complete,leave){
  };
  nextButton.onclick=beginNext;
  window.addEventListener('keydown',e=>{if(waiting&&e.code==='Digit1'&&!e.repeat&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();beginNext();}});
- const close=reason=>{if(finished)return;finished=true;view?.dispose();graphics?.dispose();graphics?.forceContextLoss();leave(reason);};
+ const close=reason=>{if(finished)return;finished=true;clockListeners.abort();view?.dispose();graphics?.dispose();graphics?.forceContextLoss();leave(reason);};
  panel.querySelector('#exit').onclick=()=>{if(!view?.busy)close('');};
  view=await openRainWorksControls({panel,renderer,read:()=>({step:mission.step,mission,workshop}),alreadyMounted:true,touch,startNext:beginNext,leave:()=>close(''),
  save:async action=>{
@@ -1674,7 +1692,11 @@ async function run({mission,workshop,touch},complete,leave){
  let waitingText='工程クリア！';
  function draw(now){
   if(finished)return;
-  const delta=previous===null||document.hidden?0:Math.max(0,now-previous);previous=document.hidden?null:now;
+  if(document.hidden||!document.hasFocus()||graphicsLost){
+   resetClock();requestAnimationFrame(draw);return;
+  }
+  const delta=previous===null?0:Math.max(0,now-previous);
+  previous=now;
   if(!view.busy&&!view.awaitingSave&&!waiting){if(countdown>0)countdown=advanceConstructionMissionIntro(countdown,delta);else elapsed+=delta;}
   if(!waiting&&elapsed>=mission.seconds*1000&&view.rewind()){
    waitingText='時間切れ。開始時点に戻りました。';offer('この工程を再挑戦');

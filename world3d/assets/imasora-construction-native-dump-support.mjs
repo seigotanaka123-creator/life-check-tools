@@ -128,7 +128,8 @@ export function nativeDumpHeightReader(frame){
  if(!decks)return earth;
  const prior=deckReaders.get(decks);
  if(prior?.soil===frame.soil)return prior.read;
- const hasDecks=validateNativeDecks(decks).rooms.length>0;
+ validateNativeDecks(decks);
+ const hasDecks=decks.rooms.length>0||decks.concrete?.length>0||decks.legacy?.length>0;
  const read=hasDecks?(x,z,reference=0)=>nativeDeckHeight(frame,x,z,earth(x,z,reference),reference):(x,z,reference=0)=>earth(x,z,reference);
  if(!hasDecks){
   read.referenceIndependent=earth.referenceIndependent;

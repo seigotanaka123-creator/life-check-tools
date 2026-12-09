@@ -1,14 +1,15 @@
 import{assertCoastAccess,validateCoastAction,applyCoastEvent}from'./imasora-coast-forage.mjs?v=120ps';
 import {coastRigAccess} from './imasora-coast-rig.mjs?v=120mx';
 import {IndexedConstructionStore} from './imasora-construction-storage.js';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121ni8-amane-haul';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121u0-vehicle-storeys';
 import {EARTH_AUTHORITY_SCOPE,EARTH_LIVE_SCOPE} from './imasora-construction-earth-authority.js?v=120ov';
 import {canonical} from './imasora-construction-state.js';
+import {sameConstructionRecordValue} from './imasora-construction-record-equality.mjs';
 import {commitEarthRestore,readEarthRestore,readEarthRestoreState,validateEarthRestoreBefore,validateEarthRestoreJournal,createEarthRestoreLedger} from './imasora-construction-earth-restore-store.js?v=120pv';
 import {commitMapReset,readMapResetState,validateMapResetJournal,createMapResetLedger,validateMapResetBefore,mapBuildings,keptMapBuildings,removeOneMapBuilding,moveOneMapBuilding,mapResetKey} from './imasora-world-map-reset-store.js?v=120pv';
 import {WorldDraftGuard} from './imasora-world-draft-guard.js';
 import {commitVehicleRestore,readVehicleRestoreState,validateVehicleRestoreJournal} from './imasora-construction-vehicle-restore-store.js?v=120pv';
-import {vehicleRestoreSpec,vehicleRestoreUndoCandidate,vehicleRestoreUndoMatches,validateVehicleRestoreBefore,createVehicleRestoreLedger} from './imasora-construction-vehicle-restore.js?v=120pv';
+import {vehicleRestoreSpec,vehicleRestoreUndoCandidate,vehicleRestoreUndoMatches,validateVehicleRestoreBefore,createVehicleRestoreLedger} from './imasora-construction-vehicle-restore.js?v=121rh';
 import {withWorkshopWriteLock,createEquipmentCraft,validateEquipmentCraft,equipmentCraftWasPaid} from './imasora-workshop-write-guard.js';
 import {assertConstructionToolReceipt} from './imasora-construction-profile-site-controller.js?v=120pv';
 import {FREE_CONTACT_ACTIONS,assertFreeReceipt} from './imasora-construction-concrete/free-contact.mjs?v=120pv';
@@ -21,11 +22,12 @@ import {projectStarterToolkit,assertStarterTool,requiredStarterTool} from './ima
 import {worldTransportTotals} from './imasora-construction-transport-authority.mjs?v=120pv';
 import {prepareTransportRestorePlan,snapshotTransportRestoreRecord,sameTransportRestoreValue,validateTransportRestoreJournal} from './imasora-construction-transport-restore.mjs?v=120pv';
 import {runTransportRecoveryTask} from './imasora-construction-recovery-client.mjs?v=120pv';
-import {runWorldSaveTask,worldSaveCandidateNeedsWorker,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=121ni8-amane-haul';
-import {runSharedSaveTask} from './imasora-save-task-queue.mjs?v=120pv';
+import {runWorldSaveTask,worldSaveCandidateNeedsWorker,isCheckedTransportRestorePoint} from './imasora-world-save-client.mjs?v=121u0-vehicle-storeys';
+import {runSharedSaveTask} from './imasora-save-task-queue.mjs?v=121sp-intake-archive';
 import {commitTransportRestore,readTransportRestoreState,rememberCheckedTransportRestore} from './imasora-construction-transport-restore-store.mjs?v=120pv';
 import {assertWorldTransportWorkReceipt,assertWorldTransportWorkReceiptIdentity,isWorldTransportWorkSnapshot} from './imasora-construction-transport-work-flow.mjs?v=120pv';
 const preparedTransportSaves=new WeakMap();
+const concreteTravelPreviews=new WeakMap();
 const transientSaveError=error=>['AbortError','UnknownError','InvalidStateError','WorldSaveTransientError'].includes(error?.name);
 async function retryTransientSave(action){for(let n=0;;n++){try{return await action();}catch(error){if(n>=2||!transientSaveError(error))throw error;await new Promise(resolve=>setTimeout(resolve,25*(n+1)));}}}
 import {captureConstructionJson,captureOwnedConstructionJson,isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
@@ -106,7 +108,7 @@ export class WorldSaveService{
   }
   // A failed job stays queued for reconciliation, but is no longer running.
   // Keep `blocked` true to prohibit new work while allowing the retry UI.
-  get busy(){return this.running||(!this.blocked&&this.jobs.length>0)||!!this.crafting||!!this.reconciling||!!this.preparingTransportRestore||!!this.preparingTransportSave||!!this.preparingReel||!!this.preparingTimberUnpack||!!this.preparingConcreteTravel;}
+  get busy(){return this.running||(!this.blocked&&this.jobs.length>0)||!!this.crafting||!!this.reconciling||!!this.preparingTransportRestore||!!this.preparingTransportSave||!!this.preparingReel||!!this.preparingTimber||!!this.preparingConcreteTravel;}
   get world(){return this.ledger?this.issueDraft(structuredClone(this.ledger.world)):null;}
   issueDraft(draft){return this.draftGuard?.issue(draft)??draft;}
   deriveDraft(draft,overrides){return this.draftGuard?this.draftGuard.derive(draft,overrides):{...structuredClone(draft),...structuredClone(overrides)};}
@@ -495,6 +497,16 @@ export class WorldSaveService{
       const restored=progress==='repair-trip-return'?L.recordRainStoryMilestone(s,'earth-rain-restored'):s;
       return L.recordRainStoryMilestone(restored,'credits-finished');
     });
+  }
+  async hasSavedRainStoryEnding(){
+    const source=this.ledger?.source?.fingerprint;
+    if(this.mode!=='live'||this.store?.name!==LIVE_WORLD_DB||!source)return false;
+    const record=await retryTransientSave(()=>this.store.read());
+    if(typeof record?.current!=='string'||!Number.isSafeInteger(record.generation)||record.generation<=this.generation)return false;
+    const latest=this.#backgroundSave(record.current)
+      ?await runWorldSaveTask('unpack',{raw:record.current})
+      :L.unpackWorldPurchaseLedger(record.current);
+    return latest.source.fingerprint===source&&L.isRainStoryCleared(latest.world);
   }
   savePostStoryUfoArrival(origin,draft){
     if(!this.rainStoryCleared)return Promise.reject(Error('本編をクリアすると、UFOの操縦を省略できます。'));
@@ -934,7 +946,7 @@ export class WorldSaveService{
   get constructionHighBuild(){return structuredClone(this.ledger?.world.constructionHighBuild??null);}
   async saveConstructionHighBuild(action,draft,expectedRevision){
     if(this.mode!=='live'||this.store?.name!==LIVE_WORLD_DB||!this.ready||this.blocked||this.busy)throw Error('セーブをたしかめてから、もう一度進もう。');
-    const {stampGardenAction,gardenHarvestEvent}=await import('./imasora-construction-garden-harvest.mjs?v=120ps');
+    const {stampGardenAction,gardenHarvestEvent}=await import('./imasora-construction-garden-harvest.mjs?v=121rh');
     const frozen=stampGardenAction(this.ledger,action);
     if(this.ledger.revision!==expectedRevision)throw Error('別のセーブが進んだよ。もう一度ひらいてね。');
     if(['REEL_EDIT','REEL_UNDO','REEL_GIRDER_PICK','REEL_GIRDER_INSTALL','REEL_GIRDER_RETURN'].includes(frozen.type)){
@@ -947,15 +959,15 @@ export class WorldSaveService{
       await this.enqueueDraft(draft,(s)=>{if(s!==base)throw Error('別のセーブが進んだよ。もう一度ためそう。');const soil=base.world.constructionTransport?.work?.frame.soil;preparedTransportSaves.set(result.ledger,{...result,base,generation,raw,exactSoil:result.exactSoil===true&&isCapturedConstructionJson(soil),confirmedSoil:soil});return result.ledger;});
       return this.constructionHighBuild;
     }
-    const {transitionHighWorld,highMaterialCost,highWorldTimber}=await import('./imasora-construction-high-world.mjs?v=120pv');
+    const {transitionHighWorld,highMaterialCost,highWorldTimber}=await import('./imasora-construction-high-world.mjs?v=121to-reel-share');
     const {assertEntranceDoorClear}=await import('./imasora-construction-building-door-guard.mjs?v=120pv');assertEntranceDoorClear(this.ledger.world,frozen,draft);
     const {assertRoomLayoutWorld}=await import('./imasora-construction-room-layout-guard.mjs?v=120pv');assertRoomLayoutWorld(this.ledger.world,frozen);
     const {assertRoomWalkWorld}=await import('./imasora-construction-room-walk-guard.mjs?v=120pv');const roomContext=assertRoomWalkWorld(this.ledger.world,frozen);
-    const candidateHigh=transitionHighWorld(this.ledger.world.constructionHighBuild??null,frozen,roomContext);gardenHarvestEvent(this.ledger,frozen,candidateHigh);if(['SIGN_EDIT','SIGN_UNDO'].includes(frozen.type)){const {assertOutdoorSignsWorld,assertOutdoorSignAction}=await import('./imasora-construction-outdoor-sign-guard.mjs?v=120pv');assertOutdoorSignsWorld({...this.ledger.world,constructionHighBuild:candidateHigh});assertOutdoorSignAction(this.ledger.world,frozen,draft,candidateHigh);}if(['VISIT_PAINT','VISIT_ROOM_PAINT'].includes(frozen.type)||frozen.type==='START'&&frozen.jobType==='DOOR_VISIT'){const {assertHighWorkAccess}=await import('./imasora-construction-high-casting.mjs?v=120pv');assertHighWorkAccess({...this.ledger.world,constructionHighBuild:candidateHigh});}
+    const candidateHigh=transitionHighWorld(this.ledger.world.constructionHighBuild??null,frozen,roomContext);gardenHarvestEvent(this.ledger,frozen,candidateHigh);if(['SIGN_EDIT','SIGN_UNDO'].includes(frozen.type)){const {assertOutdoorSignsWorld,assertOutdoorSignAction}=await import('./imasora-construction-outdoor-sign-guard.mjs?v=121rh');assertOutdoorSignsWorld({...this.ledger.world,constructionHighBuild:candidateHigh});assertOutdoorSignAction(this.ledger.world,frozen,draft,candidateHigh);}if(['VISIT_PAINT','VISIT_ROOM_PAINT'].includes(frozen.type)||frozen.type==='START'&&frozen.jobType==='DOOR_VISIT'){const {assertHighWorkAccess}=await import('./imasora-construction-high-casting.mjs?v=120pv');assertHighWorkAccess({...this.ledger.world,constructionHighBuild:candidateHigh});}
     const {assertBoardBayRetrofitWorld}=await import('./imasora-construction-board-bay-retrofit-guard.mjs?v=120pv');assertBoardBayRetrofitWorld(this.ledger.world,frozen,candidateHigh);
     const {assertOutdoorPaintBudget}=await import('./imasora-construction-outdoor-paint.mjs?v=120hh');assertOutdoorPaintBudget({...this.ledger.world,constructionHighBuild:candidateHigh});
-    if(['GARDEN_EDIT','GARDEN_UNDO'].includes(frozen.type)){const {assertGardenWorld,assertGardenAction}=await import('./imasora-construction-garden-guard.mjs?v=120pv');const {gardenCost,assertGardenMaterials,gardenWaterUsed}=await import('./imasora-construction-garden.mjs?v=120ps');const {gardenEarthTransition}=await import('./imasora-construction-garden-earth.mjs?v=120pv');const world=gardenEarthTransition(this.ledger.world,frozen,draft,candidateHigh);assertGardenWorld(world);assertGardenAction(this.ledger.world,frozen,draft,candidateHigh);assertGardenMaterials(world);if(gardenWaterUsed(candidateHigh)-gardenWaterUsed(this.ledger.world.constructionHighBuild)>this.constructionStock.stored['mars-water'])throw Error('保管庫の水が足りないよ。建材受取所で受け取ろう。');if(gardenCost(candidateHigh).soil-gardenCost(this.ledger.world.constructionHighBuild).soil>this.constructionStock.stored['mars-soil'])throw Error('土が足りないよ。建材受取所で受け取ろう。');}
-    if(['LIGHT_EDIT','LIGHT_UNDO'].includes(frozen.type)){const {assertLightsWorld,assertLightAction}=await import('./imasora-construction-lights-guard.mjs?v=120pv');const {assertGardenMaterials}=await import('./imasora-construction-garden.mjs?v=120ps');const world={...this.ledger.world,constructionHighBuild:candidateHigh};assertLightsWorld(world);assertLightAction(this.ledger.world,frozen,draft,candidateHigh);assertGardenMaterials(world);}
+    if(['GARDEN_EDIT','GARDEN_UNDO'].includes(frozen.type)){const {assertGardenWorld,assertGardenAction}=await import('./imasora-construction-garden-guard.mjs?v=121rh');const {gardenCost,assertGardenMaterials,gardenWaterUsed}=await import('./imasora-construction-garden.mjs?v=121rh');const {gardenEarthTransition}=await import('./imasora-construction-garden-earth.mjs?v=120pv');const world=gardenEarthTransition(this.ledger.world,frozen,draft,candidateHigh);const {usesTruckWater,truckGardenTransfer}=await import('./imasora-construction-truck-garden.mjs?v=121rh');const truckWater=truckGardenTransfer(this.ledger.world,frozen,draft,candidateHigh);if(truckWater)world.constructionWater=truckWater;assertGardenWorld(world);assertGardenAction(this.ledger.world,frozen,draft,candidateHigh);assertGardenMaterials(world);if(!usesTruckWater(frozen)&&gardenWaterUsed(candidateHigh)-gardenWaterUsed(this.ledger.world.constructionHighBuild)>this.constructionStock.stored['mars-water'])throw Error('保管庫の水が足りないよ。建材受取所で受け取ろう。');if(gardenCost(candidateHigh).soil-gardenCost(this.ledger.world.constructionHighBuild).soil>this.constructionStock.stored['mars-soil'])throw Error('土が足りないよ。建材受取所で受け取ろう。');}
+    if(['LIGHT_EDIT','LIGHT_UNDO'].includes(frozen.type)){const {assertLightsWorld,assertLightAction}=await import('./imasora-construction-lights-guard.mjs?v=120pv');const {assertGardenMaterials}=await import('./imasora-construction-garden.mjs?v=121rh');const world={...this.ledger.world,constructionHighBuild:candidateHigh};assertLightsWorld(world);assertLightAction(this.ledger.world,frozen,draft,candidateHigh);assertGardenMaterials(world);}
     const extraTimber=highWorldTimber(candidateHigh)-highWorldTimber(this.ledger.world.constructionHighBuild);if(extraTimber>this.constructionStock.stored['mars-timber'])throw Error('木材が足りないよ。建材受取所で受け取ろう。');
     if(frozen.type==='PLACE'&&this.constructionStock.stored['mars-timber']<highMaterialCost(frozen.blueprint))throw Error('この形をつくる木材が足りないよ。受取所で受け取ろう。');
     await this.enqueueDraft(draft,async(s,current)=>{
@@ -978,21 +990,49 @@ export class WorldSaveService{
   }
   async unpackConstructionBeam(partId,id,draft,expectedRevision){
     if(this.mode!=='live'||this.store?.name!==LIVE_WORLD_DB||!this.ready||this.blocked||this.busy)throw Error('セーブをたしかめてから、もう一度進もう。');
-    const base=this.ledger,generation=this.generation,raw=this.raw.current,snapshot=structuredClone(draft);let result;this.preparingTimberUnpack=true;
-    try{result=await runWorldSaveTask('prepare-beam-unpack',{ledger:base,partId,id,draft:snapshot,expectedRevision});}finally{this.preparingTimberUnpack=false;}
+    const base=this.ledger,generation=this.generation,raw=this.raw.current,snapshot=structuredClone(draft);let result;this.preparingTimber=true;
+    try{result=await runWorldSaveTask('prepare-beam-unpack',{ledger:base,partId,id,draft:snapshot,expectedRevision});}finally{this.preparingTimber=false;}
     if(this.ledger!==base||this.generation!==generation||this.raw.current!==raw)throw Error('現場が変わったよ。もう一度、角材をえらぼう。');
     if(result.unchanged)return this.readConstructionVehicleWork('timber');
     await this.enqueueDraft(draft,s=>{if(s!==base)throw Error('別のセーブが進んだよ。もう一度ためそう。');const soil=base.world.constructionTransport?.work?.frame.soil;preparedTransportSaves.set(result.ledger,{...result,base,generation,raw,exactSoil:result.exactSoil===true&&isCapturedConstructionJson(soil),confirmedSoil:soil});return result.ledger;});
     return this.readConstructionVehicleWork('timber');
   }
-  async saveConstructionTimber(work,draft,expectedRevision){
+  async saveConstructionTimber(work,draft,expectedRevision,groundPass=null){
     if(this.mode==='readonly')throw Error('貸出・表示確認の木材を本体へ保存できません。');
     if(!this.ready||this.blocked||this.busy)throw Error('保存処理を確認してから木材作業を保存してください。');
-    const next=structuredClone(work),snapshot=structuredClone(draft);
-    if(snapshot.map!=='construction')throw Error('工事現場の作業として保存してください。');
-    L.saveConstructionTimberDraft(this.ledger,next,snapshot,expectedRevision);
-    await this.enqueueDraft(draft,(s,current)=>L.saveConstructionTimberDraft(s,next,current,expectedRevision));
-    return structuredClone(this.ledger.world.constructionTimber);
+    if(draft?.map!=='construction')throw Error('工事現場の作業として保存してください。');
+    const next=structuredClone(work),base=this.ledger,via=groundPass===null?null:structuredClone(groundPass);
+    if(this.transportWork&&(this.#backgroundSave()||worldSaveCandidateNeedsWorker(base,this.backgroundSaveMinimumChars))){
+      const generation=this.generation,raw=this.raw.current;
+      const soil=base.world.constructionTransport?.work?.frame.soil;
+      const checkHead=()=>{
+        if(this.ledger!==base||this.generation!==generation||this.raw.current!==raw)
+          throw Error('クレーンの保存を準備中に現場が変わりました。現在の位置から保存し直してください。');
+      };
+      const prepare=async snapshot=>{
+        const result=await runWorldSaveTask('prepare-timber',{ledger:base,work:next,draft:snapshot,expectedRevision,groundPass:via});
+        checkHead();
+        preparedTransportSaves.set(result.ledger,{...result,base,generation,raw,
+          exactSoil:result.exactSoil===true&&isCapturedConstructionJson(soil),confirmedSoil:soil});
+        return result.ledger;
+      };
+      let captured;
+      this.preparingTimber=true;
+      try{
+        captured=this.draftGuard?await this.draftGuard.consumeAsync(draft,prepare):
+          {token:null,prepared:await prepare(structuredClone(draft))};
+      }finally{this.preparingTimber=false;}
+      await this.enqueue(s=>{
+        checkHead();
+        return captured.prepared;
+      },{draftToken:captured.token});
+      return this.readConstructionVehicleWork('timber');
+    }
+    await this.enqueueDraft(draft,(s,_snapshot,prepared)=>{
+      if(s!==base)throw Error('クレーンの保存が更新されました。');
+      return prepared;
+    },{prepare:snapshot=>L.saveConstructionTimberDraft(base,next,snapshot,expectedRevision,via)});
+    return this.readConstructionVehicleWork('timber');
   }
   async receiveConstruction(offer,quantity,id,context,draft){
     if(this.mode==='readonly')throw Error('この確認画面では受取保存を行いません。');
@@ -1016,7 +1056,17 @@ export class WorldSaveService{
     if(checked===this.ledger)return this.constructionPackTrialStock;
     return this.enqueue(s=>L.receiveConstructionPackTrial(s,payload,place));
   }
-  async saveConstructionConcreteProject(action,expectedRevision,draft,toolReceipt=null,workPlatform=undefined){
+  prepareConcreteTravelSave(action,expectedRevision,draft,workPlatform){
+    if(action?.type!=='FREE_MOVE'||!this.transportWork||!this.ready||this.blocked||this.busy)return null;
+    const base=this.ledger,generation=this.generation,raw=this.raw.current;
+    const payload=structuredClone(action),scene=structuredClone(draft),platform=structuredClone(workPlatform);
+    const compactSoil=isCapturedConstructionJson(base.world.constructionTransport?.work?.frame.soil);
+    const token={};
+    const task=runWorldSaveTask('prepare-concrete-travel',{raw,action:payload,expectedRevision,draft:scene,platform,compactSoil}).catch(()=>null);
+    concreteTravelPreviews.set(token,{base,generation,raw,action:payload,expectedRevision,scene,platform,task});
+    return token;
+  }
+  async saveConstructionConcreteProject(action,expectedRevision,draft,toolReceipt=null,workPlatform=undefined,travelPreparation=null){
     if(!this.canWriteConstructionProfileProject())throw Error('通常プロフィールまたは隔離施工プロフィールでだけ施工状態を保存できます。');
     if(!this.ready||this.blocked||this.busy)throw Error('保存や作業を確認してから施工状態を更新してください。');
     const payload=structuredClone(action),snapshot=structuredClone(draft),platform=workPlatform===undefined?undefined:structuredClone(workPlatform);
@@ -1035,12 +1085,23 @@ export class WorldSaveService{
       // Keep the same receipt and atomic write. Check and encode the exact
       // transaction off the rendering thread before entering the queue.
       const base=this.ledger,generation=this.generation,raw=this.raw.current;
+      const soil=base.world.constructionTransport?.work?.frame.soil;
+      const compactSoil=isCapturedConstructionJson(soil);
+      const preview=concreteTravelPreviews.get(travelPreparation);
+      concreteTravelPreviews.delete(travelPreparation);
       const prepare=async current=>{
-        const result=await runWorldSaveTask('prepare-concrete-travel',{raw,action:payload,expectedRevision,draft:current,platform});
+        let result=null;
+        if(preview?.base===base&&preview.generation===generation&&preview.raw===raw&&preview.expectedRevision===expectedRevision&&
+          sameConstructionRecordValue(preview.action,payload)&&sameConstructionRecordValue(preview.platform,platform)&&
+          sameConstructionRecordValue(preview.scene,{...current,updatedAt:preview.scene.updatedAt})){
+          // The save was prepared during animation. Only adopt it for the
+          // same scene after its live contact receipt and current draft pass.
+          result=await preview.task;
+        }
+        result??=await runWorldSaveTask('prepare-concrete-travel',{raw,action:payload,expectedRevision,draft:current,platform,compactSoil});
         if(this.ledger!==base||this.generation!==generation||this.raw.current!==raw)throw Error('走行中に別のセーブが進みました。古い位置で上書きしません。');
         if(result.unchanged)return base;
-        const soil=base.world.constructionTransport?.work?.frame.soil;
-        preparedTransportSaves.set(result.ledger,{...result,base,generation,raw,exactSoil:result.exactSoil===true&&isCapturedConstructionJson(soil),confirmedSoil:soil});
+        preparedTransportSaves.set(result.ledger,{...result,base,generation,raw,exactSoil:result.exactSoil===true&&compactSoil,confirmedSoil:soil});
         return result.ledger;
       };
       let captured;

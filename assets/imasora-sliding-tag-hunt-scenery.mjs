@@ -3,7 +3,7 @@ import{cornerStairGeometry}from'./imasora-sliding-tag-hunt-corner-stairs.mjs';
 import{huntBuildingArchitecture}from'./imasora-sliding-tag-hunt-architecture.mjs';
 import * as T from './three.module.min.js';
 import{huntBarkMaterial,huntCanopyMaterial,huntFoliageDetails,applyHuntWallDetail}from'./imasora-sliding-tag-hunt-city-detail.mjs';
-import {WORLD,WORLD_CORNER_STAIRS,WORLD_JUMP_STEPS,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_BASIN,worldBasinContours,WORLD_DECK,WORLD_RISE,WORLD_RIDGE,WORLD_ICE_LOOP,WORLD_HILL,WORLD_PATHS,WORLD_BLOCKS,WORLD_TREES,worldGroundHeight,worldHeight,worldSurface} from './imasora-sliding-tag-hunt-world.mjs';
+import {WORLD,WORLD_CORNER_STAIRS,WORLD_PERIMETER_RAILS,WORLD_JUMP_STEPS,WORLD_GARDEN,WORLD_GARDEN_BEDS,WORLD_BASIN,worldBasinContours,WORLD_DECK,WORLD_RISE,WORLD_RIDGE,WORLD_ICE_LOOP,WORLD_HILL,WORLD_PATHS,WORLD_BLOCKS,WORLD_TREES,worldGroundHeight,worldHeight,worldSurface} from './imasora-sliding-tag-hunt-world.mjs';
 import {tagAtmosphere} from './imasora-sliding-tag-model.mjs';
 import{huntSurfaceTexture,setHuntTerrainUV,huntMasonryTexture,huntRoadMarkings,createHuntSunShadows,huntEntranceMaterial,createHuntGlass,huntContactShadows}from'./imasora-sliding-tag-hunt-city-materials.mjs';
 // Build the tread and retaining faces from the same profile so the slope
@@ -164,24 +164,8 @@ const pineGeo=new T.ConeGeometry(1,1,6);
 batch(pineGeo,0x426371,pineLower).name='hunt-distant-conifer-lower';
 batch(pineGeo,0x64858b,pineMiddle).name='hunt-distant-conifer-middle';
 batch(pineGeo,0xaac2c6,pineTips).name='hunt-distant-conifer-tips';
-// Follow the two ramps and upper decks with the same ground samples used by
-// movement. Subdivide only where the old ground-level rail would be buried.
-const barriers=[],cornerRails=[];
-function perimeterRail(x,z,alongX){
- const elevated=[-9,0,9].some(offset=>worldHeight(
-  x+(alongX?offset:0),z+(alongX?0:offset))>.05);
- if(!elevated){barriers.push([x,1,z,alongX?19:1,2,alongX?1:19]);return;}
- for(let offset=-8;offset<=8;offset+=4){
-  const px=x+(alongX?offset:0),pz=z+(alongX?0:offset);
-  if(Math.abs(px)>WORLD.width/2||Math.abs(pz)>WORLD.depth/2)continue;
-  const floor=worldHeight(px,pz);
-  cornerRails.push([px,floor+1.05,pz,alongX?3.7:1,2.1,alongX?1:3.7]);
- }
-}
-for(let x=-320;x<=320;x+=20)for(const z of[-240,240])perimeterRail(x,z,true);
-for(let z=-230;z<=230;z+=20)for(const x of[-320,320])perimeterRail(x,z,false);
-batch(boxGeo,0x9aabb7,barriers);
-batch(boxGeo,0xb98c55,cornerRails).name='hunt-raised-corner-rails';
+batch(boxGeo,0x9aabb7,WORLD_PERIMETER_RAILS.flat).name='hunt-perimeter-rails';
+batch(boxGeo,0xb98c55,WORLD_PERIMETER_RAILS.raised).name='hunt-raised-corner-rails';
 
 // One small baked cloud texture, one sky draw and one star draw. No bloom or shadow maps.
 const cloudCanvas=document.createElement('canvas');cloudCanvas.width=512;cloudCanvas.height=128;const cloudCtx=cloudCanvas.getContext('2d');

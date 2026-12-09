@@ -36,6 +36,7 @@ export function createWorldTimberModel(state=null){
 export function timberPlacementPreview(s,active,external=[],heightAt=null){
  if(!active)return null;
  if(s.joining){const part=s.parts.find(p=>p.id===s.joining.partId);return part?{ok:true,candidate:{...part,...s.joining.end}}:null;}
+ if(!s.held)return null;
  const join=joinOption(s);return join?.ok?join:floatingPlacement(timberPhysicsState(s),craneGroundObstacles(s,external,heightAt));
 }
 export function updateWorldTimberModel(root,s,{active=false,time=0,ground=null,heightAt=null,external=[]}={}){
@@ -43,7 +44,8 @@ export function updateWorldTimberModel(root,s,{active=false,time=0,ground=null,h
   const d=root.userData;updateCraneModel(d.crane,s,{steps:s.rig.mode==='driving'?0:1,ground});
   const ids=new Set(s.parts.map(p=>p.id));for(const[id,m]of d.parts)if(!ids.has(id)){disposeSpaceMaterialBook(m);d.parts.delete(id);}
   const target=pickOption(s);for(const p of s.parts){let m=d.parts.get(p.id);if(!m){m=createFloatingPart(p);d.parts.set(p.id,m);root.add(m);}m.position.set(p.x,p.y,p.z);m.rotation.y=p.angle;animateFloatingPart(m,p,time);m.userData.edges.visible=active&&(p.id===s.held||p.id===target?.id);}
-  const h=hook(s);d.ring.visible=active&&s.work;d.ring.position.set(h.x,(heightAt?.(h.x,h.z)??0)+.22,h.z);
+  d.ring.visible=active&&s.work;
+  if(d.ring.visible){const h=hook(s);d.ring.position.set(h.x,(heightAt?.(h.x,h.z)??0)+.22,h.z);}
   const preview=timberPlacementPreview(s,active,external,heightAt);d.ghost.visible=!!preview;
   if(preview){const p=preview.candidate;d.ghost.position.set(p.x,p.y+p.h/2,p.z);d.ghost.rotation.y=p.angle;d.ghost.scale.set(p.w,p.h,p.d);d.ghost.material.color.setHex(preview.ok?0x77efb6:0xf09c66);}
   d.joints.forEach(m=>m.visible=false);

@@ -34,24 +34,29 @@ export function createWaterTransportView({embedded=false,work=null}={}){
   const aim=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(57,4,0),20,0x23bfd7,7,5);root.add(aim);
   root.userData={loader,lab,sourceWater,sourceSurface,sourceLevel,loadWater,gauge,builtWater,buildPreview,stream,hose,drops,preview,aim,dummy:new THREE.Object3D()};return root;
 }
-export function updateWaterTransportView(root,s,dt,{external=[],heightAt=()=>0,ground=null,terrainRevision}={}){
+export function updateWaterTransportView(root,s,dt,{external=[],heightAt=()=>0,ground=null,terrainRevision,showAim=true}={}){
   const d=root.userData;updateWaterTruck(d.loader,s.loader.vehicle,{steps:s.loader.mode==='driving'?0:1,load:s.load,ground});
   const f=s.source/768;d.sourceWater.visible=f>0;d.sourceWater.scale.y=f;d.sourceWater.position.y=3+25*f;
   if(d.sourceSurface){d.sourceSurface.visible=f>0;d.sourceSurface.position.y=3+50*f+.05;}if(d.sourceLevel)d.sourceLevel.position.y=3+50*f;
   d.gauge.material.emissiveIntensity=s.task?1.1:.25;
   if(d.labState!==s.water||s.water.running||d.labAnimating){updateWaterLab(d.lab,s.water,{selected:'rise',dt,time:s.time});d.labState=s.water;d.labAnimating=Math.abs(d.lab.userData.gate.position.y-(s.water.gate?78:93))>.01||[...d.lab.userData.visual].some(([k,v])=>Math.abs(v.q-(s.water.cells[k]?.q??0))>.03);}
   d.drops.count=s.air.length;s.air.forEach((p,i)=>{const v=parcelPosition(p);d.dummy.position.set(v.x,v.y,v.z);d.dummy.quaternion.identity();d.dummy.scale.setScalar(1);d.dummy.updateMatrix();d.drops.setMatrixAt(i,d.dummy.matrix);});if(s.air.length){d.drops.instanceMatrix.clearUpdateRanges();d.drops.instanceMatrix.addUpdateRange(0,s.air.length*16);d.drops.instanceMatrix.needsUpdate=true;}
-  const a=transportAvailability(s,external,heightAt),filling=['source','returned','unload','field-return'].includes(s.task?.type)?s.task.type:s.air.find(p=>!['pour','field'].includes(p.type))?.type;d.hose.count=filling&&!a.workIssue?12:0;
+  const filling=['source','returned','unload','field-return'].includes(s.task?.type)?s.task.type:s.air.find(p=>!['pour','field'].includes(p.type))?.type;
+  const building=['build','build-return'].includes(s.task?.type),b=building?s.waterBuilds?.find(b=>b.id===s.task.build):null;
+  const a=showAim||filling||b?transportAvailability(s,external,heightAt):null;
+  d.hose.count=filling&&!a.workIssue?12:0;
   if(filling&&!a.workIssue){const from=['source','unload'].includes(filling)?waterSourcePort(s):filling==='field-return'?(s.pools?.[s.task?.pool]??s.air.find(p=>p.type==='field-return')?.from??a.nozzle):RETURN_PORT,to=a.nozzle;const point=t=>new THREE.Vector3(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t+6*Math.sin(t*Math.PI),from.z+(to.z-from.z)*t);
     for(let i=0;i<12;i++){const a=point(i/12),b=point((i+1)/12),v=b.clone().sub(a);d.dummy.position.copy(a).add(b).multiplyScalar(.5);d.dummy.scale.set(1,v.length(),1);d.dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());d.dummy.updateMatrix();d.hose.setMatrixAt(i,d.dummy.matrix);}d.hose.instanceMatrix.needsUpdate=true;}
   updateWaterBuildView(d.builtWater,s.waterBuilds);
-  const plan=a.plan,building=['build','build-return'].includes(s.task?.type),b=building?s.waterBuilds?.find(b=>b.id===s.task.build):null,targetBuild=b??plan?.build;
+  const plan=showAim?a.plan:null,targetBuild=b??plan?.build;
   d.buildPreview.visible=!!(targetBuild&&s.loader.mode==='driving');
   if(d.buildPreview.visible){if(d.previewPlan!==targetBuild){d.previewPlan=targetBuild;updateWaterBuildView(d.buildPreview,[{...targetBuild,q:targetBuild.capacity}]);}d.buildPreview.userData.lines.material.color.set(building||plan?.ok?0xffc168:0xf49b55);}
   d.stream.visible=!!b;if(b){const cell=waterBuildHoseTarget(b,a.nozzle,external,heightAt)??b.cells[0],from=new THREE.Vector3(a.nozzle.x,a.nozzle.y,a.nozzle.z),to=new THREE.Vector3(cell.x,cell.y,cell.z);const point=t=>from.clone().lerp(to,t).add(new THREE.Vector3(0,6*Math.sin(t*Math.PI),0));
    for(let i=0;i<12;i++){const p=point(i/12),q=point((i+1)/12),v=q.clone().sub(p);d.dummy.position.copy(p).add(q).multiplyScalar(.5);d.dummy.scale.set(1,v.length(),1);d.dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());d.dummy.updateMatrix();d.stream.setMatrixAt(i,d.dummy.matrix);}d.stream.instanceMatrix.needsUpdate=true;
   }
-  d.preview.visible=!targetBuild&&s.loader.mode==='driving'&&s.load>0;d.preview.position.set(a.pour.to.x,(a.fieldTarget?.y??a.pour.to.y??0)+.4,a.pour.to.z);d.preview.material.color.set(a.pourable?0x17f4db:0xf49b55);
-  d.aim.visible=s.loader.mode==='driving';const p=s.load?a.pour.to:a.pool?.[1]??waterSourcePort(s);d.aim.position.set(p.x,4,p.z);d.aim.setDirection(new THREE.Vector3(0,-1,0));d.aim.position.y=(p.y??0)+24+Math.sin(s.time*2)*2;
+  d.preview.visible=showAim&&!targetBuild&&s.loader.mode==='driving'&&s.load>0;
+  if(d.preview.visible){d.preview.position.set(a.pour.to.x,(a.fieldTarget?.y??a.pour.to.y??0)+.4,a.pour.to.z);d.preview.material.color.set(a.pourable?0x17f4db:0xf49b55);}
+  d.aim.visible=showAim&&s.loader.mode==='driving';
+  if(d.aim.visible){const p=s.load?a.pour.to:a.pool?.[1]??waterSourcePort(s);d.aim.position.set(p.x,4,p.z);d.aim.setDirection(new THREE.Vector3(0,-1,0));d.aim.position.y=(p.y??0)+24+Math.sin(s.time*2)*2;}
   if(d.fieldWater||Object.keys(s.pools??{}).length){d.fieldWater??=createFieldWaterView();if(!d.fieldWater.parent)root.add(d.fieldWater);updateFieldWaterView(d.fieldWater,s.pools,heightAt,dt,terrainRevision);}
 }

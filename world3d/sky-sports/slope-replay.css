@@ -1,0 +1,39 @@
+body[data-replaying] {background:#0c1830;}
+body[data-replaying] :is(#finish,#status,.controls,.top,#race-cue,.prompt) {display:none!important;}
+body[data-replaying] #course {
+  position:fixed;inset:0;margin:auto;width:min(100vw,177.7778dvh);height:min(56.25vw,100dvh);
+}
+body[data-replaying=tall] #course {width:min(100vw,56.25dvh);height:min(177.7778vw,100dvh);}
+.replay-entry {display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 12px 12px;}
+.replay-entry button,#replay-panel :is(button,a,select) {
+  font:inherit;font-weight:700;color:white;border:1px solid #758da9;border-radius:7px;
+  padding:6px 11px;background:#24385a;cursor:pointer;text-decoration:none;
+}
+.replay-entry button:first-child,#replay-panel :is(#replay-export,#replay-download) {
+  background:#ffe46b;border-color:#ffefae;color:#232440;box-shadow:0 2px 0 #b47a38;
+}
+#replay-panel {
+  position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;
+  width:max-content;max-width:calc(100vw - 18px);border:1px solid #778dae;border-top:3px solid #ffe46b;
+  border-radius:10px;background:#101f39f2;padding:8px 14px;color:white;font-size:14px;
+}
+#replay-panel header,.replay-row {display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+#replay-panel header {justify-content:space-between;font-size:16px;}
+.imasora-live-panel { color-scheme:light; }
+body[data-paired] #live-open,body[data-paired] #live-settings {
+  margin:0;min-height:38px;padding:6px 12px;border:1px solid #8a839c;border-radius:9px;
+  background:#332d46;color:#fff;font:700 15px system-ui;pointer-events:auto;
+}
+body[data-paired] #live-open[data-state="live"] {background:#803049;border-color:#fb94a9;}
+#replay-panel {max-height:calc(100dvh - 12px);overflow-y:auto;}
+#replay-publish {border-top:1px solid #6a7894;padding-top:8px;}
+#replay-panel #replay-x {background:#181a21;color:#fff;border-color:#a4a8b4;}
+#replay-clock {font:600 13px system-ui;color:#caddf2;font-variant-numeric:tabular-nums;}
+.replay-row {margin-top:6px;}
+.replay-row label {color:#d5e3ef;font-size:12px;}
+.replay-row select {margin-left:4px;}
+#replay-panel [disabled] {opacity:.58;}
+#replay-message {margin:6px 0 0;color:#ffea9e;}
+#replay-caption {position:fixed;top:4%;left:50%;transform:translateX(-50%);max-width:92%;width:max-content;padding:6px 12px;background:#111d35e8;color:#fff3bc;border-radius:8px;font-weight:bold;}
+@media(max-height:550px){#replay-panel{bottom:2px;padding:3px 8px}.replay-row{margin-top:2px}#replay-panel :is(button,a,select){padding:4px 6px;}}
+

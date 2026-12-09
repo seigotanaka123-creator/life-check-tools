@@ -34,7 +34,7 @@ export const freeWorkEditorTemplate=()=>`
  </section>`;
 export function createFreeWorkEditor({panel,getProject,problem,moveProblem,ask,preview}){
  const q=s=>panel.querySelector(s),select=q('[data-edit-work]'),grid=q('[data-work-parts]');
- let index=0,mask=0,key='',enabled=false,position={x:0,z:0},targetKey='',planKey='',moveNote='',quarterTurns=0;
+ let index=0,mask=0,key='',enabled=false,position={x:0,z:0},targetKey='',planKey='',moveNote='',quarterTurns=0,showing=false;
  const work=()=>getProject().freeBuild.completed[index],turnLabels=['元の向き','右回り90度','180度','左回り90度'];
  const b=id=>q('[data-work-edit="'+id+'"]');
  for(let i=0;i<16;i++){const el=document.createElement('button');el.dataset.part=i;grid.append(el);el.onclick=()=>{if(!enabled||!(freeFilledMask(work())&(1<<i)))return;mask^=1<<i;refresh(enabled,true);};}
@@ -52,7 +52,14 @@ export function createFreeWorkEditor({panel,getProject,problem,moveProblem,ask,p
  for(const id of ['store','restore'])b(id).onclick=()=>{if(!enabled)return;mask=id==='store'?0:freeFilledMask(work());refresh(enabled,true);};
  b('review').onclick=()=>{if(!enabled)return;const error=problem(index,mask);if(error){q('[data-work-problem]').textContent=error;return;}const s=freeWorkSummary(work(),mask);ask('FREE_SET_WORK_PARTS',{work:index,mask},`作品 ${index+1} を配置 ${s.placed}マス（${s.placedCups}杯）・保管 ${s.stored}マス（${s.storedCups}杯）にします。厚さと塗った色を保持します。`);};
  function refresh(can,visible){
-  enabled=can;const works=getProject().freeBuild.completed,next=JSON.stringify(works);
+  enabled=can&&visible;
+  if(!visible){
+   if(showing)preview(null);
+   showing=false;
+   return;
+  }
+  showing=true;
+  const works=getProject().freeBuild.completed,next=JSON.stringify(works);
   if(next!==key){key=next;select.replaceChildren(...works.map((w,i)=>new Option('作品 '+(i+1),String(i))));index=Math.min(index,Math.max(0,works.length-1));select.value=works.length?String(index):'';reset();}
   const w=work(),s=freeWorkSummary(w,mask),all=freeFilledMask(w);select.disabled=!can||!w;
   for(const el of grid.children){const i=Number(el.dataset.part),exists=!!(all&(1<<i)),placed=!!(mask&(1<<i));el.disabled=!can||!exists;el.textContent=exists?(i+1)+' '+(placed?'配置':'保管'):'—';el.setAttribute('aria-label',exists?`マス ${i+1}：${placed?'配置':'保管'}、${w.fill[i]/4}杯`:'マス '+(i+1)+'：空白');el.setAttribute('aria-pressed',String(exists&&placed));}
@@ -60,7 +67,7 @@ export function createFreeWorkEditor({panel,getProject,problem,moveProblem,ask,p
   q('[data-work-summary]').textContent=`配置 ${s.placed}マス／${s.placedCups}杯・保管 ${s.stored}マス／${s.storedCups}杯（合計 ${s.totalCups}杯）`;
   b('store').disabled=!can||!w||!mask;b('restore').disabled=!can||!w||mask===all;b('review').disabled=!can||!!error;
   const moving=q('[data-work-mode]').value==='move';q('[data-work-parts-section]').hidden=moving;q('[data-work-move-section]').hidden=!moving;q('[data-work-mode]').disabled=!can||!w;
-  if(visible&&moving){
+  if(moving){
    q('[data-work-angle]').textContent=quarterTurns?`元の向きから${turnLabels[quarterTurns]}（作品の中心で回転）`:'元の向き（作品の中心で回転）';
    const p=getProject(),targets=freeWorkMoveTargets(p,index),tk=JSON.stringify(targets),targetSelect=q('[data-work-target]');if(tk!==targetKey){targetKey=tk;const old=targetSelect.value;targetSelect.replaceChildren(...targets.map(t=>new Option(t.label,t.id)));if(targets.some(t=>t.id===old))targetSelect.value=old;}
    const error=w?moveProblem(index,position,quarterTurns):'まだ完成した作品がありません。';
@@ -72,7 +79,7 @@ export function createFreeWorkEditor({panel,getProject,problem,moveProblem,ask,p
    q('[data-work-move-problem]').textContent=moveNote||error||'配置できます。確認してから実行してください。';
    const cells=Number.isFinite(position.x)&&Number.isFinite(position.z)?freeWorkMovePlan(p,index,position,quarterTurns):[],pk=JSON.stringify([cells,!!error]);if(pk!==planKey){planKey=pk;const svg=q('[data-work-plan]');if(cells.length){const minX=Math.min(...cells.map(c=>c.x))-16,minZ=Math.min(...cells.map(c=>c.z))-16,maxX=Math.max(...cells.map(c=>c.x))+16,maxZ=Math.max(...cells.map(c=>c.z))+16;svg.setAttribute('viewBox',`${minX} ${minZ} ${maxX-minX} ${maxZ-minZ}`);}svg.innerHTML=cells.map(c=>`<rect x="${c.x-(c.w??16)/2}" y="${c.z-(c.d??16)/2}" width="${c.w??16}" height="${c.d??16}" fill="${({source:'#f9ad68',other:'#8ec2eb',stored:'none',target:error?'#fa8b83':'#95e2bb'})[c.kind]}" fill-opacity=".55" stroke="${c.kind==='stored'?'#cad8d6':'#ffffff'}" stroke-width="1" ${c.kind==='stored'?'stroke-dasharray="2 2"':''}/>${c.kind==='target'?(c.paint??[]).map((color,i)=>paintColor(color)?`<rect x="${c.x-(c.w??16)/2+(i%4)*(c.w??16)/4}" y="${c.z-(c.d??16)/2+Math.floor(i/4)*(c.d??16)/4}" width="${(c.w??16)/4}" height="${(c.d??16)/4}" fill="${paintColor(color)}"/>`:'').join(''):''}`).join('');}
    preview(w&&Number.isFinite(position.x)&&Number.isFinite(position.z)?{work:index,position:{...position},quarterTurns,invalid:!!error}:null);
-  }else preview(visible&&w?{work:index,mask}:null);
+  }else preview(w?{work:index,mask}:null);
  }
- return{refresh,open(){key='';refresh(true,true);}};
+ return{refresh,open(){key='';}};
 }

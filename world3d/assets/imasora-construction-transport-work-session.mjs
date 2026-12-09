@@ -1,9 +1,9 @@
-import {createTransportSoilGuard} from './imasora-construction-structure-performance.mjs?v=120pv';
+import {createTransportSoilGuard} from './imasora-construction-structure-performance.mjs?v=121t1-founded-concrete';
 import {nativeDeckSnapshot} from './imasora-construction-native-decks.mjs?v=120ps';
 import {WorldTransportWorkFlow} from './imasora-construction-transport-work-flow.mjs?v=120pv';
 import {sameConstructionRecordValue as same,sameValidatedConstructionRecordValue as sameChecked} from './imasora-construction-record-equality.mjs';
-import {LIVE_WORLD_DB} from './imasora-world-save-service.js?v=120pv';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=120pv';
+import {LIVE_WORLD_DB} from './imasora-world-save-service.js?v=121rh';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121rh';
 import {validateScoopDumpContinuation} from './imasora-construction-fragment-scoop.mjs?v=120pv';
 // Normal world transactions, not the isolated work database. The service keeps
 // the exact failed packet; this session retains the matching physical intent.

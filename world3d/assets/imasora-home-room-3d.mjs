@@ -573,10 +573,20 @@ export function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTar
  const actionParent=object=>{let o=object;while(o&&!o.userData.homeAction)o=o.parent;return o;};
  const visibleSurface=hit=>{for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;return hit.object===aperture||hit.object.material?.colorWrite!==false;};
  function activate(object){const actor=actors.find(row=>row.model===object);if(actor)react(actor);else if(!interact(object))onAction(object.userData.homeAction);return true;}
+ const smallTouchTargets=[
+  ...coffees.map(({coffee})=>({object:coffee,local:new THREE.Vector3(0,.83,0)})),
+  {object:lamp,local:new THREE.Vector3(0,1.71,0)},
+  {object:clock,local:new THREE.Vector3(0,0,.09)},
+  ...plants.map(object=>({object,local:new THREE.Vector3(0,.8,0)}))
+ ];
  function select(x,y){if(interiorSequence)return true;scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);pointer.set(x,y);ray.layers.set(decorRoom==='extra'?2:0);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(scene.children,true).find(visibleSurface),direct=hit&&actionParent(hit.object);if(direct)return activate(direct);
   // Small visible props receive a 44px target. Verify visibility at its centre
   // so tapping a wall cannot operate a lamp hidden behind a monster or furniture.
-  const candidates=[...coffees.map(row=>({object:row.coffee,point:new THREE.Vector3(row.coffee.position.x,.83,1.55)})),{object:lamp,point:new THREE.Vector3(3.12,1.55,.28)},{object:clock,point:new THREE.Vector3(-4.08,2.85,.15)},...plants.map(p=>({object:p,point:p.position.clone().add(new THREE.Vector3(0,.8,0))}))].map(c=>{const p=c.point.clone().project(camera);return{...c,p,d:Math.hypot((p.x-x)*viewWidth/2,(p.y-y)*viewHeight/2)};}).filter(c=>c.p.z>=-1&&c.p.z<=1&&Math.abs(c.p.x)<1&&Math.abs(c.p.y)<1&&c.d<=22).sort((a,b)=>a.d-b.d);
+  if(decorRoom==='extra')return false;
+  const candidates=smallTouchTargets.map(({object,local})=>{
+   const p=object.localToWorld(local.clone()).project(camera);
+   return {object,p,d:Math.hypot((p.x-x)*viewWidth/2,(p.y-y)*viewHeight/2)};
+  }).filter(c=>c.p.z>=-1&&c.p.z<=1&&Math.abs(c.p.x)<1&&Math.abs(c.p.y)<1&&c.d<=22).sort((a,b)=>a.d-b.d);
   for(const c of candidates){ray.setFromCamera(new THREE.Vector2(c.p.x,c.p.y),camera);const front=ray.intersectObjects(scene.children,true).find(visibleSurface);if(front&&actionParent(front.object)===c.object)return activate(c.object);}return false;
  }
  function render(renderer){

@@ -1,11 +1,11 @@
-import {createIslandLandscapes} from './imasora-coast-island-landscape.mjs?v=121gf';
+import {createIslandLandscapes} from './imasora-coast-island-landscape.mjs?v=121rg';
 import {batchCoastScenery} from './imasora-coast-static-batches.mjs?v=120id';
 import {coastTree,coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs?v=120mt';
 import {ISLAND_PORT_SOLIDS,ISLAND_PORT_DECKS,COAST_ISLAND_PORTS} from './imasora-coast-island-harbors.mjs?v=120lr';
 import {ISLAND_PATH,ISLAND_PATH_SOLIDS} from './imasora-coast-island-path.mjs?v=120li';
 import * as T from './three.module.min.js';
-import {COAST_ISLANDS} from './imasora-coast-sea-regions.mjs?v=120mu';
-import {coastHeight} from './imasora-coast-layout.mjs?v=120mx';
+import {COAST_ISLANDS} from './imasora-coast-sea-regions.mjs?v=121rg';
+import {coastHeight} from './imasora-coast-layout.mjs?v=121rg';
 export function createCoastIslandView({collider=()=>{},surface=()=>{},pebbleState,waterLight}={}){
  const root=new T.Group();root.name='沖の島';const geometries=new Set(),materials=new Set();
  const material=(color,extra={})=>{const m=new T.MeshStandardMaterial({color,roughness:.85,...extra});materials.add(m);return m;};

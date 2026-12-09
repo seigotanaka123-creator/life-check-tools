@@ -9,7 +9,7 @@ import {dumpCabLift} from './imasora-construction-dump-cab.mjs?v=120ov';
 import {nativeDumpPoint,nativeDumpLocal,nativeDumpBox,nativeDumpPose,boxLocal,boxExtent,boxesOverlap3D,nativeDumpWheelOffsets} from './imasora-construction-native-dump-pose.mjs?v=120pv';
 import {EXCAVATION_FENCES} from './imasora-construction-world-excavation-model.js?v=120ov';
 import {canonical} from './imasora-construction-state.js';
-import {createNativeSoilTransport,validateSoilTransport,soilTransportCommand,soilVoxel,soilLooseVoxel,soilTransportGeometry,handEarthSoilDelta,handEarthPlacedPiece,scoopTerrainDelta,SOIL_LIMITS,SOIL_CAPACITY} from './imasora-construction-soil-transport.mjs?v=120pv';
+import {createNativeSoilTransport,validateSoilTransport,soilTransportCommand,soilVoxel,soilLooseVoxel,soilBlockKey,soilBlockPhases,soilCanPlace,soilPlacementRow,soilTransportGeometry,NATIVE_SOIL_MAX_ROW,handEarthSoilDelta,handEarthPlacedPiece,scoopTerrainDelta,SOIL_LIMITS,SOIL_CAPACITY} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {unpackExcavation} from './imasora-construction-excavator-save.js?v=120ov';
 import {armPose,PLOT} from './imasora-construction-excavator.js?v=120ov';
 import {WALKER,SITE} from './imasora-construction-loader-physics.js?v=120ov';
@@ -72,6 +72,7 @@ export function shovelSegmentHits(a,b,box,padding=.25){
 }
 function circleHits(p,r,b){if(b.axes)return boxesOverlap3D({position:[p.x,p.y+WALKER.height/2,p.z],half:[r,WALKER.height/2,r]},b,.05);const l=local([p.x,p.y,p.z],b),h=b.half??Array(3).fill(b.size/2);if(p.y+WALKER.height<=b.position[1]-h[1]+.05||p.y>=b.position[1]+h[1]-.05)return false;return Math.hypot(Math.max(0,Math.abs(l[0])-h[0]),Math.max(0,Math.abs(l[2])-h[2]))<r;}
 const groundColumns=new WeakMap(),hardColumns=new WeakMap(),soilAreaQueries=new WeakMap(),looseContactBoxes=new WeakSet();
+const terrainBoxKey=b=>b.size===8?b.position.map(n=>(n-4)/8).join(','):soilBlockKey(b.position.map(n=>(n-1)/2));
 function indexSoilBoxes(index,boxes){
  for(const b of boxes){
   const r=b.size/2;
@@ -109,14 +110,14 @@ function soilColumns(soil){
     for(const [x,z] of patchColumns(soil,patch))for(let y=-4;y<0;y++)keys.add([x,y,z].join(','));
    }
    if(scoop.command.type==='reserve-batch')for(const part of soil.pending.segments){
-    for(const p of part.positions)keys.add(p.map(n=>Math.floor(n/4)).join(','));
+    for(const p of part.positions)keys.add(soilBlockKey(p));
    }
    for(const key of keys){
     const [x,,z]=key.split(',').map(Number);
     for(let i=x;i<=x+1;i++)for(let k=z;k<=z+1;k++){
      const cell=i+','+k;
      if(!changes.has(cell))changes.set(cell,(prior.get(cell)??[]).filter(box=>
-      looseContactBoxes.has(box)||!keys.has(box.position.map(n=>Math.floor(n/8)).join(','))));
+      looseContactBoxes.has(box)||!keys.has(terrainBoxKey(box))));
     }
    }
    const blocks=Object.fromEntries([...keys].filter(key=>soil.blocks[key]).map(key=>[key,soil.blocks[key]]));
@@ -130,7 +131,7 @@ function soilColumns(soil){
   const changes=new Map(),[x,,z]=delta.base.map(n=>Math.floor(n/4)),keys=new Set(delta.keys);
   for(const dx of [0,1])for(const dz of [0,1]){
    const key=(x+dx)+','+(z+dz);
-   changes.set(key,(previous.get(key)??[]).filter(b=>looseContactBoxes.has(b)||!keys.has(b.position.map(n=>Math.floor(n/8)).join(','))));
+   changes.set(key,(previous.get(key)??[]).filter(b=>looseContactBoxes.has(b)||!keys.has(terrainBoxKey(b))));
   }
   // An earlier legacy loose fragment may use the same world cell as a
   // tracked terrain key. The source list comes from the immutable blocks.
@@ -254,17 +255,26 @@ function omittedBoxes(s,t){const hand=shovelHand(s.player),source=t.from==='loos
   const cells=Array.from({length:64},(_,i)=>({position:[i%4,Math.floor(i/4)%4,Math.floor(i/16)].map((n,j)=>b.position[j]-4+n*2+1),size:2}));
   if(!cells.some(v=>removed.has(v.position.join(','))))out.push(b);else for(const v of cells)if(!removed.has(v.position.join(',')))out.push(v);
  }return out;}
+function shovelReachStructures(s,hand){
+ // Include the floor below an elevated actor: its slab can be crossed
+ // by a downward stroke aimed at soil on a different storey.
+ return nativeDeckBoxes(s,{x:hand[0],z:hand[2],r:SHOVEL_REACH+3});
+}
 export function shovelDigTargets(s){
  if(s.job||s.soil.containers.shovel.amount||s.soil.pending)return[];
  const hand=shovelHand(s.player),area=transportArea(s),limit=s.soil.schema===3?2560:640;
  const reach=SHOVEL_REACH+10,min=hand.map(n=>Math.ceil((n-reach-4)/8)),max=hand.map(n=>Math.floor((n+reach-4)/8));
  const nearby=[];
- for(let x=min[0];x<=max[0];x++)for(let y=min[1];y<=max[1];y++)for(let z=min[2];z<=max[2];z++){
-  const key=[x,y,z].join(','),block=s.soil.blocks[key];
-  if(block&&Math.hypot(x*8+4-hand[0],y*8+4-hand[1],z*8+4-hand[2])<=reach)nearby.push([key,block,[x,y,z]]);
+ const phases=s.decks?soilBlockPhases(s.soil.blocks):[0];
+ for(const phase of phases){
+  const y0=Math.ceil((hand[1]-reach-4)/8-phase),y1=Math.floor((hand[1]+reach-4)/8-phase);
+  for(let x=min[0];x<=max[0];x++)for(let y=y0;y<=y1;y++)for(let z=min[2];z<=max[2];z++){
+   const key=[x,y+phase,z].join(','),block=s.soil.blocks[key];
+   if(block&&Math.hypot(x*8+4-hand[0],(y+phase)*8+4-hand[1],z*8+4-hand[2])<=reach)nearby.push([key,block,[x,y+phase,z]]);
+  }
  }
- let blockOrder;
- const voxelInside=p=>p[0]>=-limit&&p[0]<limit&&p[2]>=-limit&&p[2]<limit&&p[1]>=-80&&p[1]<=255&&(s.soil.schema!==3||p[0]*2>=area.minX&&p[0]*2+2<=area.maxX&&p[2]*2>=area.minZ&&p[2]*2+2<=area.maxZ);
+ let blockOrder,fixedObstacles;
+ const voxelInside=p=>p[0]>=-limit&&p[0]<limit&&p[2]>=-limit&&p[2]<limit&&p[1]>=-80&&p[1]<=(s.decks?NATIVE_SOIL_MAX_ROW:255)&&(s.soil.schema!==3||p[0]*2>=area.minX&&p[0]*2+2<=area.maxX&&p[2]*2>=area.minZ&&p[2]*2+2<=area.maxZ);
  // Keep existing targets first. A deposited pile need not start on the old
  // four-unit grid: if that grid offers no clear stroke, try each voxel origin,
  // including cubes that cross a storage-block boundary. The scoop is still
@@ -295,7 +305,11 @@ export function shovelDigTargets(s){
    blockOrder??=new Map(Object.keys(s.soil.blocks).map((key,i)=>[key,i]));
    return blockOrder.get(a.parent)-blockOrder.get(b.parent);
   });
-  for(const t of targets){const obstacles=[...shovelMachines(s),dumpBody(s),...omittedBoxes(s,t)];if(!obstacles.some(b=>shovelSegmentHits(hand,t.target,b))&&strokeClear(s,'dig',t.target,obstacles))return[t];}
+  if(targets.length)fixedObstacles??=[...shovelMachines(s),dumpBody(s),...shovelReachStructures(s,hand)];
+  for(const t of targets){
+   const obstacles=[...fixedObstacles,...omittedBoxes(s,t)];
+   if(!obstacles.some(b=>shovelSegmentHits(hand,t.target,b))&&strokeClear(s,'dig',t.target,obstacles))return[t];
+  }
  }
  return[];
 }
@@ -309,7 +323,7 @@ function strokeClear(s,kind,target,boxes,cast=null){const hand=shovelHand(s.play
  // obstacles; the same 513 exact segment/blade checks decide actual contact.
  const margin=[3,.55,3],obstacles=boxes.filter(b=>{const h=b.half??Array(3).fill(b.size/2),extent=boxExtent(b);return b.position.every((v,j)=>v+extent[j]>=lo[j]-margin[j]&&v-extent[j]<=hi[j]+margin[j])&&Math.hypot(...b.position.map((v,j)=>v-hand[j]))<=toolReach(kind)+Math.hypot(...h);});
  for(const pose of poses)for(const b of obstacles)if(shovelSegmentHits(pose.hand,pose.tip,b,.55)||shovelBladeHits(pose.tip,b))return false;return true;}
-function loadPathClear(s,target){return strokeClear(s,'load',target,[...shovelDumpObstacles(s),...shovelMachines(s),...shovelSoilBoxes(s.soil)]);}
+function loadPathClear(s,target,structures=[]){return strokeClear(s,'load',target,[...shovelDumpObstacles(s),...shovelMachines(s),...structures,...shovelSoilBoxes(s.soil)]);}
 // The walker still collides with the whole bin. A shovel reaches over its
 // actual rims and bottom; it must not pass through the walls or another hull.
 export function shovelStorageObstacles(s,{dumpGateOpen=false}={}){const bin=nativeStorageBin(s);return[
@@ -336,30 +350,47 @@ export function shovelStorageTarget(s,kind){
  const contact=storageContact(s,kind);return contact?{...contact,amount:Math.min(from.amount,SOIL_CAPACITY[kind==='store'?'storage':'shovel']-to.amount,8)}:null;
 }
 export const shovelStorageContact=s=>!s.job&&!s.soil.pending?storageContact(s,'take'):null;
-export function shovelLoadTarget(s){if(s.job||s.soil.pending||!s.soil.containers.shovel.amount||s.soil.containers.dump.amount>=1392)return null;const p=nativeDumpLocal(s,[s.player.x,s.player.y,s.player.z]),side=p[0]<0?-1:1;if(Math.abs(p[0])<49||Math.abs(p[0])>60||p[2]<-38||p[2]>-6||Math.abs(p[1])>2.01)return null;const target=dumpLocal(s,side*22,38,Math.max(-34,Math.min(-10,p[2]))),hand=shovelHand(s.player);if(!near(s,target)||[...shovelMachines(s),...shovelSoilBoxes(s.soil)].some(b=>shovelSegmentHits(hand,target,b))||!loadPathClear(s,target))return null;return{target,side};}
+export function shovelLoadTarget(s){if(s.job||s.soil.pending||!s.soil.containers.shovel.amount||s.soil.containers.dump.amount>=1392)return null;const p=nativeDumpLocal(s,[s.player.x,s.player.y,s.player.z]),side=p[0]<0?-1:1;if(Math.abs(p[0])<49||Math.abs(p[0])>60||p[2]<-38||p[2]>-6||Math.abs(p[1])>2.01)return null;const target=dumpLocal(s,side*22,38,Math.max(-34,Math.min(-10,p[2]))),hand=shovelHand(s.player);if(!near(s,target)||[...shovelMachines(s),...shovelSoilBoxes(s.soil)].some(b=>shovelSegmentHits(hand,target,b))||!loadPathClear(s,target,shovelReachStructures(s,hand)))return null;return{target,side};}
 // Keep flat placements byte-compatible. On a cut/uneven surface, settle the
 // actual quantity into supported empty columns, lowest first; never replace
 // another voxel or send a falling portion through a legacy loose-soil ledge.
 function placementFloor(s,x,z){let h=floorAt(s,x,z,s.decks?s.player.y:256);if(s.decks){const c=nativeSoilLayers(s.soil).columnAt(x,z);for(const [lo,hi] of c?.intervals??[])if(lo<=h+.05&&hi>h)h=hi;}return h;}
-export function shovelDropSurface(s,point=null,{amount=s.soil.containers.shovel.amount,materialId=s.soil.containers.shovel.materialId,allowProtected=false}={}){
+export function shovelDropSurface(s,point=null,{amount=s.soil.containers.shovel.amount,materialId=s.soil.containers.shovel.materialId,allowProtected=false,allowOffset=true,legacyPartial=false}={}){
  const SITE=transportArea(s);if(!Number.isSafeInteger(amount)||amount<1||amount>8||!materialId)return null;
  if(point!==null&&(!Array.isArray(point)||point.length!==2||!finite(point[0],SITE.minX,SITE.maxX)||!finite(point[1],SITE.minZ,SITE.maxZ)))return null;
  const f=shovelForward(s.player),x=point?Math.floor(point[0]/4)*4:Math.round((s.player.x+f.x*26)/4)*4,z=point?Math.floor(point[1]/4)*4:Math.round((s.player.z+f.z*26)/4)*4;
  if(x<SITE.minX||x+4>SITE.maxX||z<SITE.minZ||z+4>SITE.maxZ)return null;
  if(!allowProtected&&transportDigProtection(s,x+2,z+2,2))return null;
  const boxes=shovelNearbySoil(s.soil,x+2,z+2,4),support=[0,1].flatMap(dx=>[0,1].map(dz=>placementFloor(s,x+dx*2+1,z+dz*2+1))),y=Math.max(...support);
- const empty=p=>{const b=s.soil.blocks[p.map(n=>Math.floor(n/4)).join(',')],world=p.map(v=>v*2+1);return !soilVoxel(s.soil,p)&&(!b||b.materialId===materialId)&&!boxes.some(b=>world.every((v,j)=>Math.abs(v-b.position[j])<1+b.size/2-.01));};
- const base=[x/2,Math.round(y/2),z/2],flat=cubePositions(base).slice(0,amount);
- if(support.every(h=>Math.abs(h-y)<.05)&&Math.abs(base[1]*2-y)<.05&&flat.every(empty))return{positions:flat,target:[x+2,y+2,z+2],previewTarget:[x+2,y+2,z+2]};
+ const rowAt=h=>{
+  const base=Math.round(h/2);
+  return Math.abs(base*2-h)<.05?base:soilPlacementRow(h,allowOffset&&!!s.decks);
+ };
+ const rowLimit=s.decks?NATIVE_SOIL_MAX_ROW:127;
+ const empty=(p,limit=rowLimit)=>{
+  const world=p.map(v=>v*2+1);
+  return p[1]>=-40&&p[1]<=limit&&soilCanPlace(s.soil,p,materialId)&&
+   !boxes.some(b=>world.every((v,j)=>Math.abs(v-b.position[j])<1+b.size/2-.01));
+ };
+ const row=rowAt(y);
+ if(row!==null&&Number.isInteger(row)&&support.every(h=>Math.abs(h-y)<.05)){
+  const cells=cubePositions([x/2,row,z/2]);
+  // Partial shovelfuls settle on the surface first so a half scoop
+  // can be scooped back up as one contiguous layer.
+  if(s.version===2&&amount<cells.length&&!legacyPartial)cells.sort((a,b)=>a[1]-b[1]);
+  const flat=cells.slice(0,amount);
+  if(flat.every(p=>empty(p,s.decks?NATIVE_SOIL_MAX_ROW:255)))return{positions:flat,target:[x+2,y+2,z+2],previewTarget:[x+2,y+2,z+2]};
+ }
  const columns=[];
  for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++){
   const cx=x+dx*2+1,cz=z+dz*2+1,heights=[[0,0],[-.9,-.9],[-.9,.9],[.9,-.9],[.9,.9]].map(([a,b])=>placementFloor(s,cx+a,cz+b)),h=Math.max(...heights);
-  if(heights.some(v=>Math.abs(v-h)>.05)||Math.abs(Math.round(h/2)*2-h)>.05)continue;
-  columns.push({x:x/2+dx,z:z/2+dz,y:Math.round(h/2)});
+  const y=rowAt(h);
+  if(y===null||heights.some(v=>!(Math.abs(v-h)<=(Number.isInteger(y)?.05:1e-8))))continue;
+  columns.push({x:x/2+dx,z:z/2+dz,y});
  }
  const positions=[];
  for(let i=0;i<amount;i++){
-  columns.sort((a,b)=>a.y-b.y||a.x-b.x||a.z-b.z);const c=columns.find(c=>c.y>=-40&&c.y<128&&empty([c.x,c.y,c.z]));if(!c)return null;
+  columns.sort((a,b)=>a.y-b.y||a.x-b.x||a.z-b.z);const c=columns.find(c=>empty([c.x,c.y,c.z]));if(!c)return null;
   positions.push([c.x,c.y++,c.z]);
  }
  const low=Math.min(...positions.map(p=>p[1])),high=Math.max(...positions.map(p=>p[1]));
@@ -407,9 +438,16 @@ function dropTarget(s,point,portion){
 export function shovelDropTarget(s,point=null){return s.job||s.soil.pending?null:dropTarget(s,point);}
 const dropValidationCache=new WeakMap();
 function reservedDropMatches(s,p,j){
- const key=canonical([s.player,s.dump,s.machineArm??null,s.machineVehicle??null,j.target,j.cast??null]),cached=dropValidationCache.get(s.soil);if(cached?.key===key)return cached.matches;
- const point=[Math.floor(p.positions[0][0]/2)*4,Math.floor(p.positions[0][2]/2)*4],t=dropTarget(s,point,{amount:p.amount,materialId:p.materialId,allowProtected:true});
- const matches=!!t&&canonical(t.positions)===canonical(p.positions)&&canonical(t.target)===canonical(j.target)&&canonical(t.cast??null)===canonical(j.cast??null);dropValidationCache.set(s.soil,{key,matches});return matches;
+ const key=canonical([s.player,s.dump,s.machineArm??null,s.machineVehicle??null,s.decks??null,j.target,j.cast??null]),cached=dropValidationCache.get(s.soil);if(cached?.key===key)return cached.matches;
+ const point=[Math.floor(p.positions[0][0]/2)*4,Math.floor(p.positions[0][2]/2)*4];
+ const options={amount:p.amount,materialId:p.materialId,allowProtected:true};
+ const matchesPlan=t=>!!t&&canonical(t.positions)===canonical(p.positions)&&
+  canonical(t.target)===canonical(j.target)&&canonical(t.cast??null)===canonical(j.cast??null);
+ const modes=[options];
+ if(s.decks&&p.positions.every(q=>Number.isInteger(q[1])))modes.push({...options,allowOffset:false});
+ const matches=modes.some(mode=>matchesPlan(dropTarget(s,point,mode))||
+  s.version===2&&p.amount<8&&matchesPlan(dropTarget(s,point,{...mode,legacyPartial:true})));
+ dropValidationCache.set(s.soil,{key,matches});return matches;
 }
 const command=(s,type,job,extra={})=>soilTransportCommand(s.soil,{type,id:job.id+'_'+type,expectedRevision:s.soil.revision,transferId:job.id,...extra});
 export function startShovelWork(s,kind,operationId,point=null){check(point===null||kind==='drop','置き先の指定は土を置く操作だけで使えます。');check(id(operationId),'操作番号が不正です。');check(!s.job&&!s.soil.pending,'前の作業を終えてください。');check(s.soil.journal.length<=SOIL_LIMITS.history-3,'保存の作業数が上限です。土を保持して止めます。');check(standing(s,s.player),'足元か通り道がふさがっています。');let t,soil;if(kind==='dig'){t=shovelDigTargets(s)[0];check(t,'土の前へ近づき、土の方を向いてください。');soil=command(s,t.from==='loose'?'reserve-loose':'reserve',{id:operationId},{from:t.from,to:'shovel',materialId:t.materialId,amount:t.positions.length,positions:t.positions,...(t.from==='loose'?{looseId:t.looseId}:{})});}
@@ -430,7 +468,7 @@ export function validateShovelWork(s,{mobileDump=false,aboardDump=false,unloadin
  const t=storageContact(s,j.kind),from=s.soil.containers[p.from],to=s.soil.containers[p.to];
  check(t&&canonical(t.target)===canonical(j.target)&&p.positions.length===0&&reserve.type==='reserve'&&reserve.id===j.id+'_reserve'&&p.amount===Math.min(from.amount+p.amount,SOIL_CAPACITY[p.to]-to.amount,8)&&(j.kind!=='take'||to.amount===0),'保管箱の接触・量・予約が一致しません。');
  }else{check(p.positions.length===p.amount&&(!j.cast&&p.positions.every(q=>q.every((v,i)=>Math.abs(v*2+1-j.target[i])<=1.01))||reservedDropMatches(s,p,j)),'置く土と道具が一致しません。');}}
- else check(s.soil.pending===null||unloading&&s.soil.pending.from==='dump'&&['terrain','storage'].includes(s.soil.pending.to)&&s.soil.pending.phase==='reserved'||bucketTransfer&&s.soil.pending.from==='bucket'&&s.soil.pending.to===(bucketTransfer==='ground'?'terrain':bucketTransfer==='storage'?'storage':'dump')&&s.soil.pending.phase==='reserved'||storageTransfer&&s.soil.pending.from==='storage'&&s.soil.pending.to==='bucket'&&s.soil.pending.phase==='reserved','途中の土に道具がありません。');if(s.job?.kind==='dig'){const p=s.soil.pending,t={from:p.from,looseId:p.looseId,positions:p.positions,parent:p.from==='terrain'?p.positions[0].map(n=>Math.floor(n/4)).join(','):null};check(strokeClear(s,'dig',s.job.target,[...shovelMachines(s),dumpBody(s),...omittedBoxes(s,t)]),'掘削の通り道がふさがっています。');}if(s.job?.kind==='load')check(loadPathClear(s,s.job.target),'積込の通り道がふさがっています。');return s;}
+ else check(s.soil.pending===null||unloading&&s.soil.pending.from==='dump'&&['terrain','storage'].includes(s.soil.pending.to)&&s.soil.pending.phase==='reserved'||bucketTransfer&&s.soil.pending.from==='bucket'&&s.soil.pending.to===(bucketTransfer==='ground'?'terrain':bucketTransfer==='storage'?'storage':'dump')&&s.soil.pending.phase==='reserved'||storageTransfer&&s.soil.pending.from==='storage'&&s.soil.pending.to==='bucket'&&s.soil.pending.phase==='reserved','途中の土に道具がありません。');if(s.job?.kind==='dig'){const p=s.soil.pending,t={from:p.from,looseId:p.looseId,positions:p.positions,parent:p.from==='terrain'?soilBlockKey(p.positions[0]):null};check(strokeClear(s,'dig',s.job.target,[...shovelMachines(s),dumpBody(s),...omittedBoxes(s,t)]),'掘削の通り道がふさがっています。');}if(s.job?.kind==='load')check(loadPathClear(s,s.job.target),'積込の通り道がふさがっています。');return s;}
 export function validateShovelContinuation(a,b){validateShovelWork(a);validateShovelWork(b);const ac=certify(a.soil),bc=certify(b.soil);check(a.soil.scope===b.soil.scope&&a.soil.format===b.soil.format&&ac.site===bc.site&&ac.initial===bc.initial,'別の現場へ切り替えられません。');check(b.soil.journal.length>=a.soil.journal.length&&a.soil.journal.every((c,i)=>canonical(c)===canonical(b.soil.journal[i])),'古い土の所有へ戻せません。');check(b.revision>=a.revision&&b.player.travel>=a.player.travel,'古い作業状態へ戻せません。');check(b.revision!==a.revision||canonical(a)===canonical(b),'同じ保存番号の内容が不正です。');return b;}
 function checksum(t){let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(16).padStart(8,'0');}
 export function packShovelWork(s){validateShovelWork(s);return JSON.stringify({kind:SHOVEL_WORK_FORMAT,checksum:checksum(canonical(s)),state:s});}

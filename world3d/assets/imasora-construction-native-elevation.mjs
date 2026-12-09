@@ -6,7 +6,7 @@ import {transportExcavatorPositionSafe} from './imasora-construction-transport-d
 import {dumpPositionSafe} from './imasora-construction-dump-work.mjs?v=120pv';
 import {shovelMachines,shovelDumpBody} from './imasora-construction-shovel-work.mjs?v=120pv';
 import {boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
-import {outdoorSignObstacles} from './imasora-construction-outdoor-sign-guard.mjs?v=121if';
+import {outdoorSignObstacles} from './imasora-construction-outdoor-sign-guard.mjs?v=121si-native-vehicle-contact';
 const obstacles=new WeakMap();
 function environment(world){let boxes=obstacles.get(world);if(!boxes){boxes=outdoorSignObstacles(world,{includeReel:false,includeTransport:false,orientedFieldVehicles:true}).map(b=>({position:[b.x,b.y,b.z],half:[b.w/2,b.h/2,b.d/2],axes:b.axes,heading:b.angle??0}));obstacles.set(world,boxes);}return boxes;}
 // Stored shapes are a bounded physical read model, not authority to create a

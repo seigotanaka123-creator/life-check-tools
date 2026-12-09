@@ -1,4 +1,4 @@
-import {coastWalkingHeight} from './imasora-coast-layout.mjs?v=120mx';
+import {coastWalkingHeight} from './imasora-coast-layout.mjs?v=121rg';
 
 // The view may orbit around the walker, but its lens must not enter the solid
 // island. Raise the orbit along the same radius; never zoom into the character,

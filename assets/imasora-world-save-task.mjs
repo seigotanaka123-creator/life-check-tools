@@ -1,5 +1,5 @@
 import{unpackDeliveredBeam}from'./imasora-construction-beam-unpack.mjs?v=120pv';
-import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121ni8-amane-haul';
+import {WORLD_LEDGER as L} from './imasora-world-live-ledger.js?v=121u0-vehicle-storeys';
 import {prepareTransportRestorePlan,prepareTransportRestoreCommit,compactCheckedRestorePoints,validateTransportRestoreJournal,validateAndCompactTransportRestoreJournal,snapshotTransportRestoreJournal,sameTransportRestoreValue} from './imasora-construction-transport-restore.mjs?v=120pv';
 import {validateSoilTransport} from './imasora-construction-soil-transport.mjs?v=120pv';
 import {validateWorldTransport,worldTransportSoil} from './imasora-construction-transport-authority.mjs?v=120pv';
@@ -11,6 +11,15 @@ const exactValues=(a,b)=>{if(Object.is(a,b))return true;if(a===null||b===null||t
 // Only encoding and full validation. Storage, receipts and write ordering
 // remain owned by the save service on the caller's side.
 export function executeWorldSaveTask(kind,args){
+ if(kind==='prepare-timber'){
+  const {ledger,work,draft,expectedRevision,groundPass}=args;
+  if(draft?.map!=='construction')throw Error('工事現場の作業として保存してください。');
+  const next=L.saveConstructionTimberDraft(ledger,work,draft,expectedRevision,groundPass);
+  const checked=executeWorldSaveTask('pack-checked',{ledger:next});
+  const soil=ledger.world.constructionTransport?.work?.frame.soil;
+  const savedSoil=checked.ledger.world.constructionTransport?.work?.frame.soil;
+  return {...checked,exactSoil:!!soil&&!!savedSoil&&exactValues(soil,savedSoil)};
+ }
  if(kind==='prepare-beam-unpack'){
   const base=args.ledger,old=base.world.constructionTimber;if(args.draft?.map!=='construction')throw Error('工事現場で角材を使おう。');
   const work=unpackDeliveredBeam(base.world,args.partId,args.id,{allowPaused:true}),unchanged=work===old;if(!unchanged&&old.revision!==args.expectedRevision)throw Error('別の木材作業が進んだよ。もう一度ためそう。');
@@ -19,11 +28,16 @@ export function executeWorldSaveTask(kind,args){
 
  if(kind==='prepare-concrete-travel'){
   const base=L.unpackWorldPurchaseLedger(args.raw);
-  if(args.action?.type!=='FREE_MOVE')throw Error('走行のセーブを確認してください。');
-  const next=L.applyConstructionProfileProject(base,args.action,args.expectedRevision,args.draft,args.platform);
-  const checked=executeWorldSaveTask('pack-checked',{ledger:next});
-  const before=base.world.constructionTransport?.work?.frame.soil,after=checked.ledger.world.constructionTransport?.work?.frame.soil;
-  return {...checked,unchanged:next===base,exactSoil:!!before&&!!after&&exactValues(before,after)};
+  const packet=L.packConstructionConcreteTravelCandidate(base,args.action,args.expectedRevision,args.draft,args.platform);
+  if(packet===null)return {unchanged:true};
+  const ledger=L.unpackWorldPurchaseLedger(packet),transport=ledger.world.constructionTransport;
+  const before=base.world.constructionTransport?.work?.frame.soil,after=transport?.work?.frame.soil;
+  const exactSoil=!!before&&!!after&&(before===after||exactValues(before,after));
+  if(!args.compactSoil||!exactSoil)return {packet,ledger,exactSoil};
+  // The saved packet still contains all terrain. The caller will attach its
+  // already captured identical soil after the atomic write succeeds.
+  const work={...transport.work,frame:{...transport.work.frame,soil:null}};
+  return {packet,exactSoil,ledger:{...ledger,world:{...ledger.world,constructionTransport:{...transport,work}}}};
  }
  if(kind==='prepare-kit-transfer'){
   const next=L.transferConstructionKit(args.ledger,args.action,args.draft,args.expectedRevision),checked=executeWorldSaveTask('pack-checked',{ledger:next});

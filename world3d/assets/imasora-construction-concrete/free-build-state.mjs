@@ -8,7 +8,7 @@ import {validateBuildingPaintAction,applyBuildingPaint} from '../imasora-constru
 import {HIGH_CAST_SPECS,validateHighCastingAction,applyHighCasting,highCastingStock,highCastingBoards} from './high-casting-state.mjs?v=120hc';
 import {parkedConcreteVehicles,concreteReturnBay} from './free-parking.mjs?v=120ey';
 import {retainFieldVehicles} from './free-shared-origin.mjs?v=120eh';
-import {foundationVehicleSweepBlocked} from './free-vehicle-shape.mjs?v=120ov';
+import {VEHICLE_CONTACT,foundationVehicleSweepBlocked} from './free-vehicle-shape.mjs?v=121u0-vehicle-storeys';
 import {lastProjectOperation} from './project-history.mjs';
 import {constructionBase,preparedFrameBuild,supportedWorkMatches} from './free-supported-build.mjs?v=120pv';
 import {foundationBoardCount} from './free-foundation-state.mjs?v=120pv';
@@ -107,17 +107,23 @@ export function freePourProblem(f,source,cell){
  if(source==='truck')return f.height>2?'高い型枠はポンプを使ってください。':f.connected?'接続を外してから直接打設してください。':f.wet<1?'ミキサー車の生コンがありません。':'';
  return !f.pump.legs?'支持脚を展開してください。':!f.connected?'ミキサー車を接続してください。':f.hose<1?'ホースへ生コンを送ってください。':'';
 }
-export function freeVehicleProblem(f,name,x,z){
+export function freeVehicleProblem(f,name,x,z,endY=f[name].groundY){
  const v=f[name],other=f[name==='truck'?'pump':'truck'];
  if(v.legs||f.connected||f.hose)return 'ホースを空にし、接続と支持脚を収納してから走行してください。';
  if(!f.location||Math.abs(f.location.x+x)>FIELD.maxX-100||Math.abs(f.location.z+z)>FIELD.maxZ-100)return '工事現場の端です。';
- if(Math.hypot(x-other.x,z-other.z)<96)return 'もう1台に近すぎます。';
+ // Legacy moves without a measured height keep the same horizontal guard.
+ // Require clearance throughout the move even when both ends are saved.
+ const y=v.groundY,otherY=other.groundY,clearance=VEHICLE_CONTACT.storeyClearance;
+ const differentStoreys=!other.legs&&[y,endY,otherY].every(Number.isFinite)&&
+  (Math.min(y,endY)>=otherY+clearance||Math.max(y,endY)<=otherY-clearance);
+ const nearOther=(x,z)=>!differentStoreys&&Math.hypot(x-other.x,z-other.z)<96;
+ if(nearOther(x,z))return 'もう1台に近すぎます。';
  // Swept chassis disks, not only the destination: no tunnelling through a form.
  const length=Math.hypot(x-v.x,z-v.z),n=Math.ceil(length/2);
  if(length>16.001)return '1回の走行距離が長すぎます。';
  for(let s=1;s<=Math.max(1,n);s++){
   const t=s/Math.max(1,n),px=v.x+(x-v.x)*t,pz=v.z+(z-v.z)*t;
-  if(Math.hypot(px-other.x,pz-other.z)<96)return 'もう1台に近すぎます。';
+  if(nearOther(px,pz))return 'もう1台に近すぎます。';
   if(!['design','complete'].includes(f.stage))for(let i=0;i<16;i++)if(f.mask&(1<<i)){
    const c=groundTile(i,f),distance=(x,z)=>Math.hypot(Math.max(0,Math.abs(x-c.x)-c.w/2),Math.max(0,Math.abs(z-c.z)-c.d/2)),d=distance(px,pz);
    if(d<48){
@@ -194,7 +200,7 @@ export function applyFreeAction(p,a,ledger){
    if(f.hose)fail('移設前にホースの残りを回収してください。');
   }else if(name==='BOARD'){if(f.aboard)fail('先に降車してください。');f.aboard=a.vehicle;}
   else if(name==='LEAVE'){if(!f.aboard)fail('すでに降車しています。');f.aboard=null;}
-  else if(name==='MOVE'){if(f.aboard!==a.vehicle)fail('操作する車両へ乗ってください。');const problem=freeVehicleProblem(f,a.vehicle,a.x,a.z);if(problem)fail(problem);if(f[a.vehicle].groundY!==undefined&&a.groundY===undefined)fail('車が走る高さをたしかめよう。');if(a.groundY!==undefined&&f[a.vehicle].groundY!==undefined&&!(a.groundY<=f[a.vehicle].groundY&&withinQuarry(f.parkingCorner,f.location.x+a.x,f.location.z+a.z))&&Math.abs(a.groundY-f[a.vehicle].groundY)>2.1+Math.hypot(a.x-f[a.vehicle].x,a.z-f[a.vehicle].z)*Math.tan(8*Math.PI/180))fail('車は坂を通って上の階へ進もう。');Object.assign(f[a.vehicle],{x:a.x,z:a.z,heading:a.heading,...(a.groundY===undefined?{}:{groundY:a.groundY})});}
+  else if(name==='MOVE'){if(f.aboard!==a.vehicle)fail('操作する車両へ乗ってください。');const problem=freeVehicleProblem(f,a.vehicle,a.x,a.z,a.groundY);if(problem)fail(problem);if(f[a.vehicle].groundY!==undefined&&a.groundY===undefined)fail('車が走る高さをたしかめよう。');if(a.groundY!==undefined&&f[a.vehicle].groundY!==undefined&&!(a.groundY<=f[a.vehicle].groundY&&withinQuarry(f.parkingCorner,f.location.x+a.x,f.location.z+a.z))&&Math.abs(a.groundY-f[a.vehicle].groundY)>2.1+Math.hypot(a.x-f[a.vehicle].x,a.z-f[a.vehicle].z)*Math.tan(8*Math.PI/180))fail('車は坂を通って上の階へ進もう。');Object.assign(f[a.vehicle],{x:a.x,z:a.z,heading:a.heading,...(a.groundY===undefined?{}:{groundY:a.groundY})});}
   else if(name==='LEGS'){if(f.aboard!=='pump')fail('ポンプ車へ乗ってください。');if(!a.deployed&&(f.hose||f.connected))fail('ホースを空にして接続を外してください。');if(a.deployed&&Math.abs(f.pump.x)<68&&Math.abs(f.pump.z)<68)fail('型枠から離れて支持脚を展開してください。');f.pump.legs=a.deployed;}
   else if(name==='CONNECT'){if(a.connected&&(!f.pump.legs||Math.hypot(f.pump.x-f.truck.x,f.pump.z-f.truck.z)>110))fail('支持脚を出し、ミキサー車を110以内に停めてください。');if(!a.connected&&f.hose)fail('先にホースの残りを回収してください。');f.connected=a.connected;}
   else if(name==='PRIME'){if(!f.connected||!f.pump.legs||f.hose||!f.wet)fail('接続・支持脚・空のホース・生コンを確認してください。');f.wet--;f.hose=1;}

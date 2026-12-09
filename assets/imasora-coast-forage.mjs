@@ -2,7 +2,7 @@ import {coastFindPose} from './imasora-coast-tidal-finds.mjs?v=120mx';
 import './imasora-construction-pack-transfer.js?v=120ho';
 import {COAST_SALVAGE} from './imasora-coast-salvage.mjs?v=120ny';
 import {assertCoastRecoveryReceipt,COAST_RECOVERY_KITS} from './imasora-coast-recovery-receipt.mjs?v=120nz';
-import{validateHarvestReceipt}from'./imasora-construction-garden.mjs?v=120ps';
+import{validateHarvestReceipt}from'./imasora-construction-garden.mjs?v=121rh';
 import {coastHeight} from './imasora-coast-layout.mjs?v=120mx';
 import {applyCoastVisitMaterials} from './imasora-coast-visit-rewards.mjs?v=120mx';
 

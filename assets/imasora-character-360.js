@@ -750,7 +750,7 @@ function makePhysical(color, roughness = .55, clearcoat = .18) {
   });
 }
 
-function makeCharacterMaterials(options = {}) {
+export function makeCharacterBodyMaterial(options = {}) {
   const bodyColor = options.bodyColor ?? 0xf8fbff;
   const body = makePhysical(bodyColor, .52, .06);
   body.emissive.set(bodyColor);
@@ -758,8 +758,12 @@ function makeCharacterMaterials(options = {}) {
     ? Math.max(0, options.bodyEmissiveIntensity)
     : .14;
   body.toneMapped = false;
+  return body;
+}
+
+function makeCharacterMaterials(options = {}) {
   const materials = {
-    body,
+    body: makeCharacterBodyMaterial(options),
     eye: makePhysical(options.eyeColor ?? 0x16202c, .3, .5),
     hand: makePhysical(options.handColor ?? 0x58bf72, .56, .16),
     foot: makePhysical(options.footColor ?? 0x8b5a34, .68, .08),
@@ -1725,13 +1729,88 @@ export function setWhiteMichiModelWireframe(model, enabled) {
 
 // Canonical early-stage silhouettes: seed with a leaf; sprout; walking leaf
 // and cloud-wing young branches. The stable 224-entry naming tree owns IDs.
+function fitEarlyLeafOnBody(geometry, body, stage) {
+  const root = new THREE.Vector3(-.26, 1, .34).normalize();
+  const forward = new THREE.Vector3(1, 0, .82);
+  forward.addScaledVector(root, -forward.dot(root)).normalize();
+  const sideways = new THREE.Vector3().crossVectors(forward, root).normalize();
+  const point = new THREE.Vector3();
+  const round = stage === '新芽期';
+  const direction = new THREE.Vector3(), origin = new THREE.Vector3();
+  const probe = new THREE.Raycaster();
+  const samples = new Map();
+  let center, radius;
+  if (!round) {
+    body.updateWorldMatrix(true, false);
+    const bounds = new THREE.Box3().setFromObject(body);
+    center = bounds.getCenter(new THREE.Vector3());
+    radius = bounds.getSize(new THREE.Vector3()).multiplyScalar(.5);
+  }
+  const map = (x, y, depth) => {
+    const along = y / (stage === 'タネ期' ? 29 : 26);
+    const across = x / 24;
+    const length = THREE.MathUtils.clamp(y / 27, 0, 1);
+    const lift = .042 * Math.sin(Math.PI * length) + .031 * length - .061 * (1 - length) ** 5;
+    point.copy(root).multiplyScalar(Math.cos(along))
+      .addScaledVector(forward, Math.sin(along))
+      .multiplyScalar(Math.cos(across)).addScaledVector(sideways, Math.sin(across));
+    const layer = 1 + lift + depth / 24;
+    if (round) return point.multiply(body.scale).multiplyScalar(layer).add(body.position);
+
+    // The seed pod and the angular young body use their actual mesh surface.
+    const key = x + ',' + y;
+    let surface = samples.get(key);
+    if (!surface) {
+      point.multiply(radius);
+      origin.copy(center).addScaledVector(point, 2);
+      probe.set(origin, direction.copy(point).normalize().negate());
+      const hit = probe.intersectObject(body, false)[0];
+      surface = hit ? hit.point.sub(center) : point.clone();
+      samples.set(key, surface);
+    }
+    return point.copy(surface).setLength(surface.length() + (layer - 1) * 21).add(center);
+  };
+
+  // Bend the existing leaf around the crown, with its base set into the body.
+  const vertices = geometry.getAttribute('position');
+  const curvedVertices = [];
+  function addTriangle(a, b, c) {
+    if (Math.max(a.distanceToSquared(b), b.distanceToSquared(c), c.distanceToSquared(a)) > 25) {
+      const ab = a.clone().lerp(b, .5), bc = b.clone().lerp(c, .5), ca = c.clone().lerp(a, .5);
+      addTriangle(a, ab, ca);
+      addTriangle(ab, b, bc);
+      addTriangle(ca, bc, c);
+      addTriangle(ab, bc, ca);
+      return;
+    }
+    for (const vertex of [a, b, c]) {
+      const {x, y, z} = map(vertex.x, vertex.y, vertex.z);
+      curvedVertices.push(x, y, z);
+    }
+  }
+  const corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let index = 0; index < vertices.count; index += 3) {
+    corners.forEach((vertex, corner) => vertex.fromBufferAttribute(vertices, index + corner));
+    addTriangle(...corners);
+  }
+  geometry.clearGroups();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(curvedVertices, 3));
+  geometry.deleteAttribute('normal');
+  geometry.deleteAttribute('uv');
+  geometry.computeVertexNormals();
+
+  const veinPoints = Array.from({length: 12}, (_, index) => map(.8, 2 + index * 1.8, 1.24).clone());
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(veinPoints), 18, .31, 7, false);
+}
+
 export function buildEarlyMonsterCharacter360(id,options={}){
  const entry=MonsterNames.get(id);if(!entry||!['タネ期','新芽期','青葉期'].includes(entry.stage))throw Error('Unknown early monster: '+id);
- const palette={walk:'#ffb978',sky:'#9ed8ff',leaf:'#aee58b',city:'#c4b9ff',river:'#8eeadf',night:'#f9a7cb',luck:'#ffd66f',white:'#ffffff'};
+ const family=MATURE_CHARACTER_FAMILIES.find(item=>item.key===entry.family);
  const seed=entry.stage==='タネ期',sprout=entry.stage==='新芽期',sky=!seed&&!sprout&&entry.id.endsWith('-sky'),white=entry.family==='white';
  const model=new THREE.Group();model.name=entry.id+'-360';
  const material=color=>new THREE.MeshStandardMaterial({color,roughness:.8,metalness:0});
- const materials={body:material(palette[entry.family]),eye:material('#17202c'),leaf:material('#67ad63'),foot:material(options.footColor||'#8b5a34'),spark:material(options.handColor||'#ffe39a'),band:material(sky?'#ecfbff':'#ffebbd')};
+ const bodyMaterial=makeCharacterBodyMaterial(family);
+ const materials={body:bodyMaterial,eye:material('#17202c'),leaf:material('#3d9d33'),foot:material(options.footColor||'#8b5a34'),spark:material(options.handColor||'#ffe39a'),band:material(sky?'#ecfbff':'#ffebbd')};
  const mesh=(geometry,mat,name,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geometry,mat);m.name=name;m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;model.add(m);return m;};
  const oval=(mat,name,x,y,z,sx,sy,sz)=>{const m=mesh(new THREE.SphereGeometry(1,28,20),mat,name,x,y,z);m.scale.set(sx,sy,sz);return m;};
  const extrude=(points,depth,bevel=1)=>{const shape=new THREE.Shape();shape.moveTo(...points[0]);for(const p of points.slice(1))shape.lineTo(...p);shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:16,steps:1});g.translate(0,0,-depth/2);g.computeVertexNormals();return g;};
@@ -1747,8 +1826,9 @@ export function buildEarlyMonsterCharacter360(id,options={}){
  if(!sky){
   const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(-14,1,-19,17,0,27);leafShape.bezierCurveTo(18,18,14,5,0,0);
   const leafGeometry=new THREE.ExtrudeGeometry(leafShape,{depth:2,bevelEnabled:true,bevelSize:.7,bevelThickness:.7,bevelSegments:2,curveSegments:16});leafGeometry.translate(0,0,-1);
-  const leaf=mesh(leafGeometry,materials.leaf,'new-leaf',seed?0:-4,seed?46:sprout?61:62,0);leaf.rotation.z=seed?-.45:sprout?-.3:-.65;leaf.scale.setScalar(seed?.65:sprout?1:1.08);
-  const vein=mesh(new THREE.CylinderGeometry(.4,.6,20,6),material('#bbdf96'),'leaf-vein');leaf.add(vein);vein.position.set(0,12,1.8);vein.rotation.z=-.07;
+  const veinGeometry=fitEarlyLeafOnBody(leafGeometry,body,entry.stage);
+  const leaf=mesh(leafGeometry,materials.leaf,'new-leaf');
+  leaf.add(mesh(veinGeometry,material('#b7e66b'),'leaf-vein'));
  }
  if(!seed){
   for(const side of[-1,1]){const eye=oval(materials.eye,side<0?'eye-left':'eye-right',side*9,sprout?42:43,sky?17.7:sprout?16.7:18.4,3.1,3.1,1.3);eyes.push(eye);feet.push(oval(materials.foot,side<0?'foot-left':'foot-right',side*11,7,7,7.5,4.6,8.5));}

@@ -1,6 +1,6 @@
 import * as T from'./three.module.min.js';
 import{outdoorPaintSurfaces}from'./imasora-construction-outdoor-paint.mjs?v=120hh';
-import{outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=120hh';
+import{outdoorSignParts}from'./imasora-construction-outdoor-signs.mjs?v=121rg';
 // One small overlay for the active brush only. Permanent colours remain in the
 // three shared wood batches; the overlay is retired after the saved view arrives.
 export function createOutdoorPaintStrokeView(parent){const root=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({side:T.DoubleSide,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));root.name='刷毛でぬった面';root.visible=false;parent.add(root);let slots=[],count=-1;

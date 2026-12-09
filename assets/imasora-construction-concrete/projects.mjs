@@ -34,7 +34,7 @@ export function completedConcreteGeometry(project){
   const part=(suffix,x,z,w,d,height)=>({id:`construction-concrete-${index+1}-${suffix}`,buildingId:'construction-concrete',x,z,rotation:0,halfX:w/2,halfZ:d/2,localHalfX:w/2,localHalfZ:d/2,height,underside:0,size:[w,d]});
   if(!floorMask(f))return [];
   // Preserve the old floor and surface IDs until the user edits its panels.
-  const steps=(suffix,x,z,width)=>[.5,1,1.5,2].map((h,i)=>part(`${suffix}${i}`,x,z+10.5-i*3,width,3,h));
+  const steps=(suffix,x,z,width)=>[.5,1,1.5,2].map((h,i)=>({...part(`${suffix}${i}`,x,z+10.5-i*3,width,3,h),kind:"approach-step"}));
   const clearSteps=items=>items.filter(g=>!allPanels.some(p=>boxesOverlap({x:g.x,z:g.z,w:g.size[0],d:g.size[1]},{...p,w:p.w??16,d:p.d??16})));
   if(f.panelMask===undefined&&!f.paint)return [part('floor',f.x,f.z,32,32,2),...clearSteps(steps('step-',f.x,f.z+16,24))];
   return floorPanels(f).flatMap(p=>[
@@ -43,10 +43,25 @@ export function completedConcreteGeometry(project){
   ]);
  })];
 }
-export function concreteBuildOverlap(project,p,size){
+export function concreteBuildOverlap(project,p,size,options){
+ return concreteOverlap(project,()=>completedConcreteGeometry(project),p,size,options);
+}
+
+// One confirmed layout serves all contact samples for that layout. The probe
+// belongs to its snapshot and is discarded when the controller reads a new save.
+export function createConcreteBuildProbe(project){
+ let geometry;
+ return(p,size,options)=>concreteOverlap(project,()=>geometry??=completedConcreteGeometry(project),p,size,options);
+}
+
+function concreteOverlap(project,readGeometry,p,size,{placedVolume=false}={}){
  if(!Array.isArray(p)||!Array.isArray(size)||![p[0],p[2],size[0],size[2]].every(Number.isFinite)||size[0]<=0||size[2]<=0)return true;
  const free=project.freeBuild?.location;if(free&&Math.abs(p[0]-free.x)<148+size[0]/2&&Math.abs(p[2]-free.z)<148+size[2]/2)return true;
  const loc=concreteLocation(project);
  if(Math.abs(p[0]-loc.x)<110+size[0]/2&&Math.abs(p[2]-loc.z)<110+size[2]/2)return true;
- return completedConcreteGeometry(project).some(g=>Math.abs(p[0]-g.x)<g.halfX+size[0]/2+2&&Math.abs(p[2]-g.z)<g.halfZ+size[2]/2+2);
+ if(!placedVolume)return readGeometry().some(g=>Math.abs(p[0]-g.x)<g.halfX+size[0]/2+2&&Math.abs(p[2]-g.z)<g.halfZ+size[2]/2+2);
+ if(!Number.isFinite(p[1])||!Number.isFinite(size[1])||size[1]<=0)return true;
+ const low=p[1]-size[1]/2,high=p[1]+size[1]/2;
+ return readGeometry().some(g=>g.height>low+.01&&(g.underside??0)<high-.01&&
+  Math.abs(p[0]-g.x)<g.halfX+size[0]/2-.01&&Math.abs(p[2]-g.z)<g.halfZ+size[2]/2-.01);
 }
