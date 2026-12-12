@@ -17,7 +17,7 @@ import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelPro
 import {nativeDoorTargets,closestNativeDoor,isNativeDoorArrival,completeNativeBoarding,nativeSavedWorkPending} from './imasora-construction-native-door.mjs?v=121d0';
 import {constructionOverlayOpen,openConstructionGuide} from './imasora-construction-overlays.mjs?v=120gm';
 import {bindTravelBoost} from './imasora-construction-travel-input.mjs?v=121d1';
-import {setBoardPrompt} from './imasora-construction-boarding.js';
+import {setBoardPrompt,playCabOpeningSound} from './imasora-construction-boarding.js';
 import {createOrbitLook} from './imasora-world-look-controls.js?v=492';
 import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121uz-map-output';
 import {VehicleRestoreSession} from './imasora-construction-vehicle-restore-session.js?v=120pv';
@@ -36,7 +36,10 @@ import {soilCheckpoint} from './imasora-construction-world-soil.js?v=120pv';
 export function createWorldSoilController({attachVideoOutput,service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild,onEarthCommit}){
   const presentation=createPresentationCache();let readPresentationRevision=null;
   const loadGuard=createVehicleLoadGuard(()=>practice?null:service.ledger?.world);
-  function acceptLoad(next){if(next.work.loader.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,root.position,fieldHeightAt,next.work.loader.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionSoil',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);return next;}
+  function acceptLoad(next,previous=work){if(next.work.loader.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,root.position,fieldHeightAt,next.work.loader.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionSoil',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);
+    const mode=next.work.loader.mode;
+    if((mode==='boarding'||mode==='exiting')&&mode!==previous.work.loader.mode)playCabOpeningSound();
+    return next;}
   let jumpControl;const jumpInput=createJumpIntent();
   const gait=createConstructionWalkGait();
   const orbit=createOrbitLook();let menuSaveNote='',restoreSession=null,savedWorkAwaitingResume=false,ending=false;
@@ -139,14 +142,14 @@ export function createWorldSoilController({attachVideoOutput,service,practice=fa
     if(a==='leave'){await leave();return;}if(a==='save'){await save();return;}
     heightCache.reset();
     const rain=activeRainLoader();
-    if(foundationStart&&!['load','lay','camera'].includes(a)){issue='タイムアタック中です。案内に沿って土を運ぼう。';refresh();return;}
+    if(foundationStart&&(!rain||!foundationAttempt()||!['load','lay','camera'].includes(a))){issue='タイムアタック中です。案内に沿って土を運ぼう。';refresh();return;}
     if(rain&&['load','lay'].includes(a)){
       const attempt=foundationAttempt();
       if(service.ledger.world.constructionCourseV1&&!attempt){issue='タイムアタックを始めてから土を動かそう。';refresh();return;}
       if((a==='load'?'load':'place')!==rain.operation||rain.reason){issue=rain.reason||rainInstruction(rain);refresh();return;}
       const world=service.ledger.world,earth=world.constructionTransport.work.frame.soil;
       if(await save({rainAction:{type:rain.operation,id:crypto.randomUUID(),step:rain.step,earthRevision:earth.revision,...attempt}})&&
-        !activeRainLoader()){
+        constructionMission(service.ledger.world)?.id==='board-truck'){
         issue='台座が3つできたよ。次はミキサー車で接続部の生コンを練ろう。';
       }
       refresh();return;
@@ -185,7 +188,7 @@ export function createWorldSoilController({attachVideoOutput,service,practice=fa
     const on=(a,...k)=>actions.includes(a)||k.some(x=>pressed.includes(x)),f=Number(on('accelerate','KeyW','ArrowUp'))-Number(on('reverse','KeyS','ArrowDown')),r=Number(on('right','KeyD','ArrowRight'))-Number(on('left','KeyA','ArrowLeft'));
     const angle=orbit.yaw(view===2?Math.PI+.15:work.work.loader.vehicle.heading+(view===1?Math.PI/2:Math.PI));return{x:r*Math.cos(angle)-f*Math.sin(angle),z:-r*Math.sin(angle)-f*Math.cos(angle),jump:jumpInput.read(consumeJump)};
   }
-  function activeRainLoader(){return !practice&&!preview&&root?rainLoaderPlan(service.ledger?.world,work):null;}
+  function activeRainLoader(){return foundationStart&&!practice&&!preview&&root?rainLoaderPlan(service.ledger?.world,work):null;}
   function rainInstruction(job){
     if(job.operation==='load')return '駐車場の横通路から保管庫の青い枠へ。保管庫を向いて停車し、Hで土を積もう。';
     return job.name+'へ。青い枠にバケットを向け、停車してJで土をならそう。';
@@ -268,6 +271,7 @@ export function createWorldSoilController({attachVideoOutput,service,practice=fa
     get foundationPaused(){return game.paused||game.menuOpen||blocked||restoreLocked();},
     async beginFoundation(){
       if(!this.missionDriver||busy||saving||foundationStart)return false;
+      if(work.work.task||work.work.load)throw Error('自由作業の土を敷くか保管庫に戻してから、台座のミッションを始めよう。');
       if(!await save())return false;
       foundationStart=work;clear();return true;
     },
@@ -292,7 +296,7 @@ export function createWorldSoilController({attachVideoOutput,service,practice=fa
           let next=enterWorldSoil(work,pose,received());
           if(board){
             if(!fieldExitSafe(next.work,root.position,fieldHeightAt,door.side))throw Error('乗降口の足元に広い平らな場所が必要です。');
-            next=acceptLoad(worldSoilAction(next,'interact',crypto.randomUUID(),received(),externalVolumes(),baseHeight));
+            next=acceptLoad(worldSoilAction(next,'interact',crypto.randomUUID(),received(),externalVolumes(),baseHeight),next);
             const rig=next.work.loader??next.work.rig;
             if(rig.mode!=='boarding')throw Error(rig.message||'乗降口の通路を空けてください。');
             if(overview)next=completeNativeBoarding(next);

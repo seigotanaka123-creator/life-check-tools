@@ -15,7 +15,6 @@ import {armPose,EX} from './imasora-construction-excavator.js?v=120ov';
 import {actWorldExcavation} from './imasora-construction-world-excavation.js?v=120ov';
 import {canonical} from './imasora-construction-state.js';
 import {isCapturedConstructionJson} from './imasora-construction-json-capture.mjs';
-import {runWorldSaveTask} from './imasora-world-save-client.mjs?v=121rh';
 import {nativeStorageBin,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
 export const SCOOP_DUMP_FORMAT='imasora-fragment-scoop-dump-checkpoint-v1';
 export const SCOOP_DUMP_SCOPE='imasora-fragment-scoop-dump-isolated-v1';
@@ -65,6 +64,8 @@ export const BUCKET_SWEEP_PLAN='bucket-sweep-v3';
 const PRIOR_SURFACE_PLAN='native-surface-sweep-v4';
 export const SURFACE_SWEEP_PLAN='native-surface-carry-v5';
 export const SUMMIT_SWEEP_PLAN='native-summit-carry-v1';
+const PRIOR_AUTO_REACH_PLAN='native-auto-reach-v1';
+export const AUTO_REACH_PLAN='native-raised-carry-v2';
 export const AIMED_SWEEP_PLAN='native-aimed-carry-v1';
 const carryArm={boom:.76,stick:-1.53,curl:12*Math.PI/180};
 function groupVoxels(soil,g){
@@ -303,7 +304,7 @@ function collectCutVoxels(row,parts,{center:[x,y,z]},limit,scratch){
  }
  return hits;
 }
-function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart=null,mustExceed=0){
+function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart=null,mustExceed=0,readyStick=null,coordinated=false){
  if(s.mode!=='excavating'||s.scoop||s.link||s.unload||s.frame.job||s.frame.soil.pending||s.frame.soil.containers.bucket.amount)return null;
  const start=sharedStart?.state;
  if(start===null)return null;
@@ -313,6 +314,8 @@ function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart
  const {source,nearby,regionGroups,protectedRows}=survey;
  const probe=sharedStart?.probe??bucket.createLinkedArmSweepProbe(s.frame);
  if(sharedStart)sharedStart.probe=probe;
+ const adaptive=readyStick!==null;
+ const stickLimit=DIG_READY.stick;
  const rows=new Map(start?.rows),cuts=start?.cuts.slice()??[],poses=start?.poses.slice()??[{time:0,arm:{...work.arm},phase:'prepare'}];
  let arm={...(start?.arm??work.arm)},remaining=start?.remaining??source;
  let amount=start?.amount??0,time=start?.time??0,changedSupport=start?.changedSupport??false;
@@ -431,7 +434,7 @@ function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart
   }return true;
  }
  function accept(a,cutting,at,phase){
-  if(a.boom<EX.boomMin||a.boom>EX.boomMax||a.stick<-2.55||a.stick>DIG_READY.stick+1e-8||a.curl<-1.25||a.curl>1.1||Math.abs(a.slew)>EX.slewLimit)return 'hard';
+  if(a.boom<EX.boomMin||a.boom>EX.boomMax||a.stick<-2.55||a.stick>stickLimit+1e-8||a.curl<-1.25||a.curl>1.1||Math.abs(a.slew)>Math.PI)return 'hard';
   const contact=probe(a);
   if(!contact)return 'hard';
   let taken=amount;
@@ -484,21 +487,32 @@ function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart
   remaining=soil;amount=taken;changedSupport=nearSupport;for(const c of changes){const hit=new Set(c.hit);rows.set(c.group,cutRow(c.before.filter(v=>!hit.has(v)),c.group));}cuts.push(...records);arm={...a};poses.push({time:at,arm:{...a},phase});return '';
  }
  function* segment(to,phase,{cutting=false,stop=null,duration=null}={}){
-  for(const {arm:pose,time:at} of surfaceSamples({...arm},to,time,duration)){
+  const startTime=time;
+  const seconds=duration??Math.max(...axes.map(k=>Math.abs(to[k]-arm[k])/surfaceArmRates[k]));
+  for(const {arm:pose,time:sampleTime} of surfaceSamples({...arm},to,time,duration)){
+   // Ease the hydraulics in and out without skipping a collision sample.
+   const u=(sampleTime-startTime)/seconds;
+   const at=adaptive&&seconds>.2?sampleTime+.55*seconds*Math.sin(2*Math.PI*u)/(2*Math.PI):sampleTime;
    const reason=accept(pose,cutting,at,phase);if(reason)return reason;time=at;
    yield amount===0?poses.at(-1):null;
    if(stop?.(arm)||time>=45||amount>=384&&phase==='lower')return 'stopped';
   }return '';
  }
  if(!start){
-  // All automatic strokes share the same preparation and first contact.
-  // Keep that exact result when trying a different draw length.
+  // Reuse the checked first contact only for the same approach.
   if(sharedStart)sharedStart.state=null;
-  for(const name of aimed?['curl']:preparationAxes){
-   const target={...arm,[name]:DIG_READY[name]};
-   if(yield* segment(target,'prepare'))return null;
+  let descent;
+  if(coordinated){
+   // From the actual resting pose, open the bucket and lower both
+   // links together. The first occupied grains stop the approach.
+   descent=yield* segment({...arm,boom:EX.boomMin,stick:readyStick,curl:DIG_READY.curl},'lower',{cutting:true,stop:()=>amount>0});
+  }else{
+   for(const name of aimed?['curl']:preparationAxes){
+    const target={...arm,[name]:adaptive&&name==='stick'?readyStick:DIG_READY[name]};
+    if(yield* segment(target,'prepare'))return null;
+   }
+   descent=yield* segment({...arm,boom:EX.boomMin},'lower',{cutting:true,stop:()=>amount>0});
   }
-  const descent=yield* segment({...arm,boom:EX.boomMin},'lower',{cutting:true,stop:()=>amount>0});
   if(!amount||descent==='hard'&&!bucket.linkedArmHardClear({
    ...s.frame,soil:changedSupport?remaining:terrainWithEdits(remaining,edits.keys())
   },arm))return null;
@@ -513,7 +527,15 @@ function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart
  let guard=0;const close=12*Math.PI/180;
  while(Math.abs(arm.curl-close)>1e-8&&guard++<700){
   const target={...arm,curl:Math.min(close,arm.curl+.003)},reason=yield* segment(target,'close',{cutting:true});
-  if(reason){if(arm.stick>=DIG_READY.stick-1e-8)return null;const clear=yield* segment({...arm,stick:Math.min(DIG_READY.stick,arm.stick+.006)},'close',{cutting:true});if(clear)return null;}
+  if(reason){
+   if(adaptive){
+    // Lift the cutting edge clear of a lip before curling further.
+    const relief=yield* segment({...arm,boom:Math.min(EX.boomMax,arm.boom+.012)},'close',{cutting:true});
+    if(!relief&&arm.boom<EX.boomMax-1e-8)continue;
+   }
+   if(arm.stick>=stickLimit-1e-8)return null;
+   if(yield* segment({...arm,stick:Math.min(stickLimit,arm.stick+.006)},'close',{cutting:true}))return null;
+  }
  }
  // Lifting cannot add soil. A shorter stroke which can no longer win
  // does not need a lift plan. Any adopted stroke still checks every pose.
@@ -522,11 +544,21 @@ function* generateSurfacePlan(s,carry=false,summitDraw=0,aimed=false,sharedStart
   // Lift out of the cut while retracting the stick, keeping the bowl level.
   // Move the physical joints through every intermediate contact sample.
   const lift=Math.min(.20,Math.max(0,carryArm.boom-arm.boom));
-  if(lift&& (yield* segment({...arm,boom:arm.boom+lift,stick:arm.stick-lift},'lift')))return null;
-  if(yield* segment({...arm,...carryArm},'lift'))return null;
+  const rising=lift&& (yield* segment({...arm,boom:arm.boom+lift,stick:arm.stick-lift},'lift'));
+  if(rising&&!adaptive)return null;
+  const blocked=yield* segment({...arm,...carryArm},'lift');
+  if(blocked){
+   if(!adaptive)return null;
+   // On a bank the bucket can clear the cut before the stick can fold
+   // all the way back. Keep the checked, raised pose with the bowl shut.
+   if(arm.boom<carryArm.boom-.02){
+    yield* segment({...arm,boom:Math.max(arm.boom,carryArm.boom)},'lift');
+    if(arm.boom<carryArm.boom-.02)return null;
+   }
+  }
  }else if(yield* segment({...arm,boom:DIG_READY.boom},'lift'))return null;
  if(!amount||time>45||poses.length>2800||cuts.length>384)return null;
- return freeze({kind:aimed?AIMED_SWEEP_PLAN:summitDraw?SUMMIT_SWEEP_PLAN:carry?SURFACE_SWEEP_PLAN:PRIOR_SURFACE_PLAN,amount,duration:time,poses,cuts});
+ return freeze({kind:adaptive?PRIOR_AUTO_REACH_PLAN:aimed?AIMED_SWEEP_PLAN:summitDraw?SUMMIT_SWEEP_PLAN:carry?SURFACE_SWEEP_PLAN:PRIOR_SURFACE_PLAN,amount,duration:time,poses,cuts});
 }
 
 function* generateFinePlan(s){return yield* generate(s,{partialExact:true,voxelExact:true,bowlSweep:true});}
@@ -536,7 +568,7 @@ function* generateBasin(s,legacy=false,fine=false,surface=false,protect=false){
  // deletion. The broad area is bounded to one bucket's actual capacity.
  let best=null;const start=s.frame.machineArm;
  for(const offset of[0,-.2,.2]){
-  const arm={...start,slew:start.slew+offset};if(Math.abs(arm.slew)>EX.slewLimit)continue;
+  const arm={...start,slew:start.slew+offset};if(Math.abs(arm.slew)>Math.PI)continue;
   const count=Math.ceil(Math.abs(offset)/(.62*STEP)),aim=[];let safe=true;
   for(let i=0;i<=count;i++){const a=lerp(start,arm,count?i/count:0);if(!bucket.linkedArmClear(s.frame,a)){safe=false;break;}aim.push({time:i*STEP,arm:a,phase:'aim'});yield;}
   if(!safe)continue;
@@ -615,7 +647,55 @@ function* generateSummitExtended(s,start,short){
  const shorter=yield* settleScoopCandidate(generateSurfacePlan(s,true,.36,false,start,deep?.amount??0),short);
  return shorter&&(!deep||shorter.amount>deep.amount)?shorter:deep;
 }
+function* generateAutoReach(s){
+ const draw=scoopKind(s)===SUMMIT_SWEEP_PLAN ? .50 : .22;
+ // Vary reach along the player's bearing. A more folded stick puts
+ // the teeth lower in a pit, an extended one reaches the far bank.
+ const angles=[DIG_READY.stick,-.84,-1.13,-1.42,-1.72,-2,-2.28,-2.5];
+ const context={};
+ let best=null;
+ for(const angle of angles){
+  // Prefer a direct reach. When the bank obstructs it, raise the
+  // empty bucket clear of the lip before reaching down into the cut.
+  for(const coordinated of [true,false]){
+   delete context.state;
+   const plan=yield* generateSurfacePlan(s,true,draw,false,context,0,angle,coordinated);
+   if(plan&&(!best||plan.amount>best.amount))best=plan;
+   // A single crumb on the previous cut's lip should not mask a
+   // substantial scoop at the bottom on the very same bearing.
+   if(best?.amount>=96)return best;
+  }
+ }
+ if(best)return best;
+ // Older saves can start with a joint pose that needs the original
+ // coordinated stroke. Keep accepting any previously reachable cut.
+ return yield* generateScoop(s,scoopKind(s));
+}
+// The extra lift has no cuts. Probe the full moving assembly against the
+// terrain remaining after the bite, with the load retained in the bowl.
+function* raisedCarry(s,plan,kind){
+ if(!plan)return null;
+ const local=localQuarrySoil(s.frame),blocks={...local.blocks},loose={...local.loose};
+ for(const cut of plan.cuts){
+  const items=cut.from==='terrain'?blocks:loose;
+  const left=clearBlockVoxels(items[cut.id],cut,cut.positions);
+  if(left)items[cut.id]=left;else delete items[cut.id];
+ }
+ const frame={...s.frame,soil:{...local,blocks,loose}};
+ const poses=plan.poses.slice(),from=poses.at(-1).arm;
+ const top={...from,boom:EX.boomMax,stick:DIG_READY.stick};
+ // Compensate for the changing stick inclination without over-curling.
+ top.curl=Math.min(23.7*Math.PI/180,from.curl+top.boom-from.boom+top.stick-from.stick);
+ const clear=bucket.createLinkedArmSweepProbe(frame,{ignoreEarth:false});
+ for(const step of surfaceSamples(from,top,plan.duration)){
+  if(step.time>45||poses.length>=2800||!clear(step.arm))break;
+  poses.push({...step,phase:'lift'});yield;
+ }
+ return freeze({...plan,kind,poses,duration:poses.at(-1).time});
+}
 function* generateScoop(s,kind,sharedStart=null,alternatives=null){
+ if(kind===AUTO_REACH_PLAN)return yield* raisedCarry(s,yield* generateAutoReach(s),kind);
+ if(kind===PRIOR_AUTO_REACH_PLAN)return yield* generateAutoReach(s);
  if(kind===AIMED_SWEEP_PLAN)return yield* generateSurfacePlan(s,true,.30,true);
  if(kind===SUMMIT_SWEEP_PLAN){
   const start={};
@@ -632,7 +712,7 @@ function* generateScoop(s,kind,sharedStart=null,alternatives=null){
 }
 const surfaceReplays=new Map();
 function usesSurfaceReplay(s,kind){
- return (kind===SURFACE_SWEEP_PLAN||kind===PRIOR_SURFACE_PLAN||kind===SUMMIT_SWEEP_PLAN||kind===AIMED_SWEEP_PLAN)&&isValidatedFrozenSoil(s.frame.soil)&&typeof WeakRef==='function';
+ return (kind===SURFACE_SWEEP_PLAN||kind===PRIOR_SURFACE_PLAN||kind===SUMMIT_SWEEP_PLAN||kind===AIMED_SWEEP_PLAN||kind===PRIOR_AUTO_REACH_PLAN||kind===AUTO_REACH_PLAN)&&isValidatedFrozenSoil(s.frame.soil)&&typeof WeakRef==='function';
 }
 function recentScoopPlan(s,k,kind){
  const soil=s.frame.soil,local=cache.get(soil);
@@ -668,13 +748,14 @@ function rememberPlan(s,k,plan,kind){
 // with the same source, occupied geometry, cargo, vehicle and starting arm.
 // Journal and revision still undergo the full ownership audit below.
 function replayPlan(s,kind){
+ if(kind==='basin-v6')return basinScoopPlan(s);
  if(kind==='basin'){const k='legacy-basin:'+replayKey(s);if(replayPlans.has(k))return replayPlans.get(k);const it=generateBasin(s,true);let n;do{n=it.next();}while(!n.done);replayPlans.set(k,n.value);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return n.value;}
  if(kind==='basin-v4'||kind==='basin-v5'){
   const k='preserved-'+kind+':'+replayKey(s);if(replayPlans.has(k))return replayPlans.get(k);
   const it=kind==='basin-v5'?generateBasin(s,false,false,false,true):generateBasin(s,false,true,true);let n;do{n=it.next();}while(!n.done);
   replayPlans.set(k,n.value);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return n.value;
  }
- if(kind===SURFACE_SWEEP_PLAN||kind===PRIOR_SURFACE_PLAN||kind===SUMMIT_SWEEP_PLAN||kind===AIMED_SWEEP_PLAN)return checkedScoopPlan(s,kind);
+ if(kind===SURFACE_SWEEP_PLAN||kind===PRIOR_SURFACE_PLAN||kind===SUMMIT_SWEEP_PLAN||kind===AIMED_SWEEP_PLAN||kind===PRIOR_AUTO_REACH_PLAN||kind===AUTO_REACH_PLAN)return checkedScoopPlan(s,kind);
  if(kind==='basin-v3'||kind===BUCKET_SWEEP_PLAN){const k='preserved-'+kind+':'+replayKey(s);if(replayPlans.has(k))return replayPlans.get(k);const it=kind==='basin-v3'?generateBasin(s,false,true):generateFinePlan(s);let n;do{n=it.next();}while(!n.done);replayPlans.set(k,n.value);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return n.value;}
  if(kind==='basin-v2'||kind===TOOTH_VOXEL_PLAN){const k='preserved-'+kind+':'+replayKey(s);if(replayPlans.has(k))return replayPlans.get(k);const it=kind==='basin-v2'?generateBasin(s,false,false):generate(s,{partialExact:true,voxelExact:true,allowProtected:true});let n;do{n=it.next();}while(!n.done);replayPlans.set(k,n.value);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return n.value;}
  const k='legacy-tooth:'+replayKey(s);if(replayPlans.has(k))return replayPlans.get(k);const it=generatePlan(s);let n;do{n=it.next();}while(!n.done);replayPlans.set(k,n.value);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return n.value;
@@ -683,7 +764,8 @@ function* generateAvailableBasin(s){
  // The retaining-hole tool has its own established sweep and water check.
  // The normal surface scoop can leave cuts that do not hold water.
  const retaining=yield* generateBasin(s,false,false,false,true);
- return retaining??(yield* generateBasin(s,false,true,true,true));
+ const plan=retaining??(yield* generateBasin(s,false,true,true,true));
+ return s.frame.version===2?yield* raisedCarry(s,plan,'basin-v6'):plan;
 }
 function rememberBasin(s,k,plan){basinCache.set(s.frame.soil,{key:k,plan});const replay=replayKey(s),stamp='available-basin:'+replay;
  if(plan?.kind)replayPlans.set('preserved-'+plan.kind+':'+replay,plan);replayPlans.delete(stamp);replayPlans.set(stamp,plan);if(replayPlans.size>8)replayPlans.delete(replayPlans.keys().next().value);return plan;}
@@ -694,7 +776,10 @@ async function sharedScoopPlan(s,basin,signal,onApproach,aimed=false){
  checkPreviewSignal(signal);
  const abort=new AbortController(),cancel=()=>abort.abort(),timer=setTimeout(cancel,30000);
  signal?.addEventListener('abort',cancel,{once:true});
- try{return await runWorldSaveTask('scoop-plan',{work:s,basin,aimed},{signal:abort.signal,onProgress:onApproach});}
+ try{
+  const {runWorldSaveTask}=await import('./imasora-world-save-client.mjs?v=121rh');
+  checkPreviewSignal(abort.signal);
+  return await runWorldSaveTask('scoop-plan',{work:s,basin,aimed},{signal:abort.signal,onProgress:onApproach});}
  finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
 export function basinScoopPlan(s){if(!canPlan(s))return null;const k=key(s),old=basinCache.get(s.frame.soil);if(old?.key===k)return old.plan;const stamp='available-basin:'+replayKey(s);if(replayPlans.has(stamp))return rememberBasin(s,k,replayPlans.get(stamp));const it=generateAvailableBasin(s);let n;do{n=it.next();}while(!n.done);return rememberBasin(s,k,n.value);}
@@ -706,7 +791,7 @@ export async function basinScoopPlanAsync(s,yieldFrame=()=>new Promise(r=>setTim
  }else{const it=generateAvailableBasin(s);let n,count=0,time=performance.now();do{n=it.next();if(!n.done&&(++count>=32||performance.now()-time>=6)){await yieldFrame();checkPreviewSignal(signal);count=0;time=performance.now();}}while(!n.done);plan=n.value;}
  plan=plan?freeze(plan):null;return rememberBasin(s,k,plan);
 }
-export function scoopDumpPlan(s,aimed=false){return checkedScoopPlan(s,aimed?AIMED_SWEEP_PLAN:scoopKind(s));}
+export function scoopDumpPlan(s,aimed=false){return checkedScoopPlan(s,aimed?AIMED_SWEEP_PLAN:s.frame.version===2?AUTO_REACH_PLAN:scoopKind(s));}
 function checkedScoopPlan(s,kind){
  if(!canPlan(s))return null;
  const k=scoopKey(s,kind),old=recentScoopPlan(s,k,kind);
@@ -715,11 +800,45 @@ function checkedScoopPlan(s,kind){
  do{n=it.next();}while(!n.done);
  return rememberPlan(s,k,n.value,kind);
 }
+let arrivalPlan=null;
+export function warmArrivalScoop(work){
+ if(arrivalPlan||typeof Worker!=='function'||work?.mode!=='excavating'||work.frame?.version!==2)return;
+ let worker,timer;
+ try{
+  if(!canPlan(work))return;
+  const s=openScoopGround(work),kind=AUTO_REACH_PLAN,k=scoopKey(s,kind);
+  if(recentScoopPlan(s,k,kind))return;
+  // Use the geometry-only worker while the world is loading. Waiting for the
+  // save worker to import the whole ledger would stall the first press of H.
+  worker=new Worker(new URL('./imasora-construction-scoop-plan-worker.mjs?v=121yr-smooth-scoop',import.meta.url),{type:'module'});
+  const promise=new Promise((resolve,reject)=>{
+   timer=setTimeout(()=>reject(Error('掘削経路の準備を中断しました。')),10000);
+   worker.onerror=()=>reject(Error('掘削経路を準備できませんでした。'));
+   worker.onmessageerror=worker.onerror;
+   worker.onmessage=({data})=>{
+    if(data?.ok!==true){reject(Error('掘削経路を再確認します。'));return;}
+    try{resolve(rememberPlan(s,k,freeze(data.plan),kind));}catch(error){reject(error);}
+   };
+   worker.postMessage(s);
+  });
+  const job=arrivalPlan={key:k,promise};
+  promise.catch(()=>{}).finally(()=>{
+   clearTimeout(timer);worker.terminate();
+   if(arrivalPlan===job)arrivalPlan=null;
+  });
+ }catch{clearTimeout(timer);worker?.terminate();}
+}
 export async function scoopDumpPlanAsync(s,yieldFrame=()=>new Promise(r=>setTimeout(r,0)),{signal,onApproach,aimed=false,runAlternatives,sliceMs=8}={}){
  checkPreviewSignal(signal);
  if(!canPlan(s))return null;
- const kind=aimed?AIMED_SWEEP_PLAN:scoopKind(s),k=scoopKey(s,kind),old=recentScoopPlan(s,k,kind);
+ const kind=aimed?AIMED_SWEEP_PLAN:s.frame.version===2?AUTO_REACH_PLAN:scoopKind(s),k=scoopKey(s,kind),old=recentScoopPlan(s,k,kind);
  if(old)return old.plan;
+ if(arrivalPlan?.key===k){
+  await arrivalPlan.promise.catch(()=>null);
+  checkPreviewSignal(signal);
+  const checked=recentScoopPlan(s,k,kind);
+  if(checked)return checked.plan;
+ }
  if(typeof document!=='undefined'&&typeof Worker==='function'){
   const plan=await sharedScoopPlan(s,false,signal,onApproach,aimed);
   return rememberPlan(s,k,freeze(plan),kind);
@@ -758,8 +877,42 @@ export function summitScoopCandidate(s,variant,yieldFrame,signal){
  return runScoopPlanner(it,s,yieldFrame,{signal});
 }
 function segments(plan){return plan.cuts.map(c=>({from:c.from,positions:c.positions,...(c.from==='loose'?{looseId:c.id}:{})}));}
-export function scoopPoseAt(plan,time){const poses=plan.poses;for(let i=1;i<poses.length;i++)if(time<=poses[i].time){const a=poses[i-1],b=poses[i];return lerp(a.arm,b.arm,(time-a.time)/(b.time-a.time));}return{...poses.at(-1).arm};}
-export function scoopVisual(s){const j=s.scoop;if(!j)return{bucket:s.frame.soil.containers.bucket.amount,source:[],progress:0,phase:null};const collected=j.plan.cuts.filter(c=>c.time<=j.elapsed+1e-10).reduce((n,c)=>n+c.positions.length,0),phase=j.plan.poses.find(p=>p.time>=j.elapsed)?.phase??'done';return{bucket:collected,source:j.plan.cuts.filter(c=>c.time>j.elapsed+1e-10).flatMap(c=>c.boxes),progress:j.elapsed/j.plan.duration,phase};}
+// Poses are in travel order. Keep the same bracketing samples at exact timestamps.
+function nextPoseIndex(poses,time){
+ let lo=0,hi=poses.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>>1;
+  if(poses[mid].time<time)lo=mid+1;else hi=mid;
+ }
+ return lo;
+}
+export function scoopPoseAt(plan,time){
+ const poses=plan.poses,i=Math.max(1,nextPoseIndex(poses,time));
+ if(i===poses.length)return {...poses.at(-1).arm};
+ const a=poses[i-1],b=poses[i];
+ return lerp(a.arm,b.arm,(time-a.time)/(b.time-a.time));
+}
+const scoopVisualCuts=new WeakMap();
+export function scoopVisual(s){
+ const job=s.scoop;
+ if(!job)return {bucket:s.frame.soil.containers.bucket.amount,source:[],progress:0,phase:null};
+ const {plan,elapsed}=job;
+ const time=elapsed+1e-10;
+ let visible=scoopVisualCuts.get(plan);
+ // Terrain and load change only when teeth cross a cut, including on resume.
+ if(!visible||time<visible.start||time>=visible.end){
+  let bucket=0,start=-Infinity,end=Infinity;
+  const source=[];
+  for(const cut of plan.cuts){
+   if(cut.time<=time){bucket+=cut.positions.length;start=Math.max(start,cut.time);}
+   else{source.push(...cut.boxes);end=Math.min(end,cut.time);}
+  }
+  visible={bucket,source,start,end};
+  if(Object.isFrozen(plan))scoopVisualCuts.set(plan,visible);
+ }
+ const phase=plan.poses[nextPoseIndex(plan.poses,elapsed)]?.phase??'done';
+ return {bucket:visible.bucket,source:visible.source,progress:elapsed/plan.duration,phase};
+}
 export function createScoopDumpWork(source){
  const b=createDumpWork(source),w=shovelMachineState(b.frame);check(w.digMode==='tooth-contact-v1'&&!b.frame.soil.containers.bucket.amount,'停止した空バケットの現行接触掘削記録が必要です。');
  const p=localToWorld(w.loader.vehicle,80,13),frame={...b.frame,dump:{x:p.x,z:p.z,heading:w.loader.vehicle.heading},machineArm:{...w.arm}},door=excavatorAccessPath(w.loader.vehicle,frame.machineArm.slew,-1)[0];frame.player={...frame.player,...door,heading:Math.atan2(Math.sin(door.heading),Math.cos(door.heading)),travel:0};
@@ -768,11 +921,24 @@ export function createScoopDumpWork(source){
 export const startScoopDump=(s,operationId)=>startPlannedScoop(s,operationId,false);
 export const startAimedScoop=(s,operationId)=>startPlannedScoop(s,operationId,false,true);
 export const startBasinScoop=(s,operationId)=>startPlannedScoop(s,operationId,true);
+// The target preview already performs the exact reservation to check support.
+// Reuse only its immutable soil result. The live action still checks the
+// vehicle, the plan, the scene and the current transaction before it advances.
+const previewReservations=new WeakMap();
+export function prepareScoopReservation(s,operationId,basin){
+ const draft=startPlannedScoop(s,operationId,basin);
+ if(isValidatedFrozenSoil(s.frame.soil)&&isValidatedFrozenSoil(draft.frame.soil)){
+  previewReservations.set(s.frame.soil,{operationId,plan:draft.scoop.plan,soil:draft.frame.soil});
+ }
+ return draft;
+}
 function startPlannedScoop(s,operationId,basin,aimed=false){
  check(excavatorWorkSupported(s.frame),'履帯を支える地面がないよ。安全な地面へ停め直そう。');
  assertIdle(s);check(typeof operationId==='string'&&/^[a-zA-Z0-9_-]{1,55}$/.test(operationId),'操作番号が不正です。');check(s.frame.soil.journal.length<=SOIL_LIMITS.history-3,'保存の履歴が上限です。土を保持します。');
  const plan=basin?basinScoopPlan(s):scoopDumpPlan(s,aimed);check(plan,basin?'穴を掘れる地面へ向けよう。平らな地面で、車や建物から離してね。':'爪が届く土がないか、通り道がふさがっています。位置・向きを変えてください。');
- const soil=soilTransportCommand(s.frame.soil,{type:'reserve-batch',id:operationId+'_reserve',expectedRevision:s.frame.soil.revision,transferId:operationId,to:'bucket',materialId:'earth-soil',segments:segments(plan)});
+ const prepared=previewReservations.get(s.frame.soil);
+ const soil=prepared?.operationId===operationId&&prepared.plan===plan?prepared.soil
+  :soilTransportCommand(s.frame.soil,{type:'reserve-batch',id:operationId+'_reserve',expectedRevision:s.frame.soil.revision,transferId:operationId,to:'bucket',materialId:'earth-soil',segments:segments(plan)});
  certificates.set(plan,{soil,soilKey:isValidatedFrozenSoil(soil)?null:canonical(soil),dump:canonical([s.frame.dump,s.frame.machineVehicle??null,s.frame.decks??null])});
  return next(s,{...s.frame,soil},{scoop:{id:operationId,plan,elapsed:0,returning:false}});
 }
@@ -834,7 +1000,7 @@ function projections(s){
 export function validateScoopDumpWork(s){
  exact(s,['format','scope','version','revision','frame','mode','vehicleTravel','wheelTravel','unload','link','scoop']);check(s.format===SCOOP_DUMP_FORMAT&&s.scope===SCOOP_DUMP_SCOPE&&s.version===1,'専用の掘削・積込み保存が必要です。');
  if(!s.scoop){bucket.validateBucketDumpWork(base(s));return s;}
- const j=s.scoop;exact(j,['id','plan','elapsed','returning']);exact(j.plan,['amount','duration','poses','cuts',...(j.plan.kind===undefined?[]:['kind'])]);check(j.plan.kind===undefined||['basin','basin-v2','basin-v3','basin-v4','basin-v5',TOOTH_VOXEL_PLAN,BUCKET_SWEEP_PLAN,PRIOR_SURFACE_PLAN,SURFACE_SWEEP_PLAN,SUMMIT_SWEEP_PLAN,AIMED_SWEEP_PLAN].includes(j.plan.kind),'掘り方が不正です。');check(s.mode==='excavating'&&!s.link&&!s.unload&&!s.frame.job&&typeof j.returning==='boolean','別の作業と重なっています。');
+ const j=s.scoop;exact(j,['id','plan','elapsed','returning']);exact(j.plan,['amount','duration','poses','cuts',...(j.plan.kind===undefined?[]:['kind'])]);check(j.plan.kind===undefined||['basin','basin-v2','basin-v3','basin-v4','basin-v5',TOOTH_VOXEL_PLAN,BUCKET_SWEEP_PLAN,PRIOR_SURFACE_PLAN,SURFACE_SWEEP_PLAN,SUMMIT_SWEEP_PLAN,AIMED_SWEEP_PLAN,PRIOR_AUTO_REACH_PLAN,AUTO_REACH_PLAN,'basin-v6'].includes(j.plan.kind),'掘り方が不正です。');check(s.mode==='excavating'&&!s.link&&!s.unload&&!s.frame.job&&typeof j.returning==='boolean','別の作業と重なっています。');
  check(typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,55}$/.test(j.id)&&finite(j.plan.duration,STEP,45)&&Array.isArray(j.plan.poses)&&j.plan.poses.length<=2800&&Array.isArray(j.plan.cuts)&&j.plan.cuts.length>0&&j.plan.cuts.length<=384&&j.plan.amount>=1&&j.plan.amount<=384&&j.plan.amount===j.plan.cuts.reduce((n,c)=>n+c.positions.length,0),'掘削経路が不正です。');
  validateSoilTransport(s.frame.soil);const p=s.frame.soil.pending,r=s.frame.soil.journal.at(-1);
  check(p?.id===j.id&&p.from==='batch'&&p.to==='bucket'&&p.phase==='reserved'&&p.materialId==='earth-soil'&&p.amount===j.plan.amount&&s.frame.soil.containers.bucket.amount===0&&r.id===j.id+'_reserve'&&same(p.segments,segments(j.plan)),'土の予約と掘る範囲が一致しません。');
@@ -949,6 +1115,18 @@ function calculateLiveBucketWorkGuide(s,aimed){
   return{boxes:[...cells.values()],blocked};
  };
  let projected=null,contact=!carried&&f.version===2?liveNativeCut(f,original,ready):null;
+ if(!carried&&!aimed&&f.version===2&&!contact?.boxes.length){
+  const v=original.loader.vehicle,earth=shovelSoilContactCandidates(f.soil,v.x-145,v.x+145,v.z-145,v.z+145,(v.groundY??0)-70);
+  const pose=armPose(original),sn=Math.sin(pose.heading),cs=Math.cos(pose.heading),side=pose.wrist.x*cs-pose.wrist.z*sn;
+  const inStroke=earth.some(b=>{
+   const [x,,z]=b.position,fw=(x-v.x)*sn+(z-v.z)*cs;
+   return b.materialId==='earth-soil'&&fw>10&&fw<150&&Math.abs(x*cs-z*sn-side)<12+b.size/2;
+  });
+  if(inStroke)for(const stick of [-.84,-1.13,-1.42,-1.72,-2,-2.28,-2.5]){
+   const reach=liveNativeCut(f,original,{...ready,stick});
+   if(reach?.boxes.length){contact=reach;break;}
+  }
+ }
  const nativeContact=!!contact?.boxes.length;
  if(!carried&&!contact){
   const n=Math.max(1,Math.ceil((ready.boom-EX.boomMin)/.12));
@@ -992,9 +1170,9 @@ function calculateLiveBucketWorkGuide(s,aimed){
 // The aiming area is the full projected reach of the bucket around first
 // contact. Exact cuts and amount still come from the checked scoop plan.
 const aimFootprints=new WeakMap();
-export function bucketAimFootprint(s,contacts,zone=null){
+export function bucketAimFootprint(s,contacts,zone=null,bearingOnly=false){
  const f=s.frame,old=aimFootprints.get(contacts);
- if(old?.soil===f.soil&&old.decks===f.decks&&old.arm===f.machineArm&&old.vehicle===f.machineVehicle&&old.zone===zone)return old.boxes;
+ if(old?.soil===f.soil&&old.decks===f.decks&&old.arm===f.machineArm&&old.vehicle===f.machineVehicle&&old.zone===zone&&old.bearingOnly===bearingOnly)return old.boxes;
  const {heading,wrist}=armPose(shovelMachineState(f)),sn=Math.sin(heading),c=Math.cos(heading);
  const side=wrist.x*c-wrist.z*sn;
  const forward=Math.max(...contacts.map(({position:[x,,z]})=>x*sn+z*c))+2;
@@ -1008,12 +1186,12 @@ export function bucketAimFootprint(s,contacts,zone=null){
   const x=i*2+1,z=j*2+1,facing=x*sn+z*c;
   if(Math.abs(x*c-z*sn-side)>halfWidth||facing<forward-depth||facing>forward)continue;
   if(zone&&(x+ox-1<zone.minX||x+ox+1>zone.maxX||z+oz-1<zone.minZ||z+oz+1>zone.maxZ))continue;
-  if(transportDigProtection(f,x,z,1))continue;
+  if(!bearingOnly&&transportDigProtection(f,x,z,1))continue;
   const y=earth(x,z,height),top=surface===earth?y:surface(x,z,height);
-  if(!Number.isFinite(y)||!Number.isFinite(top)||top>y+.1)continue;
-  boxes.push({position:[x,y-1,z],size:2,materialId:'earth-soil'});
+  if(!Number.isFinite(top)||(!bearingOnly&&(!Number.isFinite(y)||top>y+.1)))continue;
+  boxes.push({position:[x,(bearingOnly?top:y)-1,z],size:2,materialId:'earth-soil'});
  }
- aimFootprints.set(contacts,{soil:f.soil,decks:f.decks,arm:f.machineArm,vehicle:f.machineVehicle,zone,boxes});return boxes;
+ aimFootprints.set(contacts,{soil:f.soil,decks:f.decks,arm:f.machineArm,vehicle:f.machineVehicle,zone,bearingOnly,boxes});return boxes;
 }
 
 const preparedSurveys=new WeakMap();

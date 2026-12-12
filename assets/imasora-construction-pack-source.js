@@ -33,7 +33,20 @@ function createSource(storage,locks){
    return preview(profileId);
   });
  }
- return Object.freeze({preview,take});
+ async function grantSlope(run){
+  return locks.request('imasora-ufo-arcade-reward',()=>{
+   if(storage.getItem(journal)||storage.getItem('imasoraPachicoinPrizeExchangePendingV1'))fail('街の保存が途中です。');
+   const raw=storage.getItem(key),saved=access.parseState(raw);
+   if(!saved?.monster)fail('街のセーブを確認できません。');
+   const result=globalThis.ImasoraSlopeRewards.settle(saved,run,globalThis.ImasoraHomeInventory);
+   if(result.grants.length){
+    if(storage.getItem(key)!==raw)fail('街のセーブが更新されました。');
+    storage.setItem(key,JSON.stringify(saved));
+   }
+   return result;
+  });
+ }
+ return Object.freeze({preview,take,grantSlope});
 }
 function install(root){
  const nonce=new URL(root.location.href).searchParams.get('nonce');if(!/^[A-Za-z0-9_-]{16,80}$/.test(nonce||'')||root.parent===root)return;
@@ -44,6 +57,11 @@ function install(root){
    let data;
    if(m.action==='preview')data=source.preview(m.profileId);
    else if(m.action==='take')data=await source.take(m.profileId,m.openingReceipts,m.eventId);
+   else if(m.action==='slope-award'){
+    const here=new URL(root.location.href),parent=new URL(event.origin);
+    if(event.origin!==here.origin&&!(local(here.hostname)&&['8765','8766'].includes(here.port)&&parent.port==='8877'))return;
+    data=await source.grantSlope(m.run);
+   }
    else if(m.action==='read-town-travel'){
     // Only the existing local two-server preview needs a cross-origin read.
     const here=new URL(root.location.href),parent=new URL(event.origin);
@@ -52,8 +70,8 @@ function install(root){
     const saved=access.readState(root.localStorage,key);
     const town={townBuildings:saved?.townBuildings,rainStoryRoomV1:saved?.rainStoryRoomV1};
     if(saved?.monster){
-     const {seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city}=saved.monster;
-     town.monster={seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city};
+     const {bornAt,seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city}=saved.monster;
+     town.monster={bornAt,seedId,evolutionArtId,evolutionStage,lifeExtensionUses,sky,nature,city};
      town.companionColors={hand:saved.companionColors?.hand,foot:saved.companionColors?.foot};
     }
     if(saved&&Object.hasOwn(saved,'inheritedCoastBridgeRoute'))town.inheritedCoastBridgeRoute=saved.inheritedCoastBridgeRoute;

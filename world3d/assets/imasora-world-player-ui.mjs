@@ -11,7 +11,9 @@ const videoMapNames=new Map([
  ['space','宇宙'],
  ['mars','アマネ星'],
 ]);
-function createMapVideoOutput({canvas,getMap,canStart,redraw}){
+function createMapVideoOutput({canvas,getMap,canStart,redraw,getFieldAudio}){
+ const includesFieldAudio=map=>!!getFieldAudio && (map==='coast'||map==='construction');
+ let createOutputAudio=null;
  const panels=new Set();
  let createOutput=null,loading=false,view=null,noticeText='',guideNumber=0;
  let photo=null,photoNotice='',loadingPhoto=false;
@@ -20,7 +22,11 @@ function createMapVideoOutput({canvas,getMap,canStart,redraw}){
   const ready=supported&&canStart();
   const disabled=!view&&(!createOutput||!ready);
   const label=view?'配信用画面を閉じる':'配信用画面を開く';
-  for(const {section,button,notice,photoButton,photoStatus} of panels){
+  for(const {section,guide,button,notice,photoButton,photoStatus} of panels){
+   const copy=includesFieldAudio(getMap())
+     ? '3Dの映像と効果音を別ウィンドウに映せます。画像だけを保存することもできます。'
+     : '3Dの映像を別ウィンドウに映したり、画像を保存したりできます。';
+   if(guide.textContent!==copy)guide.textContent=copy;
    section.hidden=!supported;
    button.disabled=disabled;
    button.textContent=label;
@@ -47,7 +53,7 @@ function createMapVideoOutput({canvas,getMap,canStart,redraw}){
   loading=true;
   message('配信用画面を準備しています。');
   try{
-   ({createLiveOutput:createOutput}=await import('./imasora-live-broadcast-output.mjs?v=121uz-map-output'));
+   ({createLiveOutput:createOutput,createLiveOutputAudio:createOutputAudio}=await import('./imasora-live-broadcast-output.mjs?v=121uz-map-output'));
    message('');
   }catch{message('配信用画面を読み込めませんでした。メニューを開き直してください。');}
   finally{loading=false;refresh();}
@@ -67,7 +73,9 @@ function createMapVideoOutput({canvas,getMap,canStart,redraw}){
   if(view){close('配信用画面を閉じました。');return;}
   const map=getMap(),gameName=videoMapNames.get(map);
   if(!createOutput||!gameName||!canStart())return;
-  const output=createOutput({canvas,gameName,videoOnly:true,onLost(){
+  const sound=includesFieldAudio(map);
+  const output=createOutput({canvas,gameName,videoOnly:!sound,
+    makeAudio:sound?()=>createOutputAudio(getFieldAudio()):undefined,onLost(){
    if(view?.output!==output)return;
    view=null;message('配信用画面を終了しました。');
   }});
@@ -82,7 +90,7 @@ function createMapVideoOutput({canvas,getMap,canStart,redraw}){
   const section=document.createElement('section'),guideId='world-video-output-guide-'+(++guideNumber);
   section.className='world-video-output';
   section.innerHTML=`<h3>ゲームの映像・写真</h3>
-    <p>3Dの映像だけを別ウィンドウで表示したり、いまの1枚を画像に保存できます。マップを移動すると配信用画面は閉じます。</p>
+    <p></p>
     <div class="world-video-actions">
       <button type="button" data-world-video-toggle disabled>配信用画面を開く</button>
       <button type="button" data-world-photo-save disabled>画像で保存</button>
@@ -95,7 +103,7 @@ function createMapVideoOutput({canvas,getMap,canStart,redraw}){
   photoButton.setAttribute('aria-describedby',guideId);
   button.onclick=()=>toggle(afterOpen);
   photoButton.onclick=()=>photo?.request();
-  const binding={section,button,photoButton,notice:section.querySelector('[data-world-video-notice]'),photoStatus:section.querySelector('[data-world-photo-notice]')};
+  const binding={section,guide:section.querySelector('p'),button,photoButton,notice:section.querySelector('[data-world-video-notice]'),photoStatus:section.querySelector('[data-world-photo-notice]')};
   panels.add(binding);
   mount.prepend(section);
   refresh();

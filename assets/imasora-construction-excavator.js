@@ -29,14 +29,14 @@ export function armPose(s){
   return {local:positions,world:positions.map(transform),bucket:transform(center),wrist:transform(wrist),heading,...(axes?{axes}:{})};
 }
 const near=(a,b,r)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<=r;
-export function solveBucketPose(s,p,curl=s.arm.curl){
+export function solveBucketPose(s,p,curl=s.arm.curl,slewLimit=EX.slewLimit){
   const v=s.loader.vehicle,g=s.groundPose,q=g?g.axes.map(a=>a.reduce((n,x,i)=>n+x*([p.x,p.y,p.z][i]-g.position[i]),0)):null,dx=q?q[0]:p.x-v.x,dz=q?q[2]:p.z-v.z,r2=dx*dx+dz*dz-EX.shoulder.x**2;if(r2<0)return null;
   const localZ=Math.sqrt(r2),yaw=Math.atan2(dx,dz)-Math.atan2(EX.shoulder.x,localZ),relative=yaw-(g?0:v.heading),slew=Math.atan2(Math.sin(relative),Math.cos(relative));
   const contact=isContactDig(s),offset=bucketOffset(contact?{...s,arm:{...s.arm,boom:0,stick:0}}:s,curl),length=contact?Math.hypot(offset.y,EX.stickLength+offset.z):EX.stickLength,beta=contact?Math.atan2(offset.y,EX.stickLength+offset.z):0;
   const y=(q?q[1]:p.y)-(contact?0:offset.y)-EX.shoulder.y,z=localZ-(contact?0:offset.z)-EX.shoulder.z;
   const c=(y*y+z*z-EX.boomLength**2-length**2)/(2*EX.boomLength*length);if(c<-1||c>1)return null;
   const effective=-Math.acos(c),stick=effective-beta,boom=Math.atan2(y,z)-Math.atan2(length*Math.sin(effective),EX.boomLength+length*Math.cos(effective));
-  if(boom<EX.boomMin||boom>EX.boomMax||stick<(s.cutMask?-2.55:EX.stickMin)||stick>stickExtensionLimit(s)||Math.abs(slew)>EX.slewLimit)return null;
+  if(boom<EX.boomMin||boom>EX.boomMax||stick<(s.cutMask?-2.55:EX.stickMin)||stick>stickExtensionLimit(s)||Math.abs(slew)>slewLimit)return null;
   return {boom,stick,slew,curl};
 }
 export function totals(s){return{terrain:Object.keys(s.terrain).length,bucket:s.load,inFlight:s.falling.length,ground:s.spoil.length,bin:s.bin,total:Object.keys(s.terrain).length+s.load+s.falling.length+s.spoil.length+s.bin};}

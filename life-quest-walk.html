@@ -13715,7 +13715,9 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       font-weight: 900;
       text-align: center;
     }
+    #townKaraoke { min-width:0; max-width:100%; }
     #townKaraoke .karaoke-room {
+      min-width:0;grid-template-columns:minmax(0,1fr);
       display: grid;
       gap: 12px;
       margin-top: 12px;
@@ -13725,6 +13727,9 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 8px;
     }
+    #townKaraoke .karaoke-singer:has(.karaoke-singer-portrait) { grid-template-columns:minmax(24px,36px) minmax(0,1fr); align-items:center; column-gap:5px; }
+    #townKaraoke .karaoke-singer-portrait { display:block; position:relative; grid-row:span 2; width:100%; aspect-ratio:1; }
+    #townKaraoke .karaoke-singer-portrait img { width:100%;height:100%;object-fit:contain; }
     #townKaraoke .karaoke-singer {
       display: grid;
       gap: 4px;
@@ -13768,6 +13773,46 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       background: #eee9ff;
       color: #3b2d76;
     }
+/* Built-in song selector and the two perspective rooms. */
+#townKaraoke .karaoke-stage-scene {background:#423a39;touch-action:pan-y;user-select:none;-webkit-user-select:none;isolation:isolate;}
+#townArcade .arcade-rpg-lobby {background:#26323b;touch-action:pan-y;user-select:none;-webkit-user-select:none;}
+.venue-camera {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+#townKaraoke .karaoke-room-light-wash {display:none;}
+#townKaraoke .karaoke-stage-scene[data-room-ready] :is(.karaoke-seat-row,.karaoke-seat) {display:contents;}
+#townKaraoke .karaoke-stage-scene[data-room-ready] .karaoke-seat-art {position:absolute;pointer-events:none;}
+#townKaraoke .karaoke-stage-scene[data-room-ready] .karaoke-seat-name {position:absolute;z-index:2;transform:translateX(-50%);max-width:23%;padding:2px 6px;background:#2f2525d9;color:#fff2dc;border:1px solid #ffe6bd75;text-shadow:none;font:700 clamp(9px,2.4vw,12px)/1.35 sans-serif;pointer-events:none;}
+#townKaraoke .karaoke-stage-scene[data-room-ready]::after {height:8%;}
+#townKaraoke .karaoke-stage-scene[data-room-ready] .karaoke-seat-name {font-size:clamp(10px,2.4vw,12px)!important;line-height:1.25!important;letter-spacing:0;white-space:nowrap;}
+#townKaraoke .karaoke-cinemascope-lyric {font-size:clamp(14px,3.8vw,22px);}
+#townArcade .arcade-rpg-machine-field {pointer-events:none;}
+#townArcade .arcade-map-machine {pointer-events:auto;}
+#townArcade .arcade-rpg-lobby[data-room-ready] .arcade-map-machine {width:32%;height:26%;}
+#townArcade .arcade-rpg-lobby[data-room-ready] .arcade-mini-select {display:none;}
+#townArcade .arcade-rpg-lobby[data-room-ready] .arcade-mini-name {width:100%;box-sizing:border-box;}
+html [data-screen="town"] #townKaraoke .jukebox {--rack:#123b39;--edge:#d1ae66;--light:#ffe09a;display:grid;gap:10px;min-width:0;padding:10px;border:3px solid #805d36;border-radius:24px 24px 12px 12px;background:linear-gradient(120deg,#204a45,#142f31 68%,#214743);box-shadow:inset 0 0 0 2px #e5c986,inset 0 0 0 5px #304841,0 4px 0 #61482f;color:#fff4da;}
+#townKaraoke .jukebox .jukebox-head {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 5px 8px;border-bottom:3px double #ba9b62;}
+#townKaraoke .jukebox h3 {display:flex;align-items:center;gap:8px;margin:0;font-size:clamp(16px,4.2vw,21px);line-height:1.25;color:#ffe5a5;text-shadow:0 1px #35220b;}
+#townKaraoke .jukebox h3::before {content:"";display:block;flex:none;width:30px;aspect-ratio:1;border-radius:50%;border:1px solid #d7ad64;background:radial-gradient(circle,#272923 0 5%,#f4bd66 6% 24%,transparent 25%),repeating-radial-gradient(circle,#1c2730 0 2px,#526263 2.5px 3px);box-shadow:1px 2px 3px #112326;}
+#townKaraoke .jukebox .jukebox-section {min-width:0;margin:0;padding:0 3px 4px;}
+#townKaraoke .jukebox h4 {display:flex;align-items:center;gap:8px;color:#fff0c8;font-size:15px;letter-spacing:.05em;margin:0 0 6px;}
+#townKaraoke .jukebox h4::after {content:"";height:5px;flex:1;border-block:1px solid #a88d58;}
+#townKaraoke .jukebox .karaoke-song-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:5px 7px;}
+html [data-screen="town"] #townKaraoke .jukebox button[data-karaoke-song] {position:relative;display:grid;grid-template-columns:19px minmax(0,1fr);align-items:center;gap:7px;min-width:0;min-height:46px;padding:7px 9px;border:1px solid #c8b58c;border-radius:5px;background:linear-gradient(#fffae8,#f3e8cd);color:#382e26;box-shadow:inset 0 2px #fffaf0,inset 0 -2px #c9b991,0 2px 2px #0a2023;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer;}
+#townKaraoke .jukebox [data-karaoke-song]::before {content:"";width:13px;height:13px;border:2px solid #52655a;box-shadow:0 0 0 1px #c1b190,inset 0 1px 2px #514d3e;border-radius:50%;background:#d8cfad;}
+html [data-screen="town"] #townKaraoke .jukebox button[data-karaoke-song][aria-current=true] {background:linear-gradient(110deg,#ffdf95,#fff1cc);border-color:#ffe194;color:#33271d;}
+#townKaraoke .jukebox [data-karaoke-song][aria-current=true]::before {background:radial-gradient(circle at 40% 35%,#fffbe3,#ffb12b 70%);border-color:#895b29;box-shadow:0 0 5px #ffbe4a;}
+html [data-screen="town"] #townKaraoke .jukebox [data-karaoke-stop] {border:1px solid #c4b48a;border-radius:7px;background:linear-gradient(#536963,#324944);color:#fff6dc;font-size:13px;font-weight:800;min-height:44px;padding:5px 12px;box-shadow:inset 0 1px #9aab93,0 2px #0d2527;white-space:nowrap;}
+#townKaraoke .jukebox button:focus-visible,#townKaraoke .karaoke-stage-scene:focus-visible,#townArcade .arcade-rpg-lobby:focus-visible {outline:3px solid #efa92e;outline-offset:2px;}
+#townKaraoke .karaoke-venue-content {display:grid;gap:10px;min-width:0;}
+#townKaraoke .venue-view-tip {margin:2px 0 4px;color:#555343;font-size:12px;text-align:right;}
+#townKaraoke .karaoke-heading {padding-bottom:5px;}
+#townKaraoke .karaoke-heading b {font-size:18px;}
+@media(max-width:440px){
+  #townKaraoke .jukebox .karaoke-song-grid {grid-template-columns:minmax(0,1fr);}
+  #townKaraoke .karaoke-singers {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+
     #townKaraoke .karaoke-lyrics {
       min-height: 120px;
       padding: 12px;
@@ -13778,9 +13823,10 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       line-height: 1.8;
       white-space: pre-line;
     }
+    #townKaraoke .karaoke-stage-scene[data-venue-loading] .karaoke-seat-row {visibility:hidden;}
     #townKaraoke .karaoke-stage-scene {
       position: relative;
-      min-height: 260px;
+      width:100%;min-width:0;min-height:0;
       aspect-ratio: 16 / 9;
       overflow: hidden;
       border: 2px solid #49335d;
@@ -14267,6 +14313,10 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
     }
     #townKaraoke .karaoke-stage-mic.one { left: 16%; bottom: 38px; transform: rotate(-18deg); }
     #townKaraoke .karaoke-stage-mic.two { right: 16%; bottom: 38px; transform: rotate(18deg) scaleX(-1); }
+    @media (max-width:600px) {
+      #townKaraoke .karaoke-stage-scene .karaoke-seat-row {left:7%;right:7%;gap:2px;grid-template-columns:repeat(4,minmax(0,1fr));}
+      #townKaraoke .karaoke-stage-scene .karaoke-seat-name {max-width:100%;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;}
+    }
     #townKaraoke .karaoke-seat-row {
       position: absolute;
       left: 16%;
@@ -16476,6 +16526,10 @@ html[data-home-rain-arrival] body.loading-screen-active .app{visibility:hidden}
       font-weight: 800;
       font-size: 11px;
     }
+    .slope-day-tiers{display:grid;gap:4px;margin:7px 0}
+    .slope-day-tiers>span{display:block;text-align:left;padding:5px 7px;border-radius:8px;background:#fffaf0;color:#423115;line-height:1.4}
+    .slope-day-tiers>span.earned{background:#173c38;color:#fff6bf!important}
+    .daily-side-quest .slope-day-tiers b{display:inline-block;min-width:3.4em;margin:0;color:inherit;font:inherit;font-weight:900}
     .daily-side-quest {
       margin-top: 12px;
       padding: 12px;
@@ -18500,6 +18554,8 @@ html.imasora-player-ui #townShop .shop-card button:disabled{background:#e6ddbf;c
 .scene-archive-viewer header h3{font-size:clamp(16px,4vw,22px);margin:0}
 .scene-archive-viewer header button{min-height:44px;color:#fff;background:#315c50;padding:6px 12px;border:1px solid #315c50;border-radius:10px;white-space:nowrap}
 .scene-archive-stage{position:relative;min-height:175px}
+.scene-archive-viewer[data-rain-film]>.scene-archive-stage{min-height:0;width:100%;aspect-ratio:16/9;max-height:calc(100dvh - 92px);background:#080e1b}
+.scene-archive-viewer[data-rain-film]>.scene-archive-stage>iframe{position:absolute;inset:0}
 .scene-archive-status{padding:8px 14px;font-size:14px;line-height:1.5}
 .scene-archive-film{position:relative;min-height:220px;aspect-ratio:16/9;background:#060c13;isolation:isolate}
 .scene-archive-film canvas,.scene-archive-film video,.scene-archive-film .archive-fade{position:absolute;inset:0;width:100%;height:100%}
@@ -18786,6 +18842,16 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
 }
 </style>
 <link rel="stylesheet" href="./assets/imasora-pop-menu.css?v=121ra">
+<style>
+.main-story-goal{box-sizing:border-box;display:flex;align-items:center;gap:.7em;margin:0;padding:7px 14px;border-bottom:2px solid #edbd61;background:linear-gradient(105deg,#203b48,#17303e);color:#fff9e9;font:650 clamp(13px,1.1vw,16px)/1.4 system-ui,sans-serif;letter-spacing:.015em;pointer-events:none}
+.main-story-goal[hidden]{display:none}
+.main-story-goal strong{flex:none;border-inline-start:4px solid #ffca69;padding-inline-start:.6em;color:#ffda8d;font-weight:850}
+.main-story-goal span{min-width:0;text-wrap:pretty}
+</style>
+<style>
+[data-screen="home"]>#mainStoryGoal{position:sticky;top:var(--home-story-offset,0px);z-index:4;border-radius:9px;margin-bottom:8px}
+body:is(.loading-screen-active,.new-opening-active,.home-save-protected) #mainStoryGoal,body:has(.home-room-stage[data-room-focus]:not([data-room-focus=""])) #mainStoryGoal{display:none}
+</style>
 </head>
 <body class="loading-screen-active">
 <div class="app">
@@ -18835,6 +18901,7 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
 
   <main>
     <section class="panel screen active" data-screen="home" aria-label="ホーム">
+      <aside id="mainStoryGoal" class="main-story-goal" aria-label="メインストーリー" hidden><strong>メインストーリー</strong><span></span></aside>
       <div id="homeTagReceipt" hidden>
         <span role="status"></span>
         <button type="button" class="quiet" data-growth-screen="tag" hidden>鬼ごっこの受け取りへ</button>
@@ -19435,7 +19502,11 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
       </div>
       <div class="policy-card" id="asset-credits">
         <b>クレジット</b>
-        <span>一部効果音：<a href="https://otologic.jp/free/license.html" target="_blank" rel="noopener noreferrer">OtoLogic</a> ／ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>（一部を編集・加工）</span>
+        <span>工事現場の砂の音　<a href="https://freesound.org/people/Ruben_Uitenweerde/sounds/486228/" target="_blank" rel="noopener noreferrer">Digging sand with a shovel</a> ／ Ruben_Uitenweerde（Freesound） ／ <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>（抜粋・音量と余韻を調整）</span>
+        <span>工事現場の砂の音　<a href="https://freesound.org/people/Eelke/sounds/231448/" target="_blank" rel="noopener noreferrer">working-truck-waiting-outside-02</a> ／ Eelke（Freesound） ／ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>（抜粋・背景のエンジン音を抑え、音量と余韻を調整）</span>
+        <span>工事現場の砂の音　<a href="https://freesound.org/people/martinimeniscus/sounds/199332/" target="_blank" rel="noopener noreferrer">sand pour on sand FF662.aif</a> ／ martinimeniscus（Freesound） ／ <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a>（抜粋・音量と余韻を調整）</span>
+        <span>一部効果音：<a href="https://otologic.jp/free/license.html" target="_blank" rel="noopener noreferrer">OtoLogic</a> ／ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>（一部を編集・加工）。宇宙航行のパルス発射「SNES-Shooter01-01」、結晶命中「Arcade-Shooter01-3」</span>
+        <span>一部効果音：<a href="https://soundeffect-lab.info/" target="_blank" rel="noopener noreferrer">効果音ラボ</a> ／ 工事現場の重機「鉄の扉を開ける」、空駅の改札「ドアを開ける2」、アマネ星の水路「小川」（ループを編集）、宇宙航行のアイテム獲得「パワーアップ」</span>
         <span>セハルネの台詞・進化ナレーション：OpenAI APIで生成したAI音声（Alloy・Cedar）</span>
         <span>バルティアの台詞・一部の登場人物の声：<a href="https://voicevox.hiroshiba.jp/nemo/term/" target="_blank" rel="noopener noreferrer">VOICEVOX Nemo</a>で生成したAI音声</span>
         <span>タイトル書体：<a href="https://github.com/google/fonts/blob/main/ofl/mochiypopone/OFL.txt" target="_blank" rel="noopener noreferrer">Mochiy Pop One ／ SIL Open Font License 1.1</a></span>
@@ -19598,6 +19669,7 @@ html.imasora-player-ui :is(.screen[data-screen],.settings-panel-stack) :is(.buil
 <script src="./assets/imasora-home-storage-lock.js?v=120qn"></script>
 <script src="./assets/imasora-pending-rewards.js?v=20261003-reward-recovery-120b"></script>
 <script src="./assets/imasora-autosave.js?v=120qq"></script>
+<script src="./assets/imasora-slope-rewards.js?v=1"></script>
 <script id="imasoraHomeApplication" type="text/plain">
 const storeKey = "lifeQuestWalkV1";
 // UFO装備素材は、日々の散歩とゲームセンターの遊びを無理に一体化せず、
@@ -20610,6 +20682,10 @@ let musicPlazaKaraokeOpen = false;
 let selectedKaraokeBgmMode = "normal";
 let karaokePerformanceMode = "";
 let karaokeSofaDevPreviewActive = false;
+const localMusicVenue=['127.0.0.1','localhost'].includes(location.hostname);
+const venuePreview=localMusicVenue ? new URLSearchParams(location.search).get('venuePreview') : null;
+const karaokeSeatPreviewRequested=localMusicVenue && new URLSearchParams(location.search).get('karaokeSeatPreview')==='1';
+
 let karaokePerformanceTimer = null;
 let karaokeCinemascopeTimer = null;
 let karaokeLyricFrame = null;
@@ -21154,7 +21230,7 @@ function isLabyrinthBgm(mode = sound.mode) {
 }
 function canPlayAmbientBgm() {
   // Maps/facilities outside the town overview never inherit its music.
-  return !document.hidden && !townRailwayJourneyActive
+  return !document.hidden && !townRailwayJourneyActive && !document.querySelector?.('dialog[data-window-film][open]')
     && ["home", "walk", "town", "monster", "rules"].includes(ambientBgmScreen)
     && (ambientBgmScreen !== "town" || ambientBgmTownArea === "map");
 }
@@ -21355,6 +21431,7 @@ const moveBook = [
 ];
 const supportItems = [
   { id: "walk-shoes", name: "軽足シューズ", type: "散歩", mark: "足", color: "#66c7a3", sub: "今日一日のイマソラ認識ごとに相棒経験値 +3", text: "歩き出したくなる軽い靴。今日の散歩前に使うと、空を認識するたび相棒経験値が+3増える。", use: "dailyWalkXp" },
+  ...window.ImasoraSlopeRewards.items,
   { id: "map-snack", name: "よりみちビスケット", type: "散歩", mark: "道", color: "#d9a21e", sub: "今日一日のイマソラ認識ごとにCoin +5", text: "遠回りの楽しみを作る小さなおやつ。今日の散歩前に使うと、空を認識するたびコインが増える。", use: "dailyWalkCoin" },
   { id: "growth-seed", name: "成長のタネ", type: "育成", mark: "芽", color: "#7fb069", sub: "相棒経験値 +2", text: "相棒が育つタネ。使うと相棒経験値が+2増える。", use: "xp" },
   { id: "nap-blanket", name: "ひだまり毛布", type: "育成", mark: "休", color: "#f0b887", sub: "相棒経験値 +1 / 引退まで +12時間", text: "ゆっくり休める毛布。引退延期アイテムであるひだまりの毛布の使用は、モンスターごとに最大5回まで。", use: "rest" },
@@ -42668,6 +42745,7 @@ const homeTalkTemplateSets = [
   }
 ];
 const dailySideQuestItems = [
+  { id: "slope", mark: "雲", title: "スロープスタイルに挑戦", text: "雲マップで滑り出すと雲のしずく。80点でもう1個、90点で星雲のしずく、満点で虹雲のしずく。各1日1回、自動で受け取れます。", reward: "slope-drop", action: "town", requiresAction: true },
   { id: "item-use", mark: "道具", title: "アイテムを使用する", text: "その日に一度でもアイテムを使うと報酬ゲット。", reward: "random", action: "items", requiresAction: true },
   { id: "sky", mark: "空", title: "イマソラ認識", text: "安全に立ち止まって空を認識すると報酬ゲット。", reward: "nap-blanket", action: "sky", requiresSky: true }
 ];
@@ -42921,7 +42999,7 @@ function normalizeState() {
   if (state.sideQuest.date !== todayKey()) {
     state.sideQuest = { date: todayKey(), done: [], claimed: [] };
   }
-  const validSideQuestIds = ["item-use", "guild-support", "sky"];
+  const validSideQuestIds = ["item-use", "guild-support", "sky", "slope"];
   state.sideQuest.done = Array.isArray(state.sideQuest.done) ? state.sideQuest.done.filter(id => validSideQuestIds.includes(id)) : [];
   state.sideQuest.claimed = Array.isArray(state.sideQuest.claimed) ? state.sideQuest.claimed.filter(id => validSideQuestIds.includes(id)) : [];
   if (state.hpDrainSfxVersion !== 3) {
@@ -43963,6 +44041,11 @@ async function previewKaraokeSongOnce(mode) {
   bindKaraokeSyncClock(audio);
   sound.usingAudioFile = true;
   const isKaraokePerformancePreview = musicPlazaKaraokeOpen && karaokePerformanceMode === mode && karaokeAvailableVocalSongModes().includes(mode);
+  if(isKaraokePerformancePreview){
+    const stage=karaokeStageSceneBox();
+    const syncSinger=()=>{if(stage?.isConnected && (sound.audio===audio||!sound.audio))stage.dataset.singing=String(sound.audio===audio && !audio.paused && !audio.ended);};
+    for(const event of ['playing','pause','ended','error'])audio.addEventListener(event,syncSinger);
+  }
   audio.addEventListener("ended", () => {
     if (sound.audio === audio) sound.usingAudioFile = false;
     if (isKaraokePerformancePreview) {
@@ -43982,7 +44065,6 @@ async function previewKaraokeSongOnce(mode) {
     if (isKaraokePerformancePreview) {
       scheduleKaraokeCinemascope(mode, audio);
       startKaraokeTransportDisplay();
-      showMilestone(karaokeSongDisplayName(mode),'music',document.getElementById('townKaraoke'));
     }
     toast(`${karaokeSongDisplayName(mode)}を試聴中`);
   }).catch(() => {
@@ -45274,6 +45356,7 @@ function renderHomeDecor(){
 document.addEventListener('keydown',ev=>{if(ev.key==='F8'&&homeDecorView().open)closeHomeDecor();});
 
 function renderCompanionHome() {
+  renderHomeStoryGoal();
   const box = document.getElementById("companionHome");
   if (!box) return;
   const profile = monsterProfile();
@@ -45358,7 +45441,7 @@ function markSideQuestDone(id) {
   if (!state.sideQuest.done.includes(id)) state.sideQuest.done.push(id);
 }
 function sideQuestRewardItem(itemId) {
-  if (itemId === "random") { const common = supportItems.filter(item => !item.islandOnly); return common[Math.floor(Math.random() * common.length)] || common[0]; }
+  if (itemId === "random") { const common = supportItems.filter(item => !item.islandOnly && !item.slopeOnly); return common[Math.floor(Math.random() * common.length)] || common[0]; }
   return supportItems.find(item => item.id === itemId) || supportItems[0];
 }
 function sideQuestRewardLabel(itemId) {
@@ -45409,35 +45492,32 @@ let previousDailyGoals=null;
 function renderDailySideQuest() {
   const box = document.getElementById("dailySideQuest");
   if (!box) return;
-  if (!isMapPlaytime()) {
-    box.innerHTML = `
-      <b>今日のお仕事</b>
-      <span>マップ進行は06:00〜19:00のみです。時間外はお仕事を進められません。夜遅い外出はしないようにしましょう。</span>
-    `;
-    return;
-  }
-  const completed=new Set(dailySideQuestItems.filter(item=>isSideQuestDone(item.id)).map(item=>item.id));
+  const visibleJobs = isMapPlaytime()?dailySideQuestItems:dailySideQuestItems.filter(item=>item.id==="slope");
+  const slopePaid = new Set(Array.isArray(state.sideQuest.slopeAwards)?state.sideQuest.slopeAwards:[]);
+  const completed=new Set(visibleJobs.filter(item=>isSideQuestDone(item.id)).map(item=>item.id));
   const prior=previousDailyGoals?.day===todayKey()?previousDailyGoals.completed:null;
   previousDailyGoals={day:todayKey(),completed};
   const finished=completed.size;
   box.innerHTML = `
     <b>今日のお仕事</b>
+    ${isMapPlaytime()?"":"<span>ほかのお仕事は06:00〜19:00に表示されます。</span>"}
     <div class="side-quest-grid">
-      ${dailySideQuestItems.map(item => {
+      ${visibleJobs.map(item => {
         const done = isSideQuestDone(item.id);
         const claimed = state.sideQuest.claimed.includes(item.id);
-        const buttonText = claimed ? "受け取り済み" : done ? "報酬を受け取る" : item.requiresSky ? "認識へ進む" : item.requiresAction ? (item.action === "items" ? "アイテムを開く" : "始める") : "確認する";
+        const buttonText = claimed ? "受け取り済み" : item.id==="slope" ? "街へ" : done ? "報酬を受け取る" : item.requiresSky ? "認識へ進む" : item.requiresAction ? (item.action === "items" ? "アイテムを開く" : "始める") : "確認する";
         return `
           <div class="side-quest-card ${done ? "done" : ""} ${claimed ? "claimed" : ""}">
             <small>${item.mark} / ${done ? "達成" : "未達成"}</small>
             <strong>${item.title}</strong>
-            <span>${escapeAttr(monsterNamesText(item.text))}</span>
+            ${item.id==="slope" ? `<span>雲マップで滑り出すと、雲のしずくを1個獲得。得点特典も各1日1回、自動で受け取れます。</span>
+            <div class="slope-day-tiers">${[["80","雲のしずく"],["90","星雲のしずく"],["100","虹雲のしずく"]].map(([key,label])=>`<span class="${slopePaid.has(key)?"earned":""}"><b>${key}点</b> ${label} ${slopePaid.has(key)?"✓ 獲得":""}</span>`).join("")}</div>` : `<span>${escapeAttr(monsterNamesText(item.text))}</span>`}
             <button type="button" data-side-quest="${item.id}" ${claimed ? "disabled" : ""}>${buttonText}</button>
           </div>
         `;
       }).join("")}
     </div>
-    <span>今日の達成 ${finished}/${dailySideQuestItems.length}</span>
+    <span>今日の達成 ${finished}/${visibleJobs.length}</span>
   `;
   for(const button of box.querySelectorAll("[data-side-quest]")){
     const id=button.dataset.sideQuest;
@@ -45451,10 +45531,10 @@ function handleUserMenu(target) {
     openRetirementCeremony();
     return;
   }
-  if (isHomeOutsideHours() && (target === "walk" || target === "map" || target === "sky" || target === "sideQuest")) {
+  if (isHomeOutsideHours() && (target === "walk" || target === "map" || target === "sky")) {
     playSfx("error");
     refreshPlaytimeSensitiveViews();
-    showHomeCenterNotice("散歩とお仕事は06:00〜19:00以外では時間外となっています");
+    showHomeCenterNotice("散歩の時間は06:00〜19:00です。");
     return;
   }
   if (isRetirementReady() && (target === "walk" || target === "map" || target === "sky" || target === "battle" || target === "character" || target === "sideQuest")) {
@@ -45509,6 +45589,13 @@ function handleSideQuest(id) {
   const item = dailySideQuestItems.find(entry => entry.id === id);
   if (!item) return;
   playSfx("select");
+  if(id==="slope"){
+    if(!state.sideQuest.claimed.includes(id)){
+      navigateUserTarget("town");
+      toast("街の駅から空駅へ。雲マップのスロープスタイルで滑り出すと達成です");
+    }
+    return;
+  }
   if (!isMapPlaytime()) {
     playSfx("error");
     toast("時間外はお仕事を進められません");
@@ -45600,7 +45687,7 @@ async function readSceneArchive(store,read) {
 }
 
 async function worldArchiveScenes() {
-  const [{WorldAuthorityStore},{WORLD_LEDGER:L},{rainFirstDepartureSeen,rainIntakeSurveySeen}]=await Promise.all([
+  const [{WorldAuthorityStore},{WORLD_LEDGER:L},{rainFirstDepartureSeen,rainIntakeSurveySeen,hasTownStationStoryAccess,rainArcadeProgress}]=await Promise.all([
     import('./assets/imasora-world-save-service.js?v=121c8'),
     import('./assets/imasora-world-live-ledger.js?v=121c8'),
     loadRainArcadeModule(),
@@ -45612,8 +45699,10 @@ async function worldArchiveScenes() {
   const world=L.unpackWorldPurchaseLedger(packet.current).world;
   const sawAmaneTank=['shortage-seen','sky-landed','baltia-reported'].includes(world.rainAmaneV1);
   return {rain:L.isRainStoryCleared(world),rescue:world.rainStoryV1?.includes('cloud-rescue-complete'),cave:world.coastSkyDiagramRead===true,
+    voyage:world.coastSkyDiagramRead===true&&hasTownStationStoryAccess(world,rainArcadeProgress(localStorage)),
     'wind-baseline':!!world.rainSkyV1,wind:['changed-wind','diagram-matched'].includes(world.rainSkyV1),baltia:world.skyMarsObservatoryClue===true,
     'amane-family':sawAmaneTank||world.rainAmaneV1==='parents-visited','amane-tank':sawAmaneTank,
+    'sky-first-message':world.skyMarsObservatoryClue===true&&localStorage.getItem('imasora.rain.arcade.v1.scene.first-message')==='1',
     'sky-first-departure':rainFirstDepartureSeen(world,localStorage),
     'sky-first-return':world.rainAmaneV1==='baltia-reported',
     'water-loading':!!world.rainDeliveryV1,
@@ -45638,7 +45727,7 @@ function refreshOpenSceneArchive() {
 
 sceneArchiveUpdates?.addEventListener('message',refreshOpenSceneArchive);
 window.addEventListener('storage',event=>{
-  if(['imasora.rain.arcade.v1.scene.station-driver','imasora.rain.arcade.v1.scene.works-briefing','imasora.rain.arcade.v1.scene.first-departure'].includes(event.key))refreshOpenSceneArchive();
+  if(['imasora.rain.arcade.v1.scene.station-driver','imasora.rain.arcade.v1.scene.works-briefing','imasora.rain.arcade.v1.scene.first-message','imasora.rain.arcade.v1.scene.first-departure'].includes(event.key))refreshOpenSceneArchive();
 });
 document.addEventListener('visibilitychange',refreshOpenSceneArchive);
 window.addEventListener('focus',refreshOpenSceneArchive);
@@ -45654,6 +45743,7 @@ async function renderSceneArchive() {
   ]);
   if(generation!==sceneArchiveGeneration)return;
   const entries=saved.status==='fulfilled'?saved.value.filter(row=>row?.id&&Object.hasOwn(sceneArchiveKinds,row.kind)):[];
+  for(const item of entries)if(item.id==='opening:rain-room'){item.title='二人の窓';item.subtitle='二人で月を見た夜と、翌朝の約束。'}
   const seenFarewells=new Set(entries.filter(row=>row.kind==='farewell').map(row=>row.id));
   for(const record of state.retiredMonsters??[]){
     if(!record?.id||!record.name||!record.artId)continue;
@@ -45664,10 +45754,12 @@ async function renderSceneArchive() {
   if(worldScenes.status==='fulfilled'){
     for(const [scene,title,subtitle] of [
       ['cave','潮の洞窟の観測盤','反射板に照らされた空の図'],
+      ['voyage',...rainHomeParts.voyage],
       ['wind-baseline','空駅で初めて見た雲','風見と雲が同じ方向へ動く日'],
       ['wind','雲の観測台','風見と雲の流れの異変'],
       ['baltia','バルティアに空の図を見せる','空駅で見つけた手掛かり'],
       ['rescue','目撃と、地上で知ること／名前を呼ぶ','空駅の点検路から旧連絡通路へ'],
+      ['sky-first-message','バルティアからの伝言','一便目の出発前、乗り場で両親への伝言を預かる場面'],
       ['sky-first-departure','空駅での見送り','一便目の出発をバルティアが見送る場面'],
       ['amane-family','バルティアの両親の家','一便目で伝言を届けた日'],
       ['amane-tank','貯水槽の窓','両親の家を出たあと'],
@@ -45750,10 +45842,18 @@ async function playSceneArchiveEntry(entry,source) {
     if(unavailable()||!document.querySelector('[data-screen="town"].active'))return;
     if(entry.id==='opening:rain-prologue'){await showRainStoryPrologue(source);return;}
     if(entry.id==='opening:rain-water-queue'){await showRainWaterQueue(source);return;}
+    if(entry.id==='opening:rain-street-message'){await showRainStreetScene('message',source);return;}
+    if(entry.id==='opening:rain-street-letter'){await showRainStreetScene('letter',source);return;}
     if(entry.id==='opening:rain-room'){
       const scene=await readSceneArchive('scenes',store=>store.get(entry.id));
       if(scene&&!unavailable()&&document.querySelector('[data-screen="town"].active'))
         await window.ImasoraRainRoom?.replay(source,scene);
+      return;
+    }
+    if(['opening:rain-island','opening:rain-station','opening:rain-sendoff'].includes(entry.id)){
+      const view=await readSceneArchive('scenes',store=>store.get(entry.id));
+      if(!unavailable()&&document.querySelector('[data-screen="town"].active'))
+        await playRainHomePart(entry.id.slice('opening:rain-'.length),view,source);
       return;
     }
     if(entry.kind==='opening'){openSceneArchiveOpening(source);return;}
@@ -45769,6 +45869,10 @@ async function playSceneArchiveEntry(entry,source) {
     }
     if(entry.kind==='ending'){
       if((await worldArchiveScenes()).rain&&!unavailable())await showArchivedRainEnding(entry.title,source);
+      return;
+    }
+    if(entry.id==='world:voyage'){
+      if((await worldArchiveScenes()).voyage&&!unavailable())await playRainHomePart('voyage',null,source);
       return;
     }
     if(entry.kind==='world'){showArchivedWorldScene(entry.title,data,source);return;}
@@ -45818,8 +45922,10 @@ function showArchivedWorldScene(title,scene,source) {
   };
   window.addEventListener('message',receive);
   player.dispose=()=>window.removeEventListener('message',receive);
-  const url=new URL(townRailwaySkyWorldUrl(location.href));
-  url.search='';url.searchParams.set('sceneArchivePreview',scene);
+  // Read the snapshot that unlocked this memory. The playable map can
+  // have its own preview port, but the theatre also needs same-origin replies.
+  const url=new URL('./imasora-world-3d-dev.html',location.href);
+  url.searchParams.set('sceneArchivePreview',scene);
   frame.src=url.href;
   player.stage.append(frame);
 }
@@ -45913,11 +46019,20 @@ async function showRainStoryPrologue(source=null){
     if(watched){
       try{localStorage.setItem(rainPrologueSeenKey,'1');}catch{}
       void rememberScene('opening','rain-prologue',title,'雨を待つ街');
+      startOpeningGame();
+    }else{
+      const titleScreen=document.getElementById('newOpeningScreen');
+      titleScreen.hidden=false;
+      document.body.classList.add('new-opening-active');
+      const retry=document.getElementById('newOpeningStartBtn');
+      retry.disabled=false;
+      retry.textContent='第1章をもう一度読み込む';
+      retry.focus();
     }
-    startOpeningGame();
   };
   if(firstRun){
     document.body.append(dialog);
+    dialog.addEventListener('cancel',event=>event.preventDefault());
     dialog.addEventListener('close',closeFirstRun,{once:true});
     dialog.showModal();
     const opening=document.getElementById('newOpeningScreen');
@@ -45927,7 +46042,7 @@ async function showRainStoryPrologue(source=null){
   try{
     const [THREE,town]=await Promise.all([
       import('./assets/three.module.min.js'),
-      import('./assets/imasora-town-detail.mjs?v=121mu-story-clearance'),
+      import('./assets/imasora-town-detail.mjs?v=121zh-solids'),
     ]);
     if(!player.dialog.open)return;
     const scene=town.createRainStoryPrologue({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
@@ -45962,13 +46077,16 @@ async function showRainStoryPrologue(source=null){
   }
 }
 
-async function showRainWaterQueue(source=null) {
-  const title='給水を待つ列',replay=!!source;
+function showRainWaterQueue(source=null) {
+  return showRainStreetScene('queue',source);
+}
+async function showRainStreetScene(kind,source=null) {
+  const title={queue:'もう一回だけ',message:'街で待ってる',letter:'できなかった日も'}[kind],replay=!!source;
   let dialog,stage,seen=false;
   if(!replay){
     dialog=document.createElement('dialog');
     dialog.className='rain-prologue-dialog';
-    dialog.dataset.rainArcadeChapter='wind';
+    dialog.dataset.rainArcadeChapter={message:'street-message',letter:'street-letter',queue:'wind'}[kind];
     dialog.setAttribute('aria-label',title);
     stage=document.createElement('div');
     stage.className='scene-archive-stage';
@@ -45985,18 +46103,21 @@ async function showRainWaterQueue(source=null) {
   try{
     const [THREE,town]=await Promise.all([
       import('./assets/three.module.min.js'),
-      import('./assets/imasora-town-detail.mjs?v=121mu-story-clearance'),
+      import('./assets/imasora-town-detail.mjs?v=121zh-solids'),
     ]);
     if(!player.dialog.open)return false;
-    const scene=town.createRainStoryWaterQueue({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
+    const create={message:town.createRainStoryStreetMessage,letter:town.createRainStoryStreetLetter,queue:town.createRainStoryWaterQueue}[kind];
+    const scene=create({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
     player.dispose=scene.dispose;
     const curtain=document.createElement('div');curtain.className='archive-fade';
+    const caption=document.createElement('div');caption.className='rain-prologue-subtitle';
     let sounded=false;
     startSceneArchiveCanvas(player,THREE,title,{
       createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false}),
       render(renderer,film,time){
-        if(!curtain.isConnected)film.append(curtain);
+        if(!curtain.isConnected)film.append(caption,curtain);
         const frame=scene.render(renderer,time);
+        if(caption.textContent!==frame.line)caption.textContent=frame.line;
         curtain.style.opacity=frame.curtain;
         if(frame.tap&&!sounded){sounded=true;playRainWaterCanSound();}
         if(frame.finished){seen=true;player.close();return false;}
@@ -46027,14 +46148,16 @@ function playRainWaterCanSound(){
   }
 }
 
-async function showArchivedRainEnding(title,source) {
+async function showArchivedRainEnding(title,source,fromMusic=false,startAt=fromMusic?85.625:0) {
   const player=openSceneArchivePlayer(title,source);
   player.status.hidden=false;player.status.textContent='映像を準備しています。';
   const film=document.createElement('div');film.className='scene-archive-film';
   const video=document.createElement('video');
   video.playsInline=true;video.preload='auto';
   video.setAttribute('aria-label','雨の物語 第17章・第18章');
-  video.volume=volumeScale('sfx');video.muted=!sound.enabled||video.volume===0;
+  video.volume=volumeScale(fromMusic?'normalBgm':'sfx');
+  video.muted=fromMusic?false:!sound.enabled;
+  if(startAt>0)video.controls=true;
   film.append(video);player.stage.append(film);
   const events=new AbortController(),options={signal:events.signal};
   const failure=()=>{
@@ -46042,13 +46165,29 @@ async function showArchivedRainEnding(title,source) {
   };
   video.addEventListener('playing',()=>{player.status.hidden=true;},options);
   video.addEventListener('error',failure,options);
+  video.addEventListener('timeupdate',()=>{const volume=volumeScale(video.currentTime>=85.625?'normalBgm':'sfx');if(video.volume!==volume)video.volume=volume;},options);
   video.addEventListener('ended',player.close,{...options,once:true});
+  let objectUrl;
   player.dispose=()=>{
-    events.abort();video.pause();video.removeAttribute('src');video.load();syncHomeBgmMode();
+    events.abort();video.pause();video.removeAttribute('src');video.load();
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+    syncHomeBgmMode();
   };
   stopBgm();
-  video.src=new URL('./assets/imasora-rain-story-finale.mp4',townRailwaySkyWorldUrl()).href;
-  try {await video.play();}
+  const movie=new URL('./assets/imasora-rain-story-finale.mp4?v=121zh-score',townRailwaySkyWorldUrl()).href;
+  try {
+    if(startAt>0){
+      // The local preview server sends complete files, including for byte ranges.
+      const response=await fetch(movie,{signal:events.signal});
+      if(!response.ok)throw Error('映像を読み込めませんでした');
+      const bytes=await response.blob();
+      if(!player.dialog.open)return;
+      objectUrl=URL.createObjectURL(bytes.slice(0,bytes.size,'video/mp4'));
+      video.src=objectUrl;
+      video.currentTime=startAt;
+    }else video.src=movie;
+    await video.play();
+  }
   catch(error){
     if(!player.dialog.open||error.name==='AbortError')return;
     if(error.name==='NotAllowedError'){
@@ -46134,7 +46273,17 @@ function scheduleNewOpeningScreenReveal() {
         document.querySelector('[data-screen="town"]')?.scrollIntoView({ block: "start" });
       }
     };
-    if(townArrival==="sky-return")void readTownStationStoryAccess().then(()=>requestAnimationFrame(focusTownArrival));
+    if(townArrival==="sky-return")void readTownStationStoryAccess().then(async()=>{
+      const work=townRainWorld?.rainWorksV1;
+      if(document.querySelector('[data-screen="town"].active')&&townRainWorld?.rainStoryV1?.at(-1)==='cloud-rescue-complete'
+        &&work?.step===0&&!work.cargo&&!state.rainStreetLetterSeen){
+        if(await showRainStreetScene('letter')){
+          state.rainStreetLetterSeen=true;saveState();
+          void rememberScene('opening','rain-street-letter','できなかった日も','青い戸の父が、給水所に届いたバルティアの手紙を読む');
+        }
+      }
+      requestAnimationFrame(focusTownArrival);
+    });
     else requestAnimationFrame(focusTownArrival);
     return;
   }
@@ -46480,15 +46629,7 @@ function preloadTownVisualAssets() {
     ...Array.from(document.querySelectorAll("#townView img, #townView [data-statue-eye-art] > image"), image => image.getAttribute("src") || image.getAttribute("href"))]);
   files.forEach(preloadTownVisualImage);
 }
-const karaokeRoomVisualFiles = [
-  "karaoke-room-morning-day-v01.png",
-  "karaoke-room-evening-v01.png",
-  "karaoke-room-night-v01.png"
-];
 function preloadKaraokeVisualAssets() {
-  const scene = currentTownScene();
-  const index = scene === "night" ? 2 : scene === "evening" ? 1 : 0;
-  preloadTownVisualImage(`assets/${karaokeRoomVisualFiles[index]}`);
   warmKaraokeTextCaches();
 }
 function warmKaraokeTextCaches() {
@@ -47534,11 +47675,30 @@ function townBuildingCostProgressText(id) {
 let townStationStoryAccess=null;
 let townStationStoryRead=null;
 let townRainWorld=null;
+let homeStoryRules=null,homeStoryWorkCount=null;
+const homeStoryNav=document.querySelector('.app-nav');
+new ResizeObserver(()=>{
+  const style=getComputedStyle(homeStoryNav);
+  const height=style.position==='sticky'?homeStoryNav.offsetHeight+(parseFloat(style.top)||0):0;
+  document.getElementById('mainStoryGoal').style.setProperty('--home-story-offset',height+'px');
+}).observe(homeStoryNav);
+function renderHomeStoryGoal(){
+  const el=document.getElementById('mainStoryGoal');
+  if(!el||!homeStoryRules)return;
+  const goal=homeStoryRules.mainStoryObjective(townRainWorld,state,homeStoryRules.rainArcadeProgress(localStorage),'home',
+    homeStoryWorkCount!==null&&townRainWorld?.rainWorksV1?.step===homeStoryWorkCount);
+  if(el.lastElementChild.textContent!==goal)el.lastElementChild.textContent=goal;
+  el.hidden=false;
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)void readTownStationStoryAccess();});
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key?.startsWith('imasora.rain.arcade.v1.'))renderHomeStoryGoal();
+});
 let townRainCleared=false;
 let townExcavationFinds=[];
 let rainArcadeModule=null;
 function loadRainArcadeModule(){
-  return rainArcadeModule??=import('./assets/imasora-world-startup.mjs?v=121sp-intake-archive').catch(error=>{
+  return rainArcadeModule??=import('./assets/imasora-world-startup.mjs?v=121zg-site').catch(error=>{
     rainArcadeModule=null;
     throw error;
   });
@@ -47555,6 +47715,11 @@ function readTownStationStoryAccess(){
       const packet=await new WorldAuthorityStore('live').read();
       const world=packet?WORLD_LEDGER.unpackWorldPurchaseLedger(packet.current).world:null;
       townRainWorld=world;
+      homeStoryRules=await loadRainArcadeModule();
+      if(world?.rainWorksV1&&!world.rainWorksV1.cargo&&homeStoryWorkCount===null){
+        homeStoryWorkCount=(await import('./assets/imasora-construction-guide-data.mjs?v=121yq-bucket-lift')).RAIN_WORKS_JOBS.length;
+      }
+      renderHomeStoryGoal();
       townRainCleared=WORLD_LEDGER.isRainStoryCleared(world);
       townExcavationFinds=townRainCleared?amaneExcavationRecords(world?.amaneExcavationV1):[];
       townStationStoryAccess=hasTownStationStoryAccess(world,rainArcadeProgress(localStorage));
@@ -47619,12 +47784,15 @@ function townStoryBuildingLock(id){
     && !townRainWorld?.coastSkyDiagramRead && townStationStoryAccess!==true
     && localStorage.getItem('imasora.rain.arcade.v1.scene.island')!=='1'){
     if(state.rainStoryRoomV1==='pending')return 'ホームで窓辺の相棒に会おう。';
-    return isTownBuildingBuilt('arcade')?'ゲームセンターで島の噂を聞こう。':'ゲームセンターを開いて、海辺の住民に会おう。';
+    return isTownBuildingBuilt('arcade')?'ゲームセンターで海辺の住民に会おう。':'ゲームセンターを開いて、海辺の住民に会おう。';
   }
   if(id!=='station'||townStationStoryAccess===true)return '';
   if(!isTownBuildingBuiltForMap('bridge2'))return '街づくり工房で橋2を建て、海岸へ行こう。';
   if(townStationStoryAccess===null)return '海岸の探索記録を確認しています。';
-  if(townRainWorld?.coastSkyDiagramRead)return 'ゲームセンターでキャッチャーの景品を一つ取って、プレイを終えよう。';
+  if(townRainWorld?.coastSkyDiagramRead)return localStorage.getItem('imasora.rain.arcade.v1.catcher.complete')==='1'
+    ? 'ゲームセンターで空駅へ向かう話を聞こう。'
+    : 'ゲームセンターでキャッチャーの景品を一つ取って、プレイを終えよう。';
+  if(state.rainStoryRoomV1 && localStorage.getItem('imasora.rain.arcade.v1.scene.island')!=='1')return isTownBuildingBuilt('arcade')?'ゲームセンターで海辺の住民に会おう。':'ゲームセンターを開いて、海辺の住民に会おう。';
   return 'いかだで地図にない島へ渡り、潮の洞窟で空の図を見つけよう。';
 }
 async function confirmTownTravel(arrival){
@@ -47646,9 +47814,108 @@ async function confirmTownTravel(arrival){
   toast(notice);
   return false;
 }
+// The current cut still has four unrecorded lines. Keep it in the local
+// screening until approved. No anonymous stand-in, no chart or trip rewards.
+let sendingOff=false;
+async function shouldShowRainSendoff(){
+  if(!['127.0.0.1','localhost'].includes(location.hostname)||
+     state.rainStoryRoomV1!=='watched'||state.rainStorySendoffV1==='watched'||
+     localStorage.getItem('imasora.rain.arcade.v1.scene.island')!=='1')return false;
+  const access=await readTownStationStoryAccess();
+  return access===false&&!townRainCleared&&!townRainWorld?.coastSkyDiagramRead;
+}
+function watchedRainCompanion(){
+  const profile=monsterProfile();
+  return {id:homeCompanionCharacterId(profile,growthForecast()),stage:profile.stage,
+    seedId:state.monster.seedId,...companionColorSettings()};
+}
+const rainHomeParts=Object.freeze({
+  island:['海を走る雨','地図にない島のことを聞く'],
+  sendoff:['相棒の見送り','二人で浜を見たあと、家で交わした約束'],
+  voyage:['いかだで地図にない島へ','第3章　出航から潮の洞窟、浜に戻るまで'],
+  station:['空駅のバルティア','洞窟で写した印を海辺の住民に見せる']
+});
+function playRainHomePart(key,view,source=null){
+  const [title]=rainHomeParts[key];
+  if((key==='island'||key==='sendoff')&&(!view?.id||view.stage==='タネ期'))throw Error('相棒の姿を確認できません。');
+  const replay=source?openSceneArchivePlayer(title,source):null;
+  const dialog=replay?.dialog??document.createElement('dialog'),frame=document.createElement('iframe');
+  dialog.dataset.homeAfterRain='';
+  if(key==='sendoff')dialog.dataset.rainSendoff='loading';
+  else dialog.dataset.rainArcadeChapter=key;
+  dialog.dataset.rainFilm='loading';
+  dialog.setAttribute('aria-label',title);
+  if(!replay)dialog.style.cssText='position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;background:#080e1b;overflow:hidden;border:0;margin:0;padding:0;outline:0';
+  frame.title=title;
+  frame.style.cssText='width:100%;height:100%;display:block;border:0;background:#080e1b;color-scheme:dark';
+  if(!replay)dialog.addEventListener('cancel',e=>e.preventDefault());
+  return new Promise((resolve,reject)=>{
+    let release,timer,closed=false;
+    function end(error,completed=false){
+      if(closed)return;
+      closed=true;clearTimeout(timer);
+      window.removeEventListener('pagehide',abandon);
+      try{release?.()}finally{
+        frame.remove();
+        if(replay){replay.dispose=null;replay.close()}
+        else{dialog.close();dialog.remove()}
+        syncAmbientBgmBoundary(true);
+        if(error)reject(error);
+        else resolve(completed);
+      }
+    }
+    const abandon=()=>end(Error('中断'));
+    if(replay)replay.dispose=()=>end();
+    frame.onload=()=>{
+      if(closed)return;
+      try{
+        clearTimeout(timer);
+        const ctx=sound.enabled&&initSound()?sound.ctx:null;
+        const begin=key==='sendoff'?frame.contentWindow.startSendoff:frame.contentWindow.startRainPart;
+        release=begin(view,ctx,()=>end(null,true),end);
+        dialog.dataset.rainFilm='playing';
+        if(key==='sendoff')dialog.dataset.rainSendoff='playing';
+        if(view?.id)dialog.dataset.companion=view.id;
+      }catch(e){end(e)}
+    };
+    frame.onerror=()=>end(Error('映像を読み込めません。'));
+    try{
+      timer=setTimeout(()=>end(Error('映像を読み込めません。')),20000);
+      frame.src='./assets/imasora-rain-'+key+'.html?v='+(key==='voyage'?'121zj-sail':key==='station'?'121zg':'121zi-voice');
+      if(replay)replay.stage.append(frame);
+      else{dialog.append(frame);document.body.append(dialog);dialog.showModal()}
+      window.addEventListener('pagehide',abandon);
+      stopCompanionHomeDialogue();syncAmbientBgmBoundary();
+    }catch(e){end(e)}
+  });
+}
+async function playRainSendoff(){
+  const view=watchedRainCompanion();
+  if(!await playRainHomePart('sendoff',view))return false;
+  if(state.monster?.seedId!==view.seedId||watchedRainCompanion().id!==view.id)return false;
+  await rememberScene('opening','rain-sendoff',...rainHomeParts.sendoff,view);
+  return true;
+}
 async function travelFromTown(arrival,prepareDestination){
-  if(!await confirmTownTravel(arrival))return false;
-  return leaveHomeFor(prepareDestination);
+  if(sendingOff||homeNavigationPending)return false;
+  const coast=arrival==='town-bridge2';
+  if(coast)sendingOff=true;
+  try{
+    if(!await confirmTownTravel(arrival))return false;
+    if(coast&&await shouldShowRainSendoff()){
+      if(!await playRainSendoff()){
+        toast('相棒の今の姿を確認できません。ホームに戻ってください。');return false;
+      }
+      // leaveHomeFor saves this field with the original home snapshot.
+      state.rainStorySendoffV1='watched';
+    }
+    return await leaveHomeFor(prepareDestination);
+  }catch(error){
+    if(!coast)throw error;
+    console.warn('海岸へ出発できませんでした。',error);
+    toast('海岸へ出発できませんでした。橋2からもう一度試してください。');
+    return false;
+  }finally{if(coast)sendingOff=false}
 }
 function canBuildTownBuilding(id) {
   return !townStoryBuildingLock(id)&&townBuildingCostEntries(id).every(([name, count]) => townMaterialCount(name) >= Number(count || 0));
@@ -48628,7 +48895,7 @@ function renderTownArcade() {
     window.ImasoraJackpotRapierValidation.unmount();
   }
   let activeArcadeMachine = null;
-  if (!isTownBuildingBuilt("arcade")) {
+  if (!isTownBuildingBuilt("arcade") && venuePreview!=="arcade") {
     box.innerHTML = `${townArcadeHeaderMarkup("ゲームセンター")}
       <div class="arcade-game-stage"><div class="arcade-game-console"><div class="arcade-game-screen"><div class="arcade-game-ready"><small>CLOSED</small><strong>建設後に開きます</strong></div></div></div></div>`;
   } else {
@@ -48638,7 +48905,7 @@ function renderTownArcade() {
       selectedArcadeMachineId = "";
       arcadeGameRunning = false;
       box.innerHTML = `${townArcadeHeaderMarkup("ゲームセンター")}
-        <div class="arcade-lobby-scene arcade-rpg-lobby" data-arcade-rpg-lobby role="region" aria-label="主人公が歩いてゲーム機を選ぶゲームセンター店内マップ">
+        <div class="arcade-lobby-scene arcade-rpg-lobby" data-arcade-rpg-lobby tabindex="0" role="region" aria-label="主人公が歩いてゲーム機を選ぶゲームセンター店内マップ">
           <div class="arcade-rpg-title"><small>IMASORA GAME CENTER</small><strong>ゲームセンターマップ</strong><span>ゲーム機をタップして移動</span></div>
           <div class="arcade-rpg-machine-field">${townArcadeMachines.map(machine => townArcadeMachineMarkup(machine, triLinkAccess)).join("")}</div>
           <div class="arcade-map-hero" data-arcade-map-hero data-hero-facing="front">${mapCurrentHeroTokenArt()}</div>
@@ -49225,9 +49492,9 @@ function openTownArcadeFromMap() {
   void openNextRainArcadeChapter();
 }
 const rainArcadeScenes=Object.freeze({
-  island:['第3章　地図にない島','海辺の住民','沖の岩の向こうに、地図に載っていない島が見える日があるよ。潮が引くころに、海岸から探してみたらどうだい？'],
-  station:['第4章　空駅の裏','海辺の住民','その三本の刻み、空駅の風見の根元にもあったな。街の駅から列車で行けるよ。'],
-  origin:['第12章　二便目の帰路','海辺の住民','荷札の集水所なら、空駅の裏にある点検路から見下ろせるよ。行くなら、空駅の運転士に声をかけてね。']
+  island:['第3章　海を走る雨','海辺の住民','あれ、この地図、うちの浜の沖に島が一つ足りないよ。浜からいかだを出して、波に乗ったときに沖を見てごらん。'],
+  station:['第4章　空駅のバルティア','海辺の住民','その三本の刻み、空駅の風見の根元にもあったな。街の駅から列車で行けるよ。'],
+  origin:['第12章　街で待ってる','海辺の住民','荷札の集水所なら、空駅の裏にある点検路から見下ろせるよ。行くなら、空駅の運転士に声をかけてね。']
 });
 function isTownArcadeOpen(){
   return document.querySelector('[data-screen="arcade"].active')!==null;
@@ -49247,15 +49514,10 @@ async function openNextRainArcadeChapter(){
     const headingBackToSky=townRainWorld?.rainAmaneV1==='baltia-reported'
       && !['changed-wind','diagram-matched'].includes(townRainWorld.rainSkyV1);
     const stationDirections='ゲームセンターを出て、街の駅から空駅行きの列車に乗ろう。';
-    const needsParcelClue=townRainWorld?.rainStoryV1?.at(-1)==='water-delivery-return';
-    const driverDirections='街の駅から空駅へ戻り、駅前の坂の脇にいる運転士に行き先を伝えよう。';
+    const inspection=arcade.skyInspectionAccess(townRainWorld,progress);
     let instruction='';
-    if(needsParcelClue){
-      if(!progress.pachicoin){
-        instruction='パチコイン落としで賞球を一枚以上獲得し、ゲームを終了しよう。';
-      }else if(progress.originBriefed&&!progress.driverBriefed){
-        instruction=driverDirections;
-      }
+    if(inspection){
+      instruction=arcade.inspectionObjective(inspection,progress,'arcade');
     }else if(headingBackToSky){
       if(!progress.triLink){
         instruction='トライリンクで自分で1ゴールを決め、試合を最後まで遊ぼう。';
@@ -49283,9 +49545,33 @@ async function openNextRainArcadeChapter(){
     if(chapter==='wind'){
       if(await showRainWaterQueue()){
         arcade.markRainArcadeScene(localStorage,chapter);
-        void rememberScene('opening','rain-water-queue','給水を待つ列','街で給水の時間が短くなった日');
+        void rememberScene('opening','rain-water-queue','もう一回だけ','給水が終わっても、子どもたちは小石を片づけずに待っていた');
         guide.textContent=stationDirections;
         guide.hidden=false;
+      }
+      return;
+    }
+    if((chapter==='island'||chapter==='station')&&['127.0.0.1','localhost'].includes(location.hostname)){
+      guide.hidden=true;
+      const view=chapter==='island'?watchedRainCompanion():null;
+      try{
+        if(!await playRainHomePart(chapter,view)||!isTownArcadeOpen())return;
+        if(view&&(state.monster?.seedId!==view.seedId||watchedRainCompanion().id!==view.id))
+          throw Error('相棒の姿が変わりました。');
+        arcade.markRainArcadeScene(localStorage,chapter);
+        if(chapter==='station')townStationStoryAccess=arcade.hasTownStationStoryAccess(townRainWorld,arcade.rainArcadeProgress(localStorage));
+        renderHomeStoryGoal();
+        guide.textContent=chapter==='station'?(isTownBuildingBuilt('station')?stationDirections:'街づくり工房で駅を建てよう。土は散歩の「風丘」で集められるよ。'):
+          (isTownBuildingBuiltForMap('bridge2')?'街の橋2を渡って、二人で浜から沖を見てみよう。':'街づくり工房で橋2を建てよう。散歩の「森道」で木、「街道」で鉄が手に入るよ。');
+        guide.hidden=false;
+        await rememberScene('opening','rain-'+chapter,...rainHomeParts[chapter],view);
+      }catch(error){
+        console.warn('物語の再生か記録を完了できませんでした。',error);
+        guide.textContent='映像を読み込めませんでした。';
+        const retry=document.createElement('button');
+        retry.type='button';retry.textContent='もう一度見る';
+        retry.onclick=()=>{retry.disabled=true;void openNextRainArcadeChapter()};
+        guide.append(' ',retry);guide.hidden=false;
       }
       return;
     }
@@ -49301,7 +49587,17 @@ async function openNextRainArcadeChapter(){
     copy.textContent=line;
     done.type='button';
     done.textContent='つづける';
-    done.onclick=()=>dialogue.close();
+    let messageSeen=false;
+    done.onclick=async()=>{
+      if(chapter==='origin'){
+        done.disabled=true;
+        try{messageSeen=await showRainStreetScene('message');}finally{done.disabled=false;}
+        if(!messageSeen){done.textContent='街の場面をもう一度開く';return;}
+        void rememberScene('opening','rain-street-message','街で待ってる','空駅へ帰るセハルネに託した伝言');
+      }
+      dialogue.close();
+    };
+    if(chapter==='origin')dialogue.addEventListener('cancel',event=>event.preventDefault());
     dialogue.append(heading);
     if(chapter==='origin'){
       const speakerRow=document.createElement('div'),portrait=document.createElement('span');
@@ -49327,6 +49623,7 @@ async function openNextRainArcadeChapter(){
     dialogue.append(done);
     dialogue.addEventListener('close',()=>{
       dialogue.remove();
+      if(chapter==='origin'&&!messageSeen)return;
       try{
         arcade.markRainArcadeScene(localStorage,chapter);
         if(chapter==='station'){
@@ -49336,9 +49633,11 @@ async function openNextRainArcadeChapter(){
             renderTownBuildingDetail();
           }
         }
-        if(chapter==='origin'&&needsParcelClue){
-          guide.textContent=driverDirections;
-          guide.hidden=false;
+        if(chapter==='origin'&&inspection){
+          const after=arcade.rainArcadeProgress(localStorage);
+          guide.textContent=arcade.inspectionObjective(arcade.skyInspectionAccess(townRainWorld,after),after,'arcade');
+          guide.hidden=!guide.textContent;
+          renderHomeStoryGoal();
         }else{
           guide.hidden=true;
         }
@@ -49437,7 +49736,7 @@ function karaokeSongDisplayName(mode) {
   return names[mode] || bgmModeName(mode);
 }
 function karaokeSongButtons(modes) {
-  return modes.map(mode => `<button class="${mode === selectedKaraokeBgmMode ? "selected" : ""}" type="button" data-karaoke-song="${mode}">${escapeAttr(karaokeSongDisplayName(mode))}</button>`).join("");
+  return modes.map(mode => `<button class="${mode === selectedKaraokeBgmMode ? "selected" : ""}" type="button" aria-current="${mode === selectedKaraokeBgmMode}" data-karaoke-song="${mode}">${escapeAttr(karaokeSongDisplayName(mode))}</button>`).join("");
 }
 function karaokeRetiredRecords() {
   return [...(Array.isArray(state.retiredMonsters) ? state.retiredMonsters : [])]
@@ -49604,12 +49903,12 @@ function karaokeRetiredArtMarkup(record, view = "") {
 function karaokeParticipants() {
   const profile = monsterProfile();
   const growth = growthForecast();
-  const current = { name: companionDisplayName(profile), role: "育成中の相棒", art: karaokeCurrentArtMarkup(profile, growth) };
-  const guide = { name: "セハルネ", role: "カラオケ案内役", art: karaokeGuideArtMarkup() };
+  const current = { name: companionDisplayName(profile), role: "育成中の相棒", id:homeCompanionCharacterId(profile,growth), colors:companionColorSettings() };
+  const guide = { name: "セハルネ", role: "カラオケ案内役", id:karaokeGuideItem()?.id };
   const retired = karaokeRetiredRecords().map(record => ({
     name: monsterRecordName(record,"引退相棒"),
     role: "引退した相棒",
-    art: karaokeRetiredArtMarkup(record)
+    id:record.artId, colors:retiredCompanionColorSettings(record)
   }));
   return [current, guide, ...retired].slice(0, 4);
 }
@@ -50692,7 +50991,7 @@ function karaokeSeatHtml(item, emptyLabel = "空き席") {
   if (item.gridColumn) styleRules.push(`grid-column:${item.gridColumn};`);
   const style = styleRules.length ? ` style="${styleRules.join("")}"` : "";
   const nameStyle = item.adjustSlot ? ` style="${karaokeNameStyle(item.adjustSlot)}"` : "";
-  return `<div class="karaoke-seat${slotClass}"${style}><span class="karaoke-seat-art">${item.art}</span><span class="karaoke-seat-name"${nameStyle}>${escapeAttr(item.name)}</span></div>`;
+  return `<div class="karaoke-seat${slotClass}"${style}><span class="karaoke-seat-art" data-venue-model="${escapeAttr(item.id||'')}" data-venue-hand="${escapeAttr(item.colors?.handColor||'')}" data-venue-foot="${escapeAttr(item.colors?.footColor||'')}">${item.art}</span><span class="karaoke-seat-name"${nameStyle}>${escapeAttr(item.name)}</span></div>`;
 }
 function karaokeRoomSceneClass() {
   const scene = currentTownScene();
@@ -50703,19 +51002,19 @@ function karaokeRoomSceneClass() {
 function karaokePerformanceSceneHtml(mode) {
   const profile = monsterProfile();
   const growth = growthForecast();
-  const current = { name: companionDisplayName(profile), slot: "current", adjustSlot: "current", gridColumn: 2, art: karaokeCurrentArtMarkup(profile, growth, "front") };
-  const guide = { name: "セハルネ", slot: "guide", adjustSlot: "guide", gridColumn: 3, art: karaokeGuideArtMarkup("front") };
+  const current = { name: companionDisplayName(profile), slot: "current", adjustSlot: "current", gridColumn: 2, id:homeCompanionCharacterId(profile,growth), colors:companionColorSettings(), art: karaokeCurrentArtMarkup(profile, growth, "front") };
+  const guide = { name: "セハルネ", slot: "guide", adjustSlot: "guide", gridColumn: 3, id:karaokeGuideItem()?.id, art: karaokeGuideArtMarkup("front") };
   const retired = karaokeRetiredRecords().map((record, index) => ({
     name: monsterRecordName(record,"引退相棒"),
     slot: index === 0 ? "retired-right" : "retired-left",
     adjustSlot: index === 0 ? "retiredRight" : "retiredLeft",
-    gridColumn: index === 0 ? 4 : 1,
+    gridColumn: index === 0 ? 4 : 1, id:record.artId, colors:retiredCompanionColorSettings(record),
     art: karaokeRetiredArtMarkup(record, index === 0 ? "front-left" : "front-right")
   }));
   const seats = [retired[1], current, guide, retired[0]].filter(Boolean);
   return `
-    <div class="karaoke-stage-scene ${karaokeRoomSceneClass()}" aria-label="カラオケボックスで${escapeAttr(karaokeSongDisplayName(mode))}を試聴中">
-      <div class="karaoke-room-light-wash" aria-hidden="true"></div>
+    <div class="karaoke-stage-scene ${karaokeRoomSceneClass()}" tabindex="0" role="region" aria-label="カラオケボックスの店内。左右にドラッグすると見回せます">
+      
       <div class="karaoke-cinemascope-lyric" aria-live="polite"></div>
       <div class="karaoke-seat-row">
         ${seats.map(seat => karaokeSeatHtml(seat)).join("")}
@@ -50734,7 +51033,7 @@ function renderTownKaraoke() {
   karaokeLastRealtimeRenderAt = 0;
   karaokeLastTransportLabelAt = 0;
   karaokeLastTransportText = "";
-  if (!isTownBuildingBuilt("soundShop") || !musicPlazaKaraokeOpen) {
+  if ((!isTownBuildingBuilt("soundShop") && !karaokeSeatPreviewRequested && venuePreview!=="karaoke") || !musicPlazaKaraokeOpen) {
     box.innerHTML = "";
     box.hidden = true;
     return;
@@ -50746,12 +51045,26 @@ function renderTownKaraoke() {
   if (karaokePerformanceMode && !karaokeModes.includes(karaokePerformanceMode)) karaokePerformanceMode = "";
   const participants = karaokeParticipants();
   box.hidden = false;
-  if (karaokePerformanceMode) {
-    box.innerHTML = `
+  const castKey=JSON.stringify([karaokeRoomSceneClass(),participants]);
+  let content=box.querySelector('.karaoke-venue-content');
+  if(!content || box.dataset.castKey!==castKey){
+    box.dataset.castKey=castKey;
+    box.innerHTML=`
       <div class="karaoke-heading"><b>カラオケボックス</b><button type="button" data-karaoke-return-town>町に戻る</button></div>
-      <span>カラオケ試聴は、専用のカラオケボックス画面に切り替わってから1秒後に再生されます。</span>
+      ${karaokePerformanceSceneHtml(karaokePerformanceMode)}
+      <p class="venue-view-tip">左右にドラッグして店内を見回す</p>
+      <div class="karaoke-venue-content"></div>`;
+    box.querySelector('[data-karaoke-return-town]').addEventListener('click',returnToTownMapFromKaraoke);
+    content=box.querySelector('.karaoke-venue-content');
+  }
+  const stage=box.querySelector('.karaoke-stage-scene');
+  stage.dataset.singing=String(!!karaokePerformanceMode && !!sound.audio && !sound.audio.paused && sound.mode===karaokePerformanceMode);
+  if(!karaokePerformanceMode){stage.classList.remove('cinemascope-active');setKaraokeRoomLightPhase(0);}
+
+  if (karaokePerformanceMode) {
+    content.innerHTML = `
       <div class="karaoke-room">
-        ${karaokePerformanceSceneHtml(karaokePerformanceMode)}
+        <strong>${escapeAttr(karaokeSongDisplayName(karaokePerformanceMode))}</strong>
         <div class="karaoke-controls">
           <button type="button" data-karaoke-back-songs>曲を選び直す</button>
           <button type="button" data-karaoke-seek="-5">-5秒</button>
@@ -50763,7 +51076,6 @@ function renderTownKaraoke() {
         <div class="karaoke-lyrics">${escapeAttr(karaokeLyricsText(karaokePerformanceMode))}</div>
       </div>
     `;
-    box.querySelector("[data-karaoke-return-town]")?.addEventListener("click", returnToTownMapFromKaraoke);
     box.querySelector("[data-karaoke-back-songs]")?.addEventListener("click", returnToKaraokeSongList);
     box.querySelectorAll("[data-karaoke-seek]").forEach(button => {
       button.addEventListener("click", event => {
@@ -50782,39 +51094,35 @@ function renderTownKaraoke() {
     updateKaraokeTransportDisplay();
       return;
   }
-  box.innerHTML = `
-    <div class="karaoke-heading"><b>カラオケボックス</b><button type="button" data-karaoke-return-town>町に戻る</button></div>
-    <span>育成中の相棒、セハルネ、引退した相棒最大2匹まで一緒に、イマソラーズウォークの曲を歌詞表示ありで試聴できます。</span>
+  content.innerHTML = `
     <div class="karaoke-room">
       <div class="karaoke-singers">
-        ${participants.map(item => `<div class="karaoke-singer"><strong>${escapeAttr(item.name)}</strong><small>${escapeAttr(item.role)}</small></div>`).join("")}
+        ${participants.map(item => `<div class="karaoke-singer">${item.id ? `<span class="karaoke-singer-portrait" aria-hidden="true"${monsterPortraitAttrs(item.id,item.colors)}></span>` : ""}<strong>${escapeAttr(item.name)}</strong><small>${escapeAttr(item.role)}</small></div>`).join("")}
       </div>
-      <div class="karaoke-song-section">
+      <div class="jukebox">
+        <div class="jukebox-head"><h3>ジュークボックス</h3><button type="button" data-karaoke-stop>■ 停止</button></div>
+      <section class="jukebox-section">
         <h4>カラオケ試聴</h4>
         <div class="karaoke-song-grid">
           ${karaokeSongButtons(karaokeModes)}
         </div>
-      </div>
-      <div class="karaoke-song-section">
+      </section>
+      <section class="jukebox-section">
         <h4>サウンド試聴</h4>
         <div class="karaoke-song-grid">
           ${karaokeSongButtons(soundModes)}
         </div>
-      </div>
-      <div class="karaoke-controls">
-        <button type="button" data-karaoke-stop>停止</button>
-      </div>
-      <div class="karaoke-lyrics">${escapeAttr(karaokeLyricsText(selectedKaraokeBgmMode))}</div>
+      </section></div>
+      ${karaokeModes.includes(selectedKaraokeBgmMode)?`<div class="karaoke-lyrics">${escapeAttr(karaokeLyricsText(selectedKaraokeBgmMode))}</div>`:""}
     </div>
   `;
-  box.querySelector("[data-karaoke-return-town]")?.addEventListener("click", returnToTownMapFromKaraoke);
   box.querySelectorAll("[data-karaoke-song]").forEach(button => {
     button.addEventListener("click", () => selectKaraokeSong(button.dataset.karaokeSong));
   });
   box.querySelector("[data-karaoke-stop]")?.addEventListener("click", stopKaraokeSong);
 }
 function openMusicPlazaKaraokeFromTown() {
-  if (!isTownBuildingBuilt("soundShop")) {
+  if (!isTownBuildingBuilt("soundShop") && venuePreview!=="karaoke") {
     playSfx("error");
     toast("音楽プラザはまだ建設されていません");
     return;
@@ -50852,7 +51160,7 @@ function returnToKaraokeSongList() {
   playSfx("select");
 }
 function openKaraokeSofaDevPreview() {
-  if (!isTownBuildingBuilt("soundShop")) {
+  if (!isTownBuildingBuilt("soundShop") && !karaokeSeatPreviewRequested) {
     playSfx("error");
     toast("音楽プラザはまだ建設されていません");
     return;
@@ -50881,6 +51189,7 @@ function startKaraokePerformance(mode) {
   clearKaraokeCinemascope();
   stopBgm();
   renderTownKaraoke();
+  karaokeStageSceneBox()?.scrollIntoView({block:'center',behavior:'instant'});
   playSfx("select");
   karaokePerformanceTimer = setTimeout(() => {
     karaokePerformanceTimer = null;
@@ -50904,6 +51213,7 @@ function selectKaraokeSong(mode) {
   previewKaraokeSongOnce(mode);
 }
 function stopKaraokeSong() {
+  const stage=karaokeStageSceneBox();if(stage)stage.dataset.singing="false";
   stopKaraokeTransportDisplay();
   clearKaraokePerformanceTimer();
   clearKaraokeCinemascope();
@@ -52193,7 +52503,7 @@ function creditTagDailyResult(next,result,day) {
 }
 
 function tagHomeCatalog() {
-  const ordinary = supportItems.filter(item => !item.islandOnly);
+  const ordinary = supportItems.filter(item => !item.islandOnly && !item.slopeOnly);
   const ids = ['growth-seed','nap-blanket','focus-ramune','nap-blanket','guard-tape','nap-blanket','wind-pin','leaf-compass','sky-feather','river-shell','walk-shoes','map-snack'];
   return {items:ids.map(id=>ordinary.find(item=>item.id===id)),materials:[...new Set(Object.values(mapTerrainRewards).map(row=>row.material))],seeds:seedForms.filter(seed=>seed.id!=='seed-white'),sky(id){const sky=skyTypes.find(row=>row.id===id);return sky?{type:sky.type,bias:skyBonusBook[id].bias}:null;}};
 }
@@ -52737,7 +53047,7 @@ function mapTileForPosition(position = state.position) {
   return { ...terrain, type: "walk" };
 }
 function giveMapTreasureItem() {
-  const pool = supportItems.filter(item => !item.islandOnly);
+  const pool = supportItems.filter(item => !item.islandOnly && !item.slopeOnly);
   const item = pool[Math.floor(Math.random() * pool.length)] || supportItems[0];
   window.ImasoraHomeInventory.receive(state, [{ id: item.id, at: Date.now(), reason: "宝箱マス" }]);
   return item;
@@ -52864,7 +53174,7 @@ function advanceMap(count = 1, source = "散歩", {sound=true} = {}) {
   return { latestReward, moved, stoppedForSky, stampCompleted:!stampWasComplete&&hasCompletedStampRally() };
 }
 function supportItemPool(reason = "", bias = "") {
-  const allowed = supportItems.filter(item => !item.islandOnly);
+  const allowed = supportItems.filter(item => !item.islandOnly && !item.slopeOnly);
   const typeWeights = {
     "散歩発見": { "散歩": 4, "育成": 2, "進化": 2, "大会": 1, "引退": 1 }
   };
@@ -52891,7 +53201,7 @@ function autoEnterGrandChampion() {
 }
 function baseMonsterStats(m = state.monster) {
   const whiteBonus = m.seedId === "seed-white" ? 1 : 0;
-  return {
+  const stats = {
     hp: 24 + Math.floor(Number(m.xp || 0) * 1.5) + Number(m.nature || 0) + whiteBonus,
     mp: 10 + Math.floor(Number(m.xp || 0) * .8) + Number(m.sky || 0) * 2 + whiteBonus,
     spd: 8 + Math.floor(Number(m.xp || 0) * .45) + Number(m.sky || 0) + whiteBonus,
@@ -52900,6 +53210,8 @@ function baseMonsterStats(m = state.monster) {
     acc: 78 + Math.min(14, Math.floor(Number(m.xp || 0) / 8) + Number(m.city || 0)),
     eva: 6 + Math.min(18, Math.floor(Number(m.xp || 0) / 7) + Number(m.sky || 0))
   };
+  for (const k of Object.keys(stats)) stats[k] += window.ImasoraSlopeRewards.bonus(m,k);
+  return stats;
 }
 function monsterStats() {
   const stats = baseMonsterStats(state.monster);
@@ -56435,6 +56747,7 @@ function dexCharacterArt(entry, open) {
   if (!visible || !item) {
     return `<div class="item-art item-art-locked" aria-label="未発見アイテム"><i></i><em></em><span></span></div>`;
   }
+  if(item.slopeOnly) return `<svg viewBox="0 0 64 64" width="56" height="56" role="img" aria-label="${item.name}"><path fill="${item.color}" stroke="#24365b" stroke-width="3" d="M32 4C28 14 11 26 11 40a21 20 0 1 0 42 0C53 26 36 14 32 4Z"/><path d="M19 37q1-6 7-12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path fill="${item.all?"#ffdf65":"white"}" d="M36 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/></svg>`;
   return `<div class="item-art item-art-${item.id}" style="--item-color:${item.color}" aria-label="${item.name}"><i></i><em></em><span></span></div>`;
 }function itemCounts() {
   const islandItems = window.ImasoraIslandItems?.normalize(state.constructionRewardLedger?.islandVoyageItems ?? state.islandVoyageItems).items || {};
@@ -56485,9 +56798,10 @@ function pendingItemEffectText() {
   return notes;
 }
 function useSupportItem(itemId) {
-  return runHomeItemAction('use:'+itemId, () => useSupportItemLocked(itemId));
+  const stat = [...document.querySelectorAll('[data-slope-stat]')].find(el=>el.dataset.slopeStat===itemId)?.value;
+  return runHomeItemAction('use:'+itemId, () => useSupportItemLocked(itemId,stat));
 }
-function useSupportItemLocked(itemId) {
+function useSupportItemLocked(itemId,stat) {
   const item = supportItems.find(entry => entry.id === itemId);
   if (!item) return {changed:false,message:"アイテムがありません"};
   if (isRetirementReady() && !isRetirementExtensionItem(item)) {
@@ -56496,6 +56810,7 @@ function useSupportItemLocked(itemId) {
   if (isDailyLimitedItem(item) && hasUsedDailyItemToday(item.id)) {
     return {changed:false,message:`${item.name}は今日は使用済みです`};
   }
+  if (item.slopeOnly && !item.all && !Object.hasOwn(window.ImasoraSlopeRewards.labels,stat)) return {changed:false,message:"上げたい能力を選んでください"};
   if (!item || !removeInventoryItem(itemId)) {
     return {changed:false,message:"アイテムがありません"};
   }
@@ -56504,6 +56819,7 @@ function useSupportItemLocked(itemId) {
   state.itemEffects.battle = state.itemEffects.battle || {};
   let message = item.sub;
   let immediateResult = "";
+  if (item.slopeOnly) immediateResult = item.name+"　"+window.ImasoraSlopeRewards.apply(state.monster,item.id,stat);
   if (item.use === "dailyWalkXp") state.itemEffects.daily.walkXp += 3;
   if (item.use === "dailyWalkCoin") state.itemEffects.daily.walkCoin += 5;
   if (item.use === "nextWalkXp") state.itemEffects.walkXp += 2;
@@ -56602,6 +56918,7 @@ function renderItemGuide() {
         <b>${item.name}</b>
         <span>${itemDescriptionHtml(itemText)}</span>
         <em class="item-effect">${item.sub}</em>
+        ${canUse && item.slopeOnly && !item.all ? `<label>上げる能力 <select style="font:inherit;max-width:100%;border:2px solid var(--item-color);border-radius:10px;padding:6px;background:white;color:#203556" data-slope-stat="${item.id}"><option value="">選んでください</option>${Object.entries(window.ImasoraSlopeRewards.labels).map(([id,name])=>`<option value="${id}">${name} ＋${item.points}</option>`).join("")}</select></label>` : ""}
         <div class="item-entry-actions">
           <i class="item-count-label">所持数</i>
           <small>${status}</small>
@@ -61330,6 +61647,7 @@ function switchScreen(screen, townArea = "map", {reuseHomeView = false} = {}) {
   if (screen === "retirement") renderRetirementCeremony();
   syncAmbientBgmBoundary(true);
   if (screen === "home") {
+    void readTownStationStoryAccess();
     if (!reuseHomeView || !document.querySelector("#companionHome [data-home-room-stage]")) renderCompanionHome();
     syncHomeBgmMode();
   }
@@ -63156,19 +63474,16 @@ function createHomeAfterRainScene(T,h){
  return {paint,reset};
 }
 
-function openHomeAfterRainOverlay(doc,win,canvas,roomOpening=false){
+function openHomeAfterRainOverlay(doc,win,canvas){
  const dialog=doc.createElement('dialog'),surface=doc.createElement('div'),dark=doc.createElement('div');
- dialog.setAttribute('aria-label',roomOpening?'部屋の窓':'雨の物語　エンドロールのあと');
+ dialog.setAttribute('aria-label','雨の物語　エンドロールのあと');
  dialog.dataset.homeAfterRain='';
- if(roomOpening)dialog.dataset.rainRoomOpening='';
  dialog.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#000;overflow:hidden;outline:0;overscroll-behavior:contain';
  surface.style.cssText='position:absolute;overflow:hidden;pointer-events:none;background:#000';
  dark.style.cssText='position:absolute;inset:0;background:#000;pointer-events:none';
  const style=doc.createElement('style');
  style.textContent='dialog[data-home-after-rain]::backdrop{background:transparent}dialog[data-home-after-rain] .home-room-canvas{width:100%!important;height:100%!important;inset:0!important;border-radius:0!important;pointer-events:none!important}';
  surface.append(canvas,dark);dialog.append(style,surface);doc.body.append(dialog);
- const caption=roomOpening?createRainRoomCaption(doc):null;
- if(caption)surface.append(caption);
  dialog.addEventListener('cancel',e=>e.preventDefault());
  try{dialog.showModal();}catch(error){dialog.remove();throw error;}
  return {
@@ -63180,45 +63495,60 @@ function openHomeAfterRainOverlay(doc,win,canvas,roomOpening=false){
    dialog.style.background='rgba(0,0,0,'+(1-a)+')';dark.style.opacity=String(s.fade);
    return rect;
   },
-  caption,
   close(){dialog.close();dialog.remove();}
  };
 }
 
-const rainRoomTiming=Object.freeze({contact:1.72,handoff:12.5,end:14.25,captionStart:10.86,captionEnd:13.05});
-
-function playRainRoomContact(){
- const context=sound.ctx,level=volumeScale('sfx');
- if(!sound.enabled||context?.state!=='running'||level<=0)return;
- const sampleCount=Math.ceil(context.sampleRate*.13);
- const buffer=context.createBuffer(1,sampleCount,context.sampleRate),samples=buffer.getChannelData(0);
- let random=413;
- for(let i=0;i<sampleCount;i++){
-  const time=i/context.sampleRate;
-  random=(Math.imul(random,1664525)+1013904223)>>>0;
-  const fabric=(random/4294967296-.5)*.55,thump=Math.sin(2*Math.PI*(77*time-99*time*time));
-  samples[i]=(fabric+thump*.47)*Math.min(1,time/.007)*Math.exp(-time*37);
+// Only the game and the memory theatre own playback and the save boundary.
+// The cinema master is decoded lazily, never during the title or on other maps.
+function openRainWindow(view,{archive=null,finish,failed}){
+ const first=!archive;
+ const dialog=archive?.dialog??document.createElement('dialog');
+ const stage=archive?.stage??document.createElement('div');
+ let ended=false,release=null;
+ if(first){
+  dialog.dataset.homeAfterRain='';
+  dialog.dataset.rainRoomOpening='';
+  dialog.setAttribute('aria-label','第2章　二人の窓');
+  dialog.style.cssText='position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;background:#080e1b;overflow:hidden;border:0;margin:0;padding:0;outline:0';
+  dialog.addEventListener('cancel',e=>e.preventDefault());
+  dialog.append(stage);document.body.append(dialog);
+  try{dialog.showModal()}catch(error){dialog.remove();throw error}
+ }else{
+  stage.style.height='min(53vw,calc(100dvh - 96px))';
+  stage.style.minHeight='0';
  }
- const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
- source.buffer=buffer;filter.type='lowpass';filter.frequency.value=535;gain.gain.value=.28*level;
- source.connect(filter);filter.connect(gain);gain.connect(context.destination);
- source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
- source.start();
-}
-
-function createRainRoomCaption(doc){
- const caption=doc.createElement('p');
- caption.className='rain-prologue-subtitle';
- caption.style.cssText='position:absolute;inset:auto 0 0;margin:0;padding:.4em .7em;color:white;background:#101922c9;text-align:center;font-size:clamp(15px,2vw,22px);pointer-events:none';
- caption.setAttribute('aria-live','polite');
- caption.hidden=true;
- return caption;
-}
-function updateRainRoomCaption(caption,time){
- const visible=time>=rainRoomTiming.captionStart&&time<rainRoomTiming.captionEnd;
- if(caption.hidden===!visible)return;
- caption.hidden=!visible;
- caption.textContent=visible?'セハルネ「明日は、海の方へ行ってみようか」':'';
+ dialog.dataset.windowFilm='loading';
+ Object.assign(stage.style,{width:'100%',background:'#080e1b',color:'#fff9ea',display:'grid',placeItems:'center'});
+ if(first)stage.style.height='100%';
+ stage.textContent='第二章　　二人の窓';
+ stopCompanionHomeDialogue();
+ syncAmbientBgmBoundary();
+ function close(){
+  if(ended)return;
+  ended=true;release?.();release=null;
+  delete dialog.dataset.windowFilm;
+  if(first){dialog.close();dialog.remove()}
+  syncAmbientBgmBoundary(true);
+ }
+ function error(e){
+  if(ended)return;
+  close();failed(e);
+ }
+ if(archive)archive.dispose=close;
+ const session={close};
+ try{
+  if(!initSound())throw Error('音声を準備できませんでした。');
+  Promise.all([roomResources(),import('./assets/imasora-rain-window-player.mjs?v=121zi-voice')])
+   .then(([[T,C],film])=>{
+    if(ended||!dialog.open)return;
+    release=film.playWindowFilm({stage,view,T,C,audio:sound.ctx,volume:sound.enabled?1:0,
+     makeRenderer:()=>createHomeSceneRenderer(T,document,{antialias:true,alpha:false,powerPreference:'high-performance'}),
+     done:()=>{if(ended)return;close();finish()},fail:error});
+    if(!ended)dialog.dataset.windowFilm='ready';
+   }).catch(error);
+ }catch(e){queueMicrotask(()=>error(e))}
+ return session;
 }
 
 function setHomeRoomLighting(renderer,THREE){
@@ -63571,97 +63901,11 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
   }
  }
  function frameAfterRain(frame,w,h,time,reduced){frameAt(time,reduced);afterRain?.paint(frame,w,h,reduced);for(const {model} of actors)keepStoryPalmsClose(model);settleCapesAgainstSofa();}
- function rainRoomPaths(companion,guide){
-  const c=companion.standingY,g=guide.standingY;
-  const lookAtWindow=Math.atan2(windowGroup.position.x+.46,windowGroup.position.z-3.28);
-  const lookAtGuide=Math.atan2(-2.79+.46,.96-3.28);
-  const {makeTrack}=homeRoomSeats;
-  return {
-   guide:makeTrack(guide,[
-    [0,-2.79,g,.96,Math.PI,0,0],
-    [.65,-2.79,g,.96,Math.PI,0,0],
-    [1.05,-2.83,g,.86,Math.PI,0,.26],
-    [1.44,-2.92,g,.47,Math.PI,0,.27],
-    [1.72,-2.95,g,.30,Math.PI,0,0],
-    [1.84,-2.95,g,.30,Math.PI,0,0],
-    [2.08,-2.86,g,.57,Math.PI,0,.30],
-    [2.28,-2.79,g,.82,Math.PI,0,0],
-    [2.62,-2.79,g,.89,.20,0,0],
-    [2.97,-2.83,g,1.06,.20,0,.62],
-    [3.47,-2.41,g,1.35,.36,0,.60],
-    [3.91,-2.06,g,1.84,.64,0,.28],
-   ],[-2.06,1.95],[-.34,.274],4.39,5.35,5.80,7.52,10.55),
-   companion:makeTrack(companion,[
-    [0,-.46,c,3.28,lookAtWindow,0,0],
-    [1.78,-.46,c,3.28,lookAtWindow,0,0],
-    [2.26,-.46,c,3.28,lookAtGuide,0,0],
-    [4.94,-.46,c,3.28,lookAtGuide,0,0],
-    [5.49,-.46,c,3.28,4.71,0,0],
-    [6.14,-1.75,c,3.12,4.71,0,.53],
-    [6.46,-1.86,c,2.65,3.68,0,.45],
-    [6.94,-2.06,c,2.01,3.39,0,.47],
-   ],[-2.06,1.95],[-.29,.36],7.52,8.48,8.92,9.40,10.29)
-  };
- }
- let roomSeating=null;
- function frameRainRoom(seconds,width,height,reduced){
-  frameAt(seconds*1000,reduced);
-  const handoff=afterRainEase(rainRoomTiming.handoff,rainRoomTiming.end,seconds);
-  const [companion,guide]=actors;
-  if(companion&&guide&&!reduced){
-   roomSeating??=rainRoomPaths(companion,guide);
-   homeRoomSeats.moveActor(guide,roomSeating.guide,seconds,false);
-   homeRoomSeats.moveActor(companion,roomSeating.companion,seconds,false);
-   const placing=afterRainEase(.76,rainRoomTiming.contact,seconds);
-   const reach=placing*(1-afterRainEase(rainRoomTiming.contact,2.08,seconds));
-   windowSeatCushion.position.copy(cushionRest);
-   windowSeatCushion.position.x+=.14*(1-placing);
-   windowSeatCushion.position.y+=.14*(1-placing);
-   windowSeatCushion.position.z+=.54*(1-placing);
-   windowSeatCushion.rotation.x=.08*(1-placing);
-   guide.model.rotation.x-=.031*reach;
-   const holding=(1-afterRainEase(rainRoomTiming.contact,2.08,seconds));
-   if(holding>0&&guide.hands.length){
-    const palmTarget=new THREE.Vector3(),gripDelta=new THREE.Vector3(),palm=new THREE.Vector3();
-    windowSeatCushion.updateWorldMatrix(true,false);
-    for(const [index,hand] of guide.hands.entries()){
-     windowSeatCushion.localToWorld(palmTarget.set(index===0?.47:-.47,.21,.30));
-     hand.part.position.lerp(hand.part.parent.worldToLocal(palm.copy(palmTarget)),holding);
-     keepStoryPalmClose(guide.model,hand.part);
-     gripDelta.add(hand.part.getWorldPosition(palm).sub(palmTarget));
-    }
-    windowSeatCushion.position.addScaledVector(gripDelta,(1-placing)/guide.hands.length);
-   }
-   const lean=afterRainEase(10.56,11.28,seconds)*(1-afterRainEase(12.4,13.85,seconds));
-   companion.model.rotation.z-=.048*lean;
-   companion.model.rotation.y+=.24*lean;
-   guide.model.rotation.y-=.26*lean;
-  }
-  const aspect=width/height;
-  const roomDistance=Math.max(8.5,8.15/(2*Math.tan(THREE.MathUtils.degToRad(19))*aspect));
-  const follow=afterRainEase(3.2,9.2,seconds);
-  const lens=new THREE.Vector3(-1.85+2.55*follow,3.15-.26*follow,roomDistance);
-  const aim=new THREE.Vector3(-1.15+1.46*follow,1.38+.13*follow,.30-.80*follow);
-  // The two inserts are cuts in the camera only; both characters keep running
-  // through the same poses underneath, including the retreat from the bench.
-  if(!reduced&&seconds>=.87&&seconds<1.94){
-   lens.set(-3.85,2.85,-1.85);
-   aim.set(-2.80,1.02,-.31);
-  }else if(!reduced&&seconds>=1.94&&seconds<2.67){
-   lens.set(-3.34,2.34,1.23);
-   aim.set(-.62,1.02,2.95);
-  }
-  camera.position.copy(lens.lerp(homeView(width,height),handoff));
-  camera.lookAt(aim.lerp(target,handoff));
-  camera.aspect=aspect;camera.fov=afterRainMix(38,36,handoff);camera.updateProjectionMatrix();
-  settleCapesAgainstSofa();
-  cullOutside();
- }
  // Every cutscene that uses the live room gives controls back through this
  // entrance. The seat transforms come from the same models as ordinary Home.
  function restoreHomeAfterScene(clearScene){
   clearScene?.();
-  windowSeatCushion.position.copy(cushionRest);windowSeatCushion.rotation.x=0;roomSeating=null;
+  windowSeatCushion.position.copy(cushionRest);windowSeatCushion.rotation.x=0;
   for(const row of actors){
    const {model,homePosition,baseScale,facing,footMotion}=row;
    model.position.copy(homePosition);
@@ -63679,7 +63923,7 @@ function createHomeRoomScene(THREE,Characters,buildCharacter,{documentTarget=doc
  function finishAfterRain(){restoreHomeAfterScene(afterRain?.reset);afterRain=null;}
  function dispose(){if(disposed)return;disposed=true;capsuleRooms.dispose();const geos=new Set([sparkGeometry,heartGeometry]),mats=new Set([...materials.values(),...portalMaterials.keys(),sparkMaterial,heartMaterial]);scene.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m);});for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of textures)t.dispose();key.shadow.dispose();outsideSun.shadow.dispose();scene.clear();actors.length=0;}
  function actorAnchors(width,height){return actors.map(row=>{const point=p=>{const v=p.clone().applyMatrix4(row.model.matrixWorld).project(camera);return{x:(v.x*.5+.5)*width,y:(.5-v.y*.5)*height};};return{owner:row.owner,head:point(row.head),feet:point(row.feet)};});}
- return{scene,camera,update,fit,orbit,reset,select,frameAt,actorAnchors,render,dispose,beginAfterRain,frameAfterRain,finishAfterRain,frameRainRoom,restoreHomeAfterScene,get actorIds(){return actors.map(a=>a.model.userData.characterId);},get focusedName(){return focusName;}};
+ return{scene,camera,update,fit,orbit,reset,select,frameAt,actorAnchors,render,dispose,beginAfterRain,frameAfterRain,finishAfterRain,restoreHomeAfterScene,get actorIds(){return actors.map(a=>a.model.userData.characterId);},get focusedName(){return focusName;}};
 }
 
 // One outline encloses the measured text. Only its four corners are rounded.
@@ -63754,7 +63998,7 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
  function stop(){if(frame)win.cancelAnimationFrame(frame);frame=0;last=0;pointer=null;}
  function release(){
   generation++;loading=false;warmScheduled=false;stop();
-  roomOpening?.overlay.close();roomOpening=null;
+  roomOpening?.close();roomOpening=null;
   if(epilogue){
    epilogue.overlay.close();epilogue=null;clearArrival();onAfterRainUnavailable?.();
   }
@@ -63837,13 +64081,29 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
  }
  function paint(time){
   frame=0;if(!renderer||!permitted(host))return;
-  if(!roomOpening&&!epilogue&&openingRoomReady()&&!doc.querySelector('dialog[open]')){
-   const view={...data(host),seenAt:Date.now()},canvas=renderer.domElement;
-   if(!inView)host.scrollIntoView({block:'center',behavior:'instant'});
-   try{roomOpening={overlay:openHomeAfterRainOverlay(doc,win,canvas,true),time:0,view};}
-   catch(error){openingRoomPlayed=true;host.prepend(canvas);console.warn('部屋の窓を表示できませんでした',error);}
+  if(roomOpening)return;
+  if(!epilogue&&openingRoomReady()&&!doc.querySelector('dialog[open]')){
+   const view={...data(host),seenAt:Date.now(),seedId:state.monster?.seedId};
+   // Seed selection can leave the page scrolled down to the stat table.
+   // Reframe the room before the first cut and again after the save redraw.
+   win.scrollTo({top:0,behavior:'instant'});
+   function resumeRoom(){
+    openingRoomPlayed=true;roomOpening=null;
+    if(host&&world){
+     world.update(data(host));fit();warmRoom();start();
+    }
+    onDialogueReady?.();
+   }
+   function failed(error){
+    resumeRoom();
+    offerRoomRetry('第2章をもう一度読み込む',()=>{openingRoomPlayed=false;start();});
+    console.warn('二人の窓を再生できませんでした。',error);
+   }
+   try{roomOpening=openRainWindow(view,{finish(){resumeRoom();onOpeningRoomFinished?.(view,offerRoomRetry)},failed})}
+   catch(error){failed(error)}
+   return;
   }
-  if(!inView&&!epilogue&&!roomOpening)return;
+  if(!inView&&!epilogue)return;
   if(!last||time-last>=1000/(renderer.software?8:24)){
    const delta=last?Math.max(0,Math.min(renderer.software ? .30 : .10,(time-last)/1000)):0;last=time;
    if(epilogue){
@@ -63867,22 +64127,6 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
      if(play.archiveView)onAfterRainFinished?.(play.archiveView);
      onDialogueReady?.();
     }
-   }else if(roomOpening){
-    const play=roomOpening;
-    const nextTime=play.time+delta;
-    const rect=play.overlay.fit(host,{handoff:afterRainEase(rainRoomTiming.handoff,rainRoomTiming.end,nextTime),fade:0});
-    const width=Math.round(rect.w),height=Math.round(rect.h);
-    drawSize(width,height);
-    world.frameRainRoom(nextTime,width,height,reduce.matches);if(!drawRoom())return;play.time=nextTime;
-    updateRainRoomCaption(play.overlay.caption,play.time);
-    if(!play.contactSound&&play.time>=rainRoomTiming.contact){play.contactSound=true;playRainRoomContact();}
-    if(play.time>=rainRoomTiming.end){
-     openingRoomPlayed=true;roomOpening=null;
-     world.restoreHomeAfterScene();renderer.domElement.style.animation='none';
-     host.prepend(renderer.domElement);play.overlay.close();fit();drawRoom();if(world)positionLabels();
-     onOpeningRoomFinished?.(play.view);
-     onDialogueReady?.();
-    }
    }else{
     world.frameAt(time,reduce.matches);if(!drawRoom())return;
     positionLabels();const focus=world.focusedName||'';
@@ -63891,6 +64135,13 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
    markRoomReady();
   }
   frame=win.requestAnimationFrame(paint);
+ }
+ function offerRoomRetry(label,retry){
+  if(!openingRoomPending()||doc.getElementById('rainRoomRetry'))return;
+  const button=doc.createElement('button');
+  button.type='button';button.id='rainRoomRetry';button.className='primary';button.textContent=label;
+  button.addEventListener('click',()=>{button.remove();if(openingRoomPending())retry();},{once:true});
+  doc.getElementById('mainStoryGoal')?.after(button);
  }
  function openingRoomReady(){return !arrivalPending&&!openingRoomPlayed&&openingRoomPending()&&host?.dataset.decorRoom!=='extra';}
  function start(){stop();if(renderer&&permitted(host)&&(inView||epilogue||roomOpening||openingRoomReady()))frame=win.requestAnimationFrame(paint);}
@@ -64013,6 +64264,47 @@ function installHomeRoom3D({documentTarget=document,windowTarget=window,loadReso
 }
 
 const roomResources=()=>Promise.all([import('./assets/three.module.min.js'),import('./assets/imasora-character-360.js?v=121s8-shared-colors')]);
+// Load the room only on entry. A panel may be rebuilt while assets decode.
+for (const panelId of ['townKaraoke','townArcade']) {
+ const panel=document.getElementById(panelId);
+ if(!panel)continue;
+ let current=null, release=null;
+ async function matchVenue(){
+   const host=panel.hidden?null:panel.querySelector('[data-arcade-rpg-lobby], .karaoke-stage-scene');
+   if(host===current)return;
+   current=host;release?.();release=null;
+   if(!host)return;
+   host.setAttribute('data-venue-loading','');
+   try{
+     const [[T,C],venue]=await Promise.all([roomResources(),import('./assets/imasora-town-venue-interior.mjs?v=121zc-volume')]);
+     if(current!==host||!host.isConnected)return;
+     const cleanup=await venue.showVenue(host,T,C,buildAnyMonsterCharacter360,createHomeSceneRenderer);
+     if(current===host)release=cleanup;else cleanup?.();
+   }catch(error){host.removeAttribute('data-venue-loading');console.warn('店内の立体表示を読み込めませんでした',error);}
+ }
+ new MutationObserver(matchVenue).observe(panel,{childList:true,attributes:true,attributeFilter:['hidden']});
+ void matchVenue();
+}
+const previewEndingMusic=localMusicVenue && new URLSearchParams(location.search).get('endingMusicPreview')==='1';
+const localRainScene=localMusicVenue&&new URLSearchParams(location.search).get('rainScenePreview');
+const previewRainScene=['queue','message','letter','reunion'].includes(localRainScene);
+if(karaokeSeatPreviewRequested || previewEndingMusic || previewRainScene || ['arcade','karaoke'].includes(venuePreview)){
+ const town=document.querySelector('[data-screen="town"]');
+ const enter=()=>{
+   if(!town?.classList.contains('active'))return false;
+   if(localRainScene==='reunion')void showArchivedRainEnding('雨より先に　おかえり',town,false,49.5);
+   else if(previewRainScene)void showRainStreetScene(localRainScene,town);
+   else if(previewEndingMusic)void showArchivedRainEnding('雨の物語　夜の広場で',null,true);
+   else if(venuePreview==='arcade'){if(isTownBuildingBuilt('arcade'))openTownArcadeFromMap();else switchScreen('arcade');}
+   else if(venuePreview==='karaoke')openMusicPlazaKaraokeFromTown();
+   else openKaraokeSofaDevPreview();
+   return true;
+ };
+ if(town&&!enter()){
+   const arrival=new MutationObserver(()=>{if(enter())arrival.disconnect();});
+   arrival.observe(town,{attributes:true,attributeFilter:['class']});
+ }
+}
 window.ImasoraRainRoom={
  async replayAfterRain(source,view){
   const player=openSceneArchivePlayer('雨上がりのホーム',source);
@@ -64050,36 +64342,13 @@ window.ImasoraRainRoom={
   }catch(error){room?.dispose();player.status.hidden=false;player.status.textContent='雨上がりのホームを再生できませんでした。';console.warn('雨上がりのホーム',error);}
  },
  async replay(source,view){
-  const player=openSceneArchivePlayer('部屋の窓',source);
-  let room;
-  try{
-   const [THREE,Characters]=await roomResources();
-   if(!player.dialog.open)return;
-   room=createHomeRoomScene(THREE,Characters,buildAnyMonsterCharacter360,{clock:()=>view.seenAt||Date.now()});
-   room.update(view);
-   const caption=createRainRoomCaption(document);
-   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   let contactSound=false;
-   startSceneArchiveCanvas(player,THREE,'窓を眺める相棒と部屋に戻ったセハルネ',{
-    createRenderer:()=>createHomeSceneRenderer(THREE,document,{antialias:true,alpha:false,stencil:true}),
-    render(renderer,film,time){
-     if(caption.parentNode!==film){setHomeRoomLighting(renderer,THREE);film.append(caption);}
-     const {width,height}=film.getBoundingClientRect();
-     if(width<=0||height<=0)return;
-     room.frameRainRoom(Math.min(time,rainRoomTiming.end),width,height,reduced);
-     room.render(renderer);
-     updateRainRoomCaption(caption,time);
-     if(!contactSound&&time>=rainRoomTiming.contact){contactSound=true;playRainRoomContact();}
-     if(time>=rainRoomTiming.end){player.close();return false;}
-    },
-    dispose:()=>room.dispose()
-   });
-  }catch(error){
-   room?.dispose();
-   player.status.textContent='部屋の窓を再生できませんでした。';
+  const player=openSceneArchivePlayer('二人の窓',source);
+  openRainWindow(view,{archive:player,finish:player.close,failed(error){
+   player.stage.replaceChildren();
+   player.status.textContent='二人の窓を再生できませんでした。';
    player.status.hidden=false;
-   console.warn('思い出シアターで部屋の窓を表示できませんでした',error);
-  }
+   console.warn('思い出シアターで二人の窓を再生できませんでした。',error);
+  }});
  }
 };
 window.ImasoraSceneArchiveCapsule=async(player,data)=>{
@@ -64585,13 +64854,19 @@ const homeRoom3D=installHomeRoom3D({loadResources:roomResources,buildCharacter:b
     catch(error){console.warn('雨上がりの思い出を保存できませんでした。',error);}
   },
   openingRoomPending:()=>state.rainStoryRoomV1==='pending',
-  onOpeningRoomFinished:view=>{
-    void rememberScene('opening','rain-room','部屋の窓','雨を待つ街',view);
-    void runHomeItemAction('rain-room',()=>{
-      if(state.rainStoryRoomV1!=='pending')return {changed:false};
-      state.rainStoryRoomV1='watched';
-      return {changed:true};
-    });
+  onOpeningRoomFinished:(view,offerRetry)=>{
+    void rememberScene('opening','rain-room','二人の窓','二人で月を見た夜と、翌朝の約束。',view);
+    const saveWatched=async()=>{
+      const saved=await runHomeItemAction('rain-room',()=>{
+        if(state.rainStoryRoomV1!=='pending')return {changed:false};
+        state.rainStoryRoomV1='watched';
+        return {changed:true};
+      },()=>{
+        if(document.querySelector('[data-screen="home"].active'))window.scrollTo({top:0,behavior:'instant'});
+      },{failureMessage:'第2章の記録を保存できませんでした。ホームで保存をやり直せます。'});
+      if(!saved&&state.rainStoryRoomV1==='pending')offerRetry('第2章を見た記録を保存し直す',saveWatched);
+    };
+    void saveWatched();
   },
   onNavigate:action=>{if(!homeDecorAction(action))handleUserMenu(action);}
 });

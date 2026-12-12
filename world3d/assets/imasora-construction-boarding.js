@@ -1,5 +1,9 @@
 // All construction vehicles use the same small, ground-level driver-door zone.
 // The anchor is outside the actual driver-side step, in the vehicle/cab heading.
+let cabOpeningSound=()=>{};
+export function setCabOpeningSound(play){cabOpeningSound=play;}
+export function playCabOpeningSound(){cabOpeningSound();}
+
 export function atDriverDoor(player,anchor,heading){
  if(!player||!anchor||![player.x,player.z,player.y??0,anchor.x,anchor.z,heading].every(Number.isFinite))return false;
  if(Math.abs((player.y??0)-(anchor.y??0))>.5||Math.abs(player.vy??0)>.1)return false;

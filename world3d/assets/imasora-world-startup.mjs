@@ -25,18 +25,114 @@ export function townTravelNotice(arrival,{town,world,progress}={}){
   if(!coastBuilt&&(route.map==='coast'||!storyAccess)){
     if(town?.rainStoryRoomV1&&!world?.coastSkyDiagramRead&&!storyAccess&&!progress?.islandBriefed){
       if(town.rainStoryRoomV1==='pending')return 'ホームで窓辺の相棒に会おう。';
-      return buildings.includes('arcade')?'ゲームセンターで島の噂を聞こう。':'ゲームセンターを開いて、海辺の住民に会おう。';
+      return buildings.includes('arcade')?'ゲームセンターで海辺の住民に会おう。':'ゲームセンターを開いて、海辺の住民に会おう。';
     }
     return route.map==='coast'?'街づくり工房で橋2を建てよう。':'街づくり工房で橋2を建て、海岸へ行こう。';
   }
   if(route.map==='coast')return '';
   if(!storyAccess){
-    if(!world?.coastSkyDiagramRead)return 'いかだで地図にない島へ渡り、潮の洞窟で空の図を見つけよう。';
+    if(!world?.coastSkyDiagramRead)return town?.rainStoryRoomV1&&!progress?.islandBriefed ? (buildings.includes('arcade')?'ゲームセンターで海辺の住民に会おう。':'ゲームセンターを開いて、海辺の住民に会おう。') : 'いかだで地図にない島へ渡り、潮の洞窟で空の図を見つけよう。';
     if(!progress?.catcher)return 'ゲームセンターでキャッチャーの景品を一つ取って、プレイを終えよう。';
-    return 'ゲームセンターで空駅へ向かう話を聞こう。';
+    return 'ゲームセンターで海辺の住民に洞窟の図を見せよう。';
   }
   return buildings.includes(route.building)?'':'街づくり工房で駅を建てよう。';
 }
+// Shared by the room and the four walkable maps. Only saved story flags advance the objective.
+export function mainStoryObjective(world, town, progress = {}, map = 'home', worksComplete = false, coastHint = '') {
+  const last = world?.rainStoryV1?.at(-1);
+  if (last === 'credits-finished') return '全18章クリア';
+  if (last === 'earth-rain-restored') return 'エンドロールを見届けて、二人のホームへ戻ろう。';
+  if (last === 'repair-trip-return') return '空駅でバルティアに包みを届ける場面が始まります。';
+  if (last === 'amane-water-restored' || world?.rainRepairV1 === 'parcel-received')
+    return map==='sky' ? '空駅でUFOを降り、バルティアに包みを届けよう。' : '両親から預かった包みを持って、UFOで空駅へ帰ろう。';
+  // A return to the station during a visit does not reset any work on Amane.
+  const atStation = map === 'sky' || (map === 'home' && world?.map === 'sky');
+  const onAmane = hint => atStation ? 'UFOでアマネ星へ戻ろう。'+hint : hint;
+  if (amaneRepairObjectives[world?.rainRepairV1]) return onAmane(amaneRepairObjectives[world.rainRepairV1]);
+  if (last === 'cloud-rescue-complete') {
+    const work = world.rainWorksV1;
+    if (!work) return '空駅でバルティアと古い水路の図を広げ、依頼を受けよう。';
+    if (work.cargo?.status === 'loaded') return '接続部を積んだUFOでアマネ星へ向かおう。';
+    if (work.cargo) return '空駅のUFO乗り場で、水路の接続部を2つ積み込もう。';
+    if (worksComplete) return '工事現場で通水試験を終えた接続部を2つ引き渡そう。';
+    if (map === 'construction') return '第15章　工事現場のミッションを進めて、水路の接続部を2つ作ろう。';
+    if (map === 'home' && town && !town.townBuildings?.includes('bridge')) return '第15章　街づくり工房で橋1を建て、工事現場のミッションへ向かおう。';
+    if (map === 'mars') return '第15章　UFOで空駅へ戻り、街の工事現場で接続部づくりのミッションを進めよう。';
+    return '第15章　街の橋1を渡り、工事現場のミッションで水路の接続部を2つ作ろう。';
+  }
+  const inspection = skyInspectionAccess(world, progress);
+  if (inspection) return inspectionObjective(inspection, progress, map);
+  const delivery = waterDeliveryObjectives[world?.rainDeliveryV1];
+  if (delivery) return ['water-loaded','source-matched'].includes(world.rainDeliveryV1) ? delivery : onAmane(delivery);
+  if (world?.rainSkyV1 === 'diagram-matched') return '空駅でバルティアから二便目の水を預かろう。';
+  if (world?.rainSkyV1 === 'changed-wind') return '空駅で風見と雲の向きを洞窟の図と見比べよう。';
+  if (world?.rainAmaneV1 === 'baltia-reported') {
+    if (progress.windBriefed) return '街の駅から空駅に戻り、雲の様子を確かめよう。';
+    if (!progress.triLink && Number.isInteger(town?.monster?.evolutionStage) && town.monster.evolutionStage < 3)
+      return '相棒を開花期まで育て、街のゲームセンターでトライリンクに挑戦しよう。';
+    return progress.triLink ? '街のゲームセンターで、給水を待つ人たちの話を聞こう。' : '街のゲームセンターでトライリンクを遊び、自分で1ゴール決めて試合を終えよう。';
+  }
+  const visit = firstVisitObjectives[world?.rainAmaneV1];
+  if (visit) return ['shortage-seen','sky-landed'].includes(world.rainAmaneV1) ? visit : onAmane(visit);
+  if (world?.rainSkyV1 === 'amane-visited') return onAmane('アマネ星の観測所で、古い資料室の入口を掘り出そう。');
+  if (world?.skyMarsObservatoryClue) return '空駅から一便目のUFOを操縦してアマネ星へ向かおう。';
+  if (world?.rainSkyV1 === 'baseline') return '空駅でバルティアに洞窟の図を見せよう。';
+  if (world?.coastSkyDiagramRead) {
+    if (!progress.catcher) return '街のゲームセンターでキャッチャーの景品を取り、プレイを終えよう。';
+    if (!progress.stationBriefed) return '街のゲームセンターで海辺の住民に洞窟の図を見せよう。';
+    return town && !town.townBuildings?.includes('station') ? '街づくり工房で駅を建てよう。' : '街の駅から列車で空駅へ向かおう。';
+  }
+  if (town?.rainStoryRoomV1 === 'pending') return 'ホームの窓辺で相棒に会おう。';
+  if (town?.monster?.evolutionStage === 0 && !progress.islandBriefed && !town.rainStoryRoomV1) return 'ホームでタネを選び、相棒を迎えよう。';
+  if (map !== 'coast' && !progress.islandBriefed && town) return town.townBuildings?.includes('arcade') ? '街のゲームセンターで海辺の住民に会おう。' : '街づくり工房でゲームセンターを開こう。';
+  if (map !== 'coast' && town) {
+    const notice = townTravelNotice('town-bridge2', {town, world, progress});
+    if (notice) return notice;
+  }
+  if(map==='coast'&&coastHint)return coastHint;
+  if(progress.islandBriefed){
+    if(map==='coast')return '星待ちの桟橋へ行き、いかだで地図にない島を探そう。';
+    if(town?.rainStoryRoomV1==='watched'&&town.rainStorySendoffV1!=='watched'&&
+      typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname))
+      return '街から橋2を渡り、二人で浜から沖を見てみよう。';
+    return '橋2から海岸へ行き、いかだで地図にない島を探そう。';
+  }
+  if(map==='coast')return '海岸で海辺の住民に話を聞こう。';
+  return '海岸で島の話を聞き、いかだで渡って潮の洞窟の空の図を探そう。';
+}
+
+const firstVisitObjectives = {
+  'outer-soil-cleared':'アマネ星の観測所で、資料室の戸口に残った土を掘ろう。',
+  'archive-entry-open':'観測所の古い資料室で、二つの記録を見比べよう。',
+  'records-compared':'観測所の先にあるバルティアの両親の家を訪ねよう。',
+  'parents-visited':'両親の家の外で貯水タンクの窓を確かめよう。',
+  'shortage-seen':'UFOで空駅へ戻り、両親の伝言をバルティアに届けよう。',
+  'sky-landed':'空駅でUFOを降り、両親の伝言をバルティアに届けよう。',
+};
+const waterDeliveryObjectives = {
+  'water-loaded':'水の箱を積んだUFOを操縦して、アマネ星へ向かおう。',
+  'water-landed':'アマネ星の着陸場で、水の箱を一つずつ荷車に下ろそう。',
+  'one-crate':'アマネ星の着陸場で、残りの水の箱を荷車に下ろそう。',
+  'crates-unloaded':'荷車の水をバルティアの両親の家に届けよう。',
+  'water-delivered':'観測所の旧資料室で、水の荷札と洞窟の図を見比べよう。',
+  'source-matched':'UFOで空駅に戻り、着陸して足場を下りよう。',
+};
+const amaneRepairObjectives = {
+  landed:'アマネ星の沢で古い図を広げ、元の取水口を探そう。',
+  surveyed:'沢の取水口で上流側の取水路を掘り出そう。',
+  'upstream-dug':'下流側の取水路も掘り出そう。',
+  dug:'上流用の接続部を台車で運ぼう。',
+  'carrying-upstream':'上流側の取水口に接続部を据えよう。',
+  'upstream-fitted':'下流用の接続部を台車で運ぼう。',
+  'carrying-downstream':'下流側の水路に接続部を据えよう。',
+  fitted:'取水口を開き、水路に沢の水を流そう。',
+  flowing:'水路を東へたどり、浄水設備で水量を測ろう。',
+  measured:'浄水設備を通った水が集落の貯水槽に届くか確かめよう。',
+  'reservoir-filled':'バルティアの両親の家へ行き、水が届いたか確かめよう。',
+  'supply-checked':'両親の家で包みを預かろう。',
+};
+
+
 export function hasTownStationStoryAccess(world,progress){
  return alreadyReachedRainStation(world)||(world?.coastSkyDiagramRead===true&&progress?.catcher===true&&progress.stationBriefed===true);
 }
@@ -139,6 +235,21 @@ export function skyInspectionAccess(world, progress) {
   if (world?.rainStoryV1?.at(-1) !== 'water-delivery-return') return null;
   if (!progress?.originBriefed) return 'arcade';
   return progress.driverBriefed ? 'inspection' : 'driver';
+}
+
+// 第11章で集水所の位置は分かっている。住民から聞くのは四本を見渡せる場所。
+export function inspectionObjective(stage, progress, map) {
+  if (!stage) return '';
+  if (map === 'mars') return 'UFOで空駅へ戻ろう。';
+  if (stage === 'arcade') {
+    const where = map === 'arcade' ? '' : '街のゲームセンターで';
+    return where + (progress.pachicoin
+      ? '海辺の住民に、四本の水路を見渡せる場所を聞こう。'
+      : 'パチコイン落としの賞球を獲得し、プレイを終えよう。');
+  }
+  const route = map === 'sky' ? '' : '街の駅から空駅へ戻り、';
+  if (stage === 'driver') return route + '運転士に点検路へ行くことを伝えよう。';
+  return route + '駅裏の点検路で四本の水路を確かめよう。';
 }
 
 // The old kitchen is west of the archive. Leave a walking lane around its stone bed.

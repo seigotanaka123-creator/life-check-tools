@@ -1,3 +1,4 @@
+import {driveFactor} from './imasora-construction-travel-input.mjs?v=121cw';
 // Roadmap 9-2b1. Finite practice stock, never a normal-world import format.
 // Wheel support and the rendered ramp share gradeHeightAt. No gravity-driven
 // runaway: released controls brake to rest, including on a downhill slope.
@@ -50,7 +51,7 @@ export function stepGradeWorld(s,input,dt){
  require(finite(dt)&&dt>0&&dt<=.05,'走行の時間が不正です。');
  require(['throttle','steer'].every(k=>input[k]===undefined||finite(input[k])&&Math.abs(input[k])<=1),'走行の入力が不正です。');
  const support=gradeSupport(s.course,s.vehicle,s.load);require(support.ok,'安全に支えられた場所から走行してください。');
- const v={...s.vehicle},throttle=input.throttle??0,steer=input.steer??0,load=s.load/48,boost=input.fast===true?1.5:1;
+ const v={...s.vehicle},throttle=input.throttle??0,steer=input.steer??0,load=s.load/48,boost=driveFactor(input);
  // Front rises => positive grade. Ascending slows the heavy truck, downhill
  // has a lower speed ceiling rather than an unbounded gravity acceleration.
  const ascending=Math.max(0,Math.sin(support.pitch)*Math.sign(throttle)),descending=Math.max(0,-Math.sin(support.pitch)*Math.sign(throttle));

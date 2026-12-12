@@ -1,8 +1,8 @@
 import * as THREE from './three.module.min.js';
 import {buildMatureStarCharacter360,disposeMatureCharacterModel} from './imasora-character-360.js?v=120ob';
-import {createCaveDiagramCanvas,paintCaveObservationMark,createRainWaterTagCanvas,WATER_SOURCE_CHART_PIN} from './imasora-coast-tide-cave-view.mjs?v=121ne2-water-label';
+import {createCaveDiagramCanvas,paintCaveObservationMark,createRainWaterTagCanvas,WATER_SOURCE_CHART_PIN} from './imasora-coast-tide-cave-view.mjs?v=121zg-site';
 import {RAIN_WORKS_KIT} from './imasora-construction-guide-data.mjs?v=121n3';
-import {createRainWaterCanister,rainWaterCabinCount,createSkyWaterCart,createRainWorksPart,createRainWorksCratedPart,rainWorksPartMaterials} from './imasora-sky-station-interior.js?v=121ni-amane-haul';
+import {createRainWaterCanister,rainWaterCabinCount,createSkyWaterCart,createRainWorksPart,createRainWorksCratedPart,rainWorksPartMaterials} from './imasora-sky-station-interior.js?v=121zg-site';
 import {createStoryFootPlacement,keepStoryPalmClose,storyWalk} from './imasora-character-360.js?v=121mv-story-palms';
 
 import {addGlideStand} from './imasora-amane-glide-stand.mjs?v=121qw';
@@ -16,6 +16,44 @@ function stageStoryWalk(actor,feet,walk){
     foot.part.rotation.x=foot.x;
   }
   placeStoryFeet(actor,feet,walk,23);
+}
+
+// The authored mouth is drawn in face coordinates. Close its curve around the
+// lips and keep the ink on the cheek surface, even as the actor tilts or turns.
+function setStoryMouthClosed(mouth,amount){
+  if(!mouth)return;
+  const shape=THREE.MathUtils.clamp(amount,0,1);
+  const geometry=mouth.geometry;
+  if(!geometry.morphAttributes.position){
+    if(shape===0)return;
+    const {path,radius,tubularSegments,radialSegments}=geometry.parameters;
+    const points=path.getSpacedPoints(tubularSegments);
+    const lipHeight=new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3()).y;
+    const body=mouth.parent.userData.body;
+    body.updateWorldMatrix(true,false);
+    mouth.updateWorldMatrix(true,false);
+    const direction=new THREE.Vector3(0,0,-1).transformDirection(mouth.matrixWorld);
+    const ray=new THREE.Raycaster(),origin=new THREE.Vector3();
+    const position=geometry.getAttribute('position'),pressed=position.clone();
+    for(const [i,p] of points.entries()){
+      const fromY=p.y,fromZ=p.z;
+      p.y=THREE.MathUtils.lerp(lipHeight,p.y,.10);
+      origin.copy(p);origin.z+=32;
+      ray.set(mouth.localToWorld(origin),direction);
+      const hit=ray.intersectObject(body,false)[0];
+      if(hit)p.z=mouth.worldToLocal(hit.point).z+radius*1.18+.04;
+      // Translate the existing ring as a unit so closing never thins the line.
+      for(let j=0;j<=radialSegments;j++){
+        const v=i*(radialSegments+1)+j;
+        pressed.setY(v,position.getY(v)+p.y-fromY);
+        pressed.setZ(v,position.getZ(v)+p.z-fromZ);
+      }
+    }
+    geometry.morphAttributes.position=[pressed];
+    mouth.updateMorphTargets();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+  mouth.morphTargetInfluences[0]=shape;
 }
 
 export const MARS_LANDSCAPE_REACH = 30000;
@@ -17887,7 +17925,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
   }
   const farewellFaces=[mother,father].map(actor=>{
     const hand=actor.userData.hands?.[0],mouth=actor.getObjectByName('base-expression-mouth');
-    return {hand,handRest:hand?.position.clone(),mouth,mouthHeight:mouth?.scale.y};
+    return {hand,handRest:hand?.position.clone(),mouth};
   });
   let posingFarewell=false;
   label('amane-house','バルティアの両親の家',-452,-296,46);
@@ -18434,7 +18472,10 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     parcel.rotation.y=turn(.20,yaw,lift)*(1-pass)+.18*pass;
 
     const aboveTable=scalar(t,8.71,9.12)*(1-scalar(t,10.28,10.6));
-    for(const {hand} of familyHands.get(mother))hand.position.y+=aboveTable*3.5/mother.scale.y;
+    for(const {hand} of familyHands.get(mother)){
+      hand.position.y+=aboveTable*3.5/mother.scale.y;
+      keepStoryPalmClose(mother,hand);
+    }
     function gripParcel(actor,palm,reach,follow){
       if(!palm||reach<=0)return;
       const offset=parcel.worldToLocal(actor.getWorldPosition(familyAim)).setY(0);
@@ -18452,7 +18493,7 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       gripParcel(hero,familyHands.get(hero)[1]?.hand,scalar(t,12.47,13.20),scalar(t,13.21,13.87));
     }
   }
-  let currentRepair,repairTime=0;
+  let currentRepair,repairTime=0,wetChannelEnd=null;
   function updateRepair(stage,time,activity,film,haul){
     flow.value=time*.001;
     if(stage!==currentRepair){currentRepair=stage;repairTime=time;}
@@ -18462,9 +18503,11 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     headGate.position.y=gateRest+5.6*THREE.MathUtils.smoothstep(water.stream,0,.24);
     const wetLength=waterStrips.length*THREE.MathUtils.smoothstep(water.stream,.11,.84);
     gateFlow.visible=wetLength>.16;
+    wetChannelEnd=null;
     waterStrips.forEach(({mesh,a,b},i)=>{
       const amount=THREE.MathUtils.clamp(wetLength-i,0,1);
       mesh.visible=amount>.005;
+      if(mesh.visible)wetChannelEnd=a[0]+(b[0]-a[0])*amount;
       mesh.scale.x=Math.max(.001,amount);
       mesh.position.set(a[0]+(b[0]-a[0])*amount/2,a[1]+(b[1]-a[1])*amount/2+.19,a[2]);
     });
@@ -18662,7 +18705,6 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     const parents=[mother,father].map(actor=>({actor,rotation:actor.rotation.clone(),
       mouth:actor.getObjectByName('base-expression-mouth'),
       hands:(actor.userData.hands??[]).map(hand=>[hand,hand.position.clone()])}));
-    for(const parent of parents)parent.mouthHeight=parent.mouth?.scale.y;
     const hands=(hero.userData.hands??[]).map(hand=>[hand,hand.position.clone()]);
     const feet=storyFeet(hero);
     const cart=cartRig.cart;
@@ -18888,12 +18930,12 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       }
       poseDeliveryTag(t);
       const glance=scalar(t,24.6,25.5)-scalar(t,28.8,29.6);
-      for(const [i,{actor,mouth,mouthHeight}] of parents.entries()){
+      for(const [i,{actor,mouth}] of parents.entries()){
         const partner=parents[1-i].actor;
         actor.rotation.y=turn(face(actor.position,hero.position),face(actor.position,partner.position),glance*.84);
         actor.rotation.x=.085*glance;
         const worry=scalar(t,18.7,21.4)*(1-.45*scalar(t,22.1,24.4));
-        if(mouth)mouth.scale.y=mouthHeight*(1-.77*worry);
+        setStoryMouthClosed(mouth,.77*worry);
       }
       const portrait=camera.aspect<1;
       if(t>=18.21&&t<19.84&&looseTag){
@@ -18935,9 +18977,9 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
           deliveryTag.visible=!deliveryTagTaken;
         }
         hero.removeFromParent();disposeMatureCharacterModel(hero);canister?.dispose();
-        for(const {actor,rotation,mouth,mouthHeight,hands} of parents){
+        for(const {actor,rotation,mouth,hands} of parents){
           actor.rotation.copy(rotation);
-          if(mouth)mouth.scale.y=mouthHeight;
+          setStoryMouthClosed(mouth,0);
           for(const [hand,rest] of hands)hand.position.copy(rest);
         }
         delivered.forEach(([can],i)=>{const [x,z]=deliveredPositions[i];can.position.set(x,0,z);can.rotation.y=Math.PI/2;can.userData.poseCarryGrip(null);if(home)can.visible=completed;});
@@ -18957,9 +18999,9 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     hero.rotation.order='YXZ';
     group.add(hero);
     const from=new THREE.Vector3(start.x,start.y+floor,start.z);
-    const dining=new THREE.Vector3(-453,floor,-306);
+    const dining=new THREE.Vector3(-448,floor,-309.5);
     const door=new THREE.Vector3(-453,floor,-300);
-    const transforms=[mother,father,pitcher,serving,guestChair].map(prop=>[prop,prop.position.clone(),prop.rotation.clone()]);
+    const transforms=[mother,father,pitcher,serving,guestChair,motherCup].map(prop=>[prop,prop.position.clone(),prop.rotation.clone()]);
     const target=new THREE.Vector3(),other=new THREE.Vector3();
     function nearestHand(actor,point){
       const hand=(actor.userData.hands??[]).reduce((best,next)=>!best||
@@ -18970,23 +19012,132 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     const chairHand=nearestHand(father,guestChair.position);
     const eyes=(mother.userData.faceFeatures??[]).slice(0,2).map(eye=>[eye,eye.scale.y]);
     const mouth=mother.getObjectByName('base-expression-mouth');
-    const mouthHeight=mouth?.scale.y;
     const heroMouth=hero.getObjectByName('base-expression-mouth');
-    const heroMouthHeight=heroMouth?.scale.y;
     const feet=storyFeet(hero);
+    const motherFeet=storyFeet(mother);
     const face=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
     const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
-    const palm=new THREE.Vector3(),correction=new THREE.Vector3();
+    const gripWorld=new THREE.Vector3(),gripLocal=new THREE.Vector3(),palmWorld=new THREE.Vector3();
     function hold(pose,prop,x,y,z,weight,follow=0){
       if(!pose)return;
       const {hand,rest}=pose;
       hand.position.copy(rest);
-      if(weight>0)hand.position.lerp(hand.parent.worldToLocal(prop.localToWorld(target.set(x,y,z))),weight);
-      keepStoryPalmClose(hand.parent,hand);
-      if(follow>0){
-        hand.getWorldPosition(palm);
-        prop.position.addScaledVector(correction.copy(palm).sub(target),follow);
+      if(weight>0){
+        prop.localToWorld(gripWorld.set(x,y,z));
+        hand.position.lerp(hand.parent.worldToLocal(gripLocal.copy(gripWorld)),weight);
       }
+      keepStoryPalmClose(hand.parent,hand);
+
+      if(follow>0){
+        // The hand stays against the body. Move the handle by the remaining
+        // distance, comparing both positions in the object's parent space.
+        prop.parent.worldToLocal(hand.getWorldPosition(palmWorld));
+        prop.parent.worldToLocal(gripLocal.copy(gripWorld));
+        prop.position.addScaledVector(palmWorld.sub(gripLocal),follow);
+      }
+    }
+    // Stage the pour from the guest and the handle. The mother plants her feet
+    // beside the table before lifting the pitcher with her near-side palm.
+    const handleSite=new THREE.Vector3(4.03,1.85,0),lipSite=new THREE.Vector3(-3.66,7.16,0);
+    const pourRest=new THREE.Vector3(-436,tableTop,-331.8),pourYaw=.56;
+    const up=new THREE.Vector3(0,1,0);
+    const handleRest=handleSite.clone().applyAxisAngle(up,pourYaw).add(pourRest);
+    const guestCup=handleRest.clone().add(new THREE.Vector3(-11.45,0,0).applyAxisAngle(up,pourYaw));
+    guestCup.y=tableTop;
+    const servingSpot=mother.position.clone();
+    if(site==='house'){
+      const {hand,rest}=pourHand;
+      hand.position.y=(handleRest.y-1.38-mother.position.y)/mother.scale.y;
+      keepStoryPalmClose(mother,hand);
+      const offset=hand.position.clone().multiply(mother.scale);
+      hand.position.copy(rest);
+      const guestDistance=Math.hypot(dining.x-handleRest.x,dining.z-handleRest.z);
+      const facing=face(handleRest,dining)+Math.asin(offset.x/guestDistance);
+      offset.applyAxisAngle(up,facing);
+      servingSpot.x=handleRest.x-offset.x;servingSpot.z=handleRest.z-offset.z;
+    }
+    const fill=motherCup.getObjectByName('カップに入った水');
+    const fillRest={visible:fill.visible,height:fill.position.y,scale:fill.scale.clone(),material:fill.material};
+    const lipPoint=new THREE.Vector3(),impact=new THREE.Vector3(),segment=new THREE.Vector3();
+    const flowStart=13.13,flowEnd=14.76,travel=.15;
+    let stream=null,reservoir=null;
+    if(site==='house'){
+      const drink=new THREE.MeshPhysicalMaterial({color:0xc2d7d4,roughness:.16,clearcoat:.60,transparent:true,opacity:.68,depthWrite:false});
+      fill.material=drink;
+      stream=new THREE.Mesh(new THREE.CylinderGeometry(.37,.28,1,16,1,true),drink);
+      stream.name='水差しからセハルネのカップに注ぐ水';stream.visible=false;motherCup.add(stream);
+      // Intersect a level water surface with the actual inner wall of the tilted pitcher.
+      const slices=pitcherBody.parameters.segments,geometry=new THREE.BufferGeometry();
+      const indices=[];
+      for(let i=0;i<slices;i++)indices.push(0,1+i,1+(i+1)%slices);
+      geometry.setIndex(indices);
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array((slices+1)*3),3));
+      geometry.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array((slices+1)*3),3));
+      reservoir=new THREE.Mesh(geometry,drink);reservoir.name='食卓の水差しの水面';
+      reservoir.frustumCulled=false;pitcher.add(reservoir);
+    }
+    function levelInPitcher(angle,served){
+      const displayed=reservoir.userData;
+      if(angle===displayed.angle && served===displayed.served)return;
+      displayed.angle=angle;displayed.served=served;
+      const sin=Math.sin(angle),cos=Math.cos(angle),lipY=lipSite.x*sin+lipSite.y*cos;
+      const height=Math.min(5.92-.76*served,lipY-.025);
+      const {points,segments}=pitcherBody.parameters;
+      const wall=pitcherBody.attributes.position,vertices=reservoir.geometry.attributes.position;
+      const normals=reservoir.geometry.attributes.normal;
+      let sumX=0,sumZ=0;
+      for(let i=0;i<segments;i++){
+        // Point 7 is the inside of the rim. The following rings descend to the floor.
+        let upper=i*points.length+7,lower=upper+1;
+        const h=index=>wall.getX(index)*sin+wall.getY(index)*cos;
+        while(lower<(i+1)*points.length-1 && h(lower)>height){upper=lower;lower++;}
+        const u=THREE.MathUtils.clamp((height-h(upper))/(h(lower)-h(upper)),0,1);
+        const x=THREE.MathUtils.lerp(wall.getX(upper),wall.getX(lower),u);
+        const z=THREE.MathUtils.lerp(wall.getZ(upper),wall.getZ(lower),u);
+        vertices.setXYZ(i+1,x,(height-x*sin)/cos,z);
+        normals.setXYZ(i+1,sin,cos,0);sumX+=x;sumZ+=z;
+      }
+      const cx=sumX/segments;
+      vertices.setXYZ(0,cx,(height-cx*sin)/cos,sumZ/segments);normals.setXYZ(0,sin,cos,0);
+      vertices.needsUpdate=true;normals.needsUpdate=true;
+    }
+    function showDrink(time){
+      const served=scalar(time,flowStart,flowEnd),received=scalar(time,flowStart+travel,flowEnd+travel);
+      levelInPitcher(pitcher.rotation.z,served);
+      // The inside tapers from 1.75 to 2.32. At this depth the cup holds half its capacity.
+      const depth=.575*received;
+      fill.visible=received>0;
+      fill.position.y=.63+(4.1-.63)*depth;
+      fill.scale.setScalar((1.75+(2.32-1.75)*depth)/2.08);
+      stream.visible=time>flowStart && time<flowEnd+travel;
+      if(!stream.visible)return;
+      motherCup.worldToLocal(pitcher.localToWorld(lipPoint.copy(lipSite)));
+      impact.set(lipPoint.x*.65,fill.position.y,lipPoint.z*.65);
+      const head=THREE.MathUtils.clamp((time-flowStart)/travel,0,1);
+      const tail=THREE.MathUtils.clamp((time-flowEnd)/travel,0,1);
+      segment.subVectors(lipPoint,impact);
+      stream.position.copy(lipPoint).addScaledVector(segment,-(head*head+tail*tail)/2);
+      const length=segment.length();
+      stream.quaternion.setFromUnitVectors(up,segment.multiplyScalar(1/length));
+      const width=(.26+.74*scalar(time,flowStart,flowStart+.18))*(1-.75*scalar(time,flowEnd-.30,flowEnd));
+      stream.scale.set(width,length*(head*head-tail*tail),width);
+    }
+    function pourForGuest(reach,lift,tilt,time){
+      const {hand,rest}=pourHand;
+      pitcher.position.copy(pourRest);
+      pitcher.rotation.set(0,pourYaw,.40*tilt,'YXZ');
+      gripWorld.copy(handleRest);
+      gripWorld.y+=2.62*lift-1.38;
+      group.localToWorld(gripWorld);
+      hand.parent.worldToLocal(gripLocal.copy(gripWorld));
+      hand.position.copy(rest);
+      hand.position.y+=(gripLocal.y-rest.y)*reach;
+      keepStoryPalmClose(mother,hand);
+      group.worldToLocal(hand.getWorldPosition(palmWorld));
+      group.worldToLocal(pitcher.localToWorld(gripLocal.copy(handleSite)));
+      palmWorld.y+=1.38;
+      if(lift>0)pitcher.position.add(palmWorld.sub(gripLocal));
+      showDrink(time);
     }
     function sampleTank(t,camera){
       hero.position.copy(from);
@@ -19000,14 +19151,23 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
         camera.position.set(-374+1.5*approach,19-3*approach,-284-6*approach);
         camera.lookAt(-382,10.8,-314.1);
       }else{
-        if(heroMouth)heroMouth.scale.y=heroMouthHeight*.48;
+        setStoryMouthClosed(heroMouth,.52);
         camera.position.set(Math.max(from.x+39,-349),20,-311);
         camera.lookAt((from.x-382)/2,11,(from.z-314)/2);
       }
     }
     function sampleHouse(t,camera){
+      motherCup.position.copy(guestCup);
       const enter=scalar(t,.18,2.65),back=scalar(t,19.45,21.95),exit=scalar(t,31.3,34);
       hero.position.copy(from).lerp(dining,enter).lerp(door,back).lerp(from,exit);
+      const approach=scalar(t,9.42,11.05),retreat=scalar(t,17.15,18.82);
+      const reach=scalar(t,11.06,11.56)-scalar(t,16.62,17.12);
+      const lift=scalar(t,11.57,12.75)-scalar(t,15.72,16.55);
+      const byTable=approach-retreat;
+      const motherRest=transforms[0][1];
+      mother.position.copy(motherRest).lerp(servingSpot,byTable);
+      const stepX=servingSpot.x-motherRest.x,stepZ=servingSpot.z-motherRest.z;
+      stageStoryWalk(mother,motherFeet,storyWalk(approach,stepX,stepZ)??storyWalk(retreat,-stepX,-stepZ));
       const followsFather=scalar(t,7.3,8.2)-scalar(t,10.85,11.7)+scalar(t,16.35,17.2)-scalar(t,19,19.45);
       const conversational=turn(face(hero.position,mother.position),face(hero.position,father.position),followsFather);
       let yaw=turn(turn(heading,face(from,dining),scalar(t,0,.42)),conversational,scalar(t,2,2.8));
@@ -19015,9 +19175,9 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       yaw=turn(yaw,face(door,from),scalar(t,31,31.7));
       hero.rotation.set(.11*(scalar(t,30.5,30.85)-scalar(t,30.85,31.25)),turn(yaw,heading,scalar(t,33.35,34)),0);
       stageStoryWalk(hero,feet,walkBetween(enter,from,dining)??walkBetween(back,dining,door)??walkBetween(exit,door,from));
-      const lift=scalar(t,11.57,12.75)-scalar(t,15.72,16.55);
-      const tilt=scalar(t,12.75,13.58)-scalar(t,15.32,16.25);
-      const pause=scalar(t,13.61,14.18)-scalar(t,15.52,16.32);
+      const tilt=.70*scalar(t,12.75,flowStart)+.30*scalar(t,flowStart,14.58)
+        -.16*scalar(t,14.58,14.96)-.84*scalar(t,15.32,16.25);
+      const pause=scalar(t,14.70,14.98)-scalar(t,15.52,16.32);
       const glance=scalar(t,25.72,26.32)-scalar(t,26.85,27.53);
       const servingMove=1-scalar(t,.44,2.48);
       const chairMove=scalar(t,.5,2.12);
@@ -19026,25 +19186,24 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       serving.position.set(-453+7.45*servingMove,10.5+.9*servingMove,-332-1.7*servingMove);
       guestChair.position.x=-487+2.5*(1-chairMove);
       father.position.set(-480-6*byChair,transforms[1][1].y,-350+4.7*byChair);
-      mother.rotation.y=turn(face(mother.position,hero.position),face(mother.position,pitcherRest),lift*.9);
-      mother.rotation.y=turn(mother.rotation.y,face(mother.position,father.position),glance*.57);
-      mother.rotation.x=.051*pause+.033*glance-.028*(scalar(t,10.8,11.17)-scalar(t,11.17,11.64));
+      const guestFacing=face(mother.position,hero.position);
+      const motherYaw=turn(guestFacing,face(mother.position,father.position),glance*.57);
+      const lookAtCup=.032*tilt+.017*pause;
+      mother.rotation.set(lookAtCup+.033*glance,motherYaw,0,'YXZ');
       const plateLook=scalar(t,14.31,15.19)-scalar(t,16.22,16.94);
       father.rotation.y=turn(face(father.position,hero.position),face(father.position,guestPlate.position),plateLook*.85);
       father.rotation.y=turn(father.rotation.y,face(father.position,mother.position),glance*.58);
       father.rotation.x=.067*plateLook+.035*glance;
       stageStoryWalk(father,fatherStoryFeet,storyWalk(reachChair,-6,4.7)??storyWalk(leaveChair,6,-4.7));
-      pitcher.position.copy(pitcherRest).lerp(target.set(-438.2,18.3,-331.9),lift);
-      pitcher.rotation.z=.81*tilt;
-      if(lift>0)hold(pourHand,pitcher,5.0,3.7,0,scalar(lift,0,.33),lift);
-      else hold(pourHand,serving,6.6,2.68,-.35,servingMove,servingMove);
+      pourForGuest(reach,lift,tilt,t);
+      if(byTable===0)hold(pourHand,serving,6.6,2.68,-.35,servingMove,servingMove);
       hold(chairHand,guestChair,-3,17.4,-4.8,byChair);
-      const blink=(scalar(t,13.65,13.78)-scalar(t,13.79,13.95))+(scalar(t,26.28,26.42)-scalar(t,26.46,26.62));
+      const blink=(scalar(t,14.74,14.87)-scalar(t,14.88,15.04))+(scalar(t,26.28,26.42)-scalar(t,26.46,26.62));
       for(const [eye,y] of eyes)eye.scale.y=y*(1-.78*blink-.06*pause);
-      if(mouth)mouth.scale.y=mouthHeight*(1-.55*Math.max(pause,glance));
+      setStoryMouthClosed(mouth,.55*Math.max(pause,glance));
       if(t>=11.57&&t<16.6){
-        camera.position.set(-436,25,camera.aspect<1?-278:-294);
-        camera.lookAt(-437,17.7,-337);
+        camera.position.set(camera.aspect<1?-498:-479,38,-334);
+        camera.lookAt(-437,14,-323);
       }else if(t>=21.95&&t<25.95){
         camera.position.set(camera.aspect<1?-428:-434,23,-344);
         camera.lookAt(-454,12,-300);
@@ -19067,11 +19226,18 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       dispose(){
         hero.removeFromParent();
         disposeMatureCharacterModel(hero);
+        if(stream){
+          stream.removeFromParent();stream.geometry.dispose();
+          reservoir.removeFromParent();reservoir.geometry.dispose();
+          fill.material=fillRest.material;stream.material.dispose();
+          fill.visible=fillRest.visible;fill.position.y=fillRest.height;fill.scale.copy(fillRest.scale);
+        }
         for(const [prop,position,rotation] of transforms){prop.position.copy(position);prop.rotation.copy(rotation);}
         stageStoryWalk(father,fatherStoryFeet,null);
+        stageStoryWalk(mother,motherFeet,null);
         for(const pose of [pourHand,chairHand])if(pose)pose.hand.position.copy(pose.rest);
         for(const [eye,y] of eyes)eye.scale.y=y;
-        if(mouth)mouth.scale.y=mouthHeight;
+        setStoryMouthClosed(mouth,0);
       },
     };
   }
@@ -19198,11 +19364,19 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
       father.rotation.y=THREE.MathUtils.lerp(.73,.29,atDoor);
       mother.rotation.x=.095*lookDown;
       father.rotation.x=.055*lookDown;
-      for(const [i,{hand,handRest,mouth,mouthHeight}] of farewellFaces.entries()){
+      for(const [i,{hand,handRest,mouth}] of farewellFaces.entries()){
         const wave=scalar(time,.1,.9)*(1-scalar(time,1.8,3.75));
         if(hand){hand.position.copy(handRest);if(i===0)hand.position.y+=wave*3.6;keepStoryPalmClose(hand.parent,hand);}
-        if(mouth)mouth.scale.y=mouthHeight*(.66-.50*lookDown);
+        setStoryMouthClosed(mouth,.34+.50*lookDown);
       }
+    },
+    brookLevelAt(x,z){
+      if(wetChannelEnd===null)return 0;
+      const [start,,bank]=waterRoute[0];
+      const dx=x-THREE.MathUtils.clamp(x,start,wetChannelEnd);
+      const distance=Math.hypot(dx,z-bank);
+      const flow=THREE.MathUtils.smoothstep(wetChannelEnd-start,0,8);
+      return flow*(1-THREE.MathUtils.smoothstep(distance,9,70));
     },
     freightArrived(stage){return freightStage===stage&&freightProgress>=1;},
     freightAutoSaveKey(){
@@ -19215,9 +19389,9 @@ export function createAmaneVisitSite({collider,colliderMoved,surface,clearSoil,p
     update(stage,time,delivery,repair,activity=null,film=null,deliveryLine=-1,walker=null,haul=null){
       if(posingFarewell&&deliveryLine<0){
         posingFarewell=false;
-        for(const {hand,handRest,mouth,mouthHeight} of farewellFaces){
+        for(const {hand,handRest,mouth} of farewellFaces){
           if(hand)hand.position.copy(handRest);
-          if(mouth)mouth.scale.y=mouthHeight;
+          setStoryMouthClosed(mouth,0);
         }
       }
       const unopened=!stage||stage==='outer-soil-cleared';

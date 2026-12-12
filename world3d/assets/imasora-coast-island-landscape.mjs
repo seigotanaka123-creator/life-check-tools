@@ -1,7 +1,8 @@
 import {FRUITS,islandTreeRecords,fruitLanding} from './imasora-coast-tree-fruits.mjs?v=120ne';
-import {buildIslandTerrain,finishIslandTerrain} from './imasora-coast-island-terrain.mjs?v=121rg';
+import {buildIslandTerrain,finishIslandTerrain} from './imasora-coast-island-terrain.mjs?v=121zh-quay';
 import {islandRockRecords,readCoastPebbles} from './imasora-coast-pebble-crabs.mjs?v=120nd';
 import * as T from './three.module.min.js';
+import {summitShader} from './imasora-coast-wave-sight.mjs?v=121zb';
 import {COAST_ISLANDS,islandRelief} from './imasora-coast-sea-regions.mjs?v=121rg';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs?v=120mt';
 // Alpha-tested leaf sprays keep the crown open, with visible branches and sky gaps.
@@ -80,6 +81,14 @@ export function createIslandLandscapes({collider=()=>{},now=()=>performance.now(
   const group=new T.Group();group.position.set(i.x,0,i.z);group.name=i.name;root.add(group);
   const sight={value:0},blend={value:0},farMat=islandHaze(terrainMaterial.clone(),sight,blend,true,waterLight,i.id==='tide-island');materials.add(farMat);
   const close=new T.Group(),farGeo=finishIslandTerrain(i,28),far=new T.Mesh(farGeo,farMat);geometries.add(farGeo);group.add(close,far);
+  let swell;
+  if(i.hidden&&waterLight?.waveSight){
+   farGeo.computeBoundingBox();
+   swell={value:new T.Vector4(0,0,farGeo.boundingBox.max.y,0)};
+   const shade=farMat.onBeforeCompile;
+   farMat.onBeforeCompile=shader=>{shade(shader);summitShader(shader,swell);};
+   farMat.customProgramCacheKey=()=> 'uncharted-summit-121za';
+  }
   const title=new T.Group();title.name=i.name;title.position.set(0,islandRelief(i,i.x,i.landingZ),i.landingZ-i.z);title.userData.nearbyName={id:'coast:'+i.id,name:i.name,hx:150,hz:150,height:42};group.add(title);
   const trees=islandTreeRecords(i);
   // Boulder fields follow the coast, not a row of identical polygonal stones.
@@ -88,7 +97,7 @@ export function createIslandLandscapes({collider=()=>{},now=()=>performance.now(
   // of rendering detail or its cache. Unloading a tree can never remove a wall.
   for(const [n,t]of trees.entries())collider(i.x+t.x,i.z+t.z,[5,5],0,'coast-tree-'+i.id+'-'+n,0,{minY:t.y,maxY:t.y+t.h,obstacleHeight:t.y+t.h});
   for(const p of stones){p.solid=collider(p.worldX,p.worldZ,[p.w*1.6,p.w*1.3],0,p.id,0,{minY:p.y,maxY:p.y+p.h*1.4,obstacleHeight:p.y+p.h*1.4});p.home={x:p.x,y:p.y,z:p.z};}
-  islands.push({i,close,far,group,trees,stones,sight,blend,detail:null,lastUsed:0});
+  islands.push({i,close,far,group,trees,stones,sight,blend,swell,detail:null,lastUsed:0});
  }
 
  let pending=null,disposed=false,stamp=0,fruitSource=null,fruitCycle=0,fruitSeasonKey='';const pickedTrees=new Set(),treeBases=new Map();
@@ -137,7 +146,21 @@ export function createIslandLandscapes({collider=()=>{},now=()=>performance.now(
   }
   return wanted;
  }
- function visibility(point){for(const e of islands){const v=coastIslandVisibility(e.i,point,!!e.detail);e.sight.value=v.sight;e.blend.value=v.detail;e.group.visible=v.sight>0;e.close.visible=!!e.detail&&v.detail>0;e.far.visible=v.detail<1;}}
+ function visibility(point){
+  for(const e of islands){
+   const v=coastIslandVisibility(e.i,point,!!e.detail);
+   const rangeSight=e.swell?waterLight.waveSight.value:0;
+   if(e.swell){
+    const u=e.swell.value;
+    u.x=rangeSight;u.w=v.sight;
+    u.y=rangeSight>0?T.MathUtils.smoothstep(Math.hypot(point.x-e.i.x,point.z-e.i.z),6500,10300):0;
+    e.far.frustumCulled=rangeSight<=0;
+   }
+   e.sight.value=rangeSight>0?1:v.sight;e.blend.value=v.detail;
+   e.group.visible=e.sight.value>0;
+   e.close.visible=!!e.detail&&v.detail>0;e.far.visible=v.detail<1;
+  }
+ }
  function update(point){
   if(disposed||!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return;
   request(point);const start=now();let slices=0;

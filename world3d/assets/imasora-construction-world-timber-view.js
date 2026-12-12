@@ -23,7 +23,7 @@ import {fieldExitSafe,fieldRememberGround,fieldWorkOverlaps,fieldGroundTravelPro
 import {nativeDoorTargets,closestNativeDoor,isNativeDoorArrival,completeNativeBoarding,nativeSavedWorkPending} from './imasora-construction-native-door.mjs?v=121d0';
 import {constructionOverlayOpen,openConstructionGuide} from './imasora-construction-overlays.mjs?v=120gm';
 import {bindTravelBoost} from './imasora-construction-travel-input.mjs?v=121d1';
-import {setBoardPrompt} from './imasora-construction-boarding.js';
+import {setBoardPrompt,playCabOpeningSound} from './imasora-construction-boarding.js';
 import {createOrbitLook} from './imasora-world-look-controls.js?v=492';
 import {createVehiclePlayView} from './imasora-construction-vehicle-play-view.js?v=121uz-map-output';
 import {VehicleRestoreSession} from './imasora-construction-vehicle-restore-session.js?v=120pv';
@@ -52,7 +52,10 @@ import{boardBayChoices,startBoardBay,advanceBoardBay,boardBayTerrain,boardBayQui
 export function createWorldTimberController({attachVideoOutput,service,practice=false,preview=false,canResume=()=>true,state,scene,camera,character,shadow,canvas,snapshot,clearInput,onExit,onError,readout,onRestoreRebuild,onKitChange=()=>{}}){
   const presentation=createPresentationCache();let readPresentationRevision=null;
   const loadGuard=createVehicleLoadGuard(()=>practice?null:service.ledger?.world);
-  function acceptLoad(next){if(next.work.rig.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,root.position,fieldHeightAt,next.work.rig.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionTimber',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);return next;}
+  function acceptLoad(next,previous=work){if(next.work.rig.mode==='exiting'&&work.schema===2&&!fieldExitSafe(work.work,root.position,fieldHeightAt,next.work.rig.transition?.side))throw Error('広い床に停めてから降りよう。');const problem=loadGuard('constructionTimber',work,next,{heightAt:fieldHeightAt});if(problem)throw Error(problem);
+    const mode=next.work.rig.mode;
+    if((mode==='boarding'||mode==='exiting')&&mode!==previous.work.rig.mode)playCabOpeningSound();
+    return next;}
   let jumpControl;const jumpInput=createJumpIntent();
   const gait=createConstructionWalkGait(),liftView=createBoardLiftView(scene);
   const bayClock=createActiveWorkClock(),orbit=createOrbitLook();let menuSaveNote='',restoreSession=null,savedWorkAwaitingResume=false;
@@ -398,7 +401,7 @@ export function createWorldTimberController({attachVideoOutput,service,practice=
           let next=enterWorldTimber(work,pose,received());
           if(board){
             if(!fieldExitSafe(next.work,root.position,fieldHeightAt,door.side))throw Error('乗降口の足元に広い平らな場所が必要です。');
-            next=acceptLoad(worldTimberAction(next,'interact',crypto.randomUUID(),received(),externalVolumes(),localHeight));
+            next=acceptLoad(worldTimberAction(next,'interact',crypto.randomUUID(),received(),externalVolumes(),localHeight),next);
             const rig=next.work.loader??next.work.rig;
             if(rig.mode!=='boarding')throw Error(rig.message||'乗降口の通路を空けてください。');
             if(overview)next=completeNativeBoarding(next);

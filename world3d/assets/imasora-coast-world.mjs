@@ -1,9 +1,11 @@
-import {createTideCaveView} from './imasora-coast-tide-cave-view.mjs?v=121rg';
+import {createWaveSight,horizonWaterVertex} from './imasora-coast-wave-sight.mjs?v=121zc';
+import {createTideCaveView} from './imasora-coast-tide-cave-view.mjs?v=121zg-site';
 import {createCoastWildlife} from './imasora-coast-wildlife-view.mjs?v=120oe';
 import {coastSurfaceTexture,coastTree,coastRidgeGeometry,coastTownHouse} from './imasora-coast-scenery-detail.mjs?v=120mt';
 import {coastWave} from './imasora-coast-waves.mjs?v=121rg';
+import {coastBodyPartContact} from './imasora-coast-physics.mjs?v=120nz';
 import {coastOceanTime} from './imasora-coast-tidal-finds.mjs?v=120mx';
-import {createCoastIslandView} from './imasora-coast-island-view.mjs?v=121rg';
+import {createCoastIslandView} from './imasora-coast-island-view.mjs?v=121zh-quay';
 import {SNORKEL} from './imasora-coast-snorkeling.mjs?v=121rg';
 import {createTownBridge} from './imasora-town-bridge.mjs?v=120mt';
 import {batchCoastScenery,splitCoastSurface} from './imasora-coast-static-batches.mjs?v=120id';
@@ -13,18 +15,66 @@ import {createScenicSky} from './imasora-scenic-sky.mjs?v=120kw';
 import * as T from './three.module.min.js';
 import {createTownDetails}from './imasora-town-detail.mjs?v=120pr';
 import {COAST_WAVE_GLSL,coastSeaState,WAVE} from './imasora-coast-waves.mjs?v=121rg';
-import {COAST_PLACES,COAST_WATER_Y,COAST_DOCK_FENDERS,COAST_TOWN_CANAL,coastHeight,coastMainlandHeight,coastShore,coastLighting,coastPierContains} from './imasora-coast-layout.mjs?v=121rg';
+import {COAST_PLACES,COAST_WATER_Y,COAST_DOCK_FENDERS,COAST_TOWN_CANAL,COAST_BREAKWATER,coastBreakwaterContains,coastHeight,coastMainlandHeight,coastShore,coastLighting,coastPierContains} from './imasora-coast-layout.mjs?v=121zg-breakwater';
 import {COAST_HOME_MOOR_POSTS} from './imasora-coast-island-harbors.mjs?v=120lr';
 import {UNCHARTED_ISLAND} from './imasora-coast-geography.mjs?v=120mx';
 import {buildFloweringHeroCharacter360, disposeFloweringCharacterModel} from './imasora-character-360.js';
 
+// The chapter embeds this function from the live coast. Its low collar rests on
+// the same moving surface in both views. It never marks an offshore race gate.
+function createShallowBuoys(group,mat,geometries){
+ const marks=[];
+ for(let x=-820;x<=820;x+=82){
+  if(Math.abs(x-340)<72)continue;
+  marks.push({x,z:coastShore(x)+132});
+ }
+ // A ballast keel, dark waterline, rounded float collar, broad reflective band
+ // and a flat red top. Set the colours per triangle so the stripe stays crisp.
+ const outline=[[0,-1.75],[.96,-1.75],[2.13,-.76],[2.54,-.31],[2.68,.16],
+  [2.68,.38],[2.59,.47],[2.54,.79],[2.31,1.11],[1.49,1.11],
+  [1.42,1.31],[1.23,1.95],[.97,3.32],[.84,3.92],[.76,4.08],[0,4.08]];
+ const base=new T.LatheGeometry(outline.map(([r,h])=>new T.Vector2(r,h)),24);
+ const hull=base.toNonIndexed();base.dispose();
+ // The lifting eye is seated in the top cap. Keep it in the same draw call.
+ const loop=new T.TorusGeometry(.48,.145,6,16);loop.translate(0,4.5,0);
+ const eye=loop.toNonIndexed();loop.dispose();
+ const shape=new T.BufferGeometry();geometries.add(shape);
+ for(const key of ['position','normal']){
+  const a=hull.attributes[key].array,b=eye.attributes[key].array;
+  const values=new Float32Array(a.length+b.length);values.set(a);values.set(b,a.length);
+  shape.setAttribute(key,new T.BufferAttribute(values,3));
+ }
+ const red=new T.Color(0xf03126),white=new T.Color(0xfffdf2),rim=new T.Color(0x18374a);
+ const y=shape.attributes.position,colors=new Float32Array(y.count*3);
+ for(let i=0;i<y.count;i+=3){
+  const h=(y.getY(i)+y.getY(i+1)+y.getY(i+2))/3;
+  const paint=i>=hull.attributes.position.count||h<.47?rim:h>1.95&&h<3.32?white:red;
+  for(let j=0;j<3;j++)paint.toArray(colors,3*(i+j));
+ }
+ hull.dispose();eye.dispose();
+ shape.setAttribute('color',new T.BufferAttribute(colors,3));
+ const mesh=new T.InstancedMesh(shape,mat(0xffffff,{vertexColors:true,roughness:.46}),marks.length);
+ mesh.name='浅瀬の赤白浮標';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const pose=new T.Object3D();
+ function update(t){
+  for(let i=0;i<marks.length;i++){
+   const {x,z}=marks[i],surface=coastWave(x,z,t);
+   pose.position.set(x,surface.height,z);
+   pose.rotation.set((surface.height-coastWave(x,z+2,t).height)*.5,0,
+                     (coastWave(x+2,z,t).height-surface.height)*.5);
+   pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+ }
+ update(0);mesh.computeBoundingSphere();mesh.boundingSphere.radius+=8;
+ group.add(mesh);
+ return {update,dispose(){mesh.dispose()}};
+}
+
 const coastRumors = [
- {id:'shore', name:'海を眺める住民', art:'hero-young-seed-leaf-walk-cute', x:-223, z:155,
-  line:'地図に載ってない島があるって、聞いたことある？'},
- {id:'sailor', name:'航海に詳しい住民', art:'hero-young-seed-river-walk-cute', x:113, z:255,
-  line:'地図には載ってないけど、沖の岩の向こうに島が見える日があるんだよ'},
- {id:'elder', name:'昔の話に詳しい住民', art:'hero-young-seed-walk-walk-cool-b', x:241, z:182,
-  line:'昔、あの島で空を調べてた人がいたそうだよ。潮が引くと、洞窟の入り口が見えるんだって。島まで行ったことはないけどね'}
+ {id:'shore', name:'カニと遊ぶ子', art:'hero-young-seed-leaf-walk-cute', x:-223, z:155},
+ {id:'sailor', name:'風車を持つ船乗り', art:'hero-young-seed-river-walk-cute', x:113, z:255},
+ {id:'elder', name:'古い絵本を読む子', art:'hero-young-seed-walk-walk-cool-b', x:241, z:182}
 ];
 
 function createCoastRumorResidents(parent) {
@@ -42,12 +92,37 @@ function createCoastRumorResidents(parent) {
   return {...info, model, ground, seaHeading};
  });
  function dispose() {
-  for (const {model} of residents) {
+  for (const {model,activity} of residents) {
+   activity?.dispose();
    disposeFloweringCharacterModel(model);
    model.removeFromParent();
   }
  }
  return {residents,dispose};
+}
+
+// The three optional conversations are self-contained. No mandatory order,
+// map pins, progress writes or assumption that the player just saw the island.
+function shoreStory(id,known,again){
+ if(id==='shore')return {
+  action:'砂の絵をのぞく',
+  greeting:known?'ほら、砂にあの島も描き足したよ。カニも見に来たみたい。':
+   again?'さっきの砂の絵、またカニが散歩してるよ。':'桟橋も波も、砂に描いてみたよ。ひとつだけ、地図にないものがあるんだ。',
+  clue:known?'そこ、そこ！　波の向こうに頭だけ出てるのが、あの島。':'波の向こうの、小さな山みたいなの。地図に載ってない島があるんだって。'
+ };
+ if(id==='sailor')return {
+  action:known?'海から桟橋を見る':'桟橋の先を見る',
+  greeting:known?'帰りはあの桟橋を目印にしてるよ。見失ったとき、どうするかって？':
+   again?'波が高いときは、ずっと沖をにらんでると疲れるよ。見るのは、一瞬。':'桟橋から沖を向いて、右ななめ前。波の向こうに、小さな島があるんだ。',
+  clue:known?'海図で「星待ちの桟橋」を選んでみて。岸が近づいたら、海に突き出た桟橋を探すんだ。':'いかだがふわっと上がったら、波の向こうを見て。島のてっぺんが、ちらっと顔を出すよ。'
+ };
+ return {
+  action:'絵本をのぞく',
+  greeting:known?'潮の洞窟の話、こんな古い本にも残ってるんだ。':
+   again?'今度は、石のふちの色も見てみて。':'この絵本、沖の島の話なんだ。洞窟のページがお気に入りなんだよ。',
+  clue:'洞窟の中に、石が六つ浮いてるよ。ページをめくると、一つだけ色が変わるんだ。',
+  reveal:'ほら、乗った石がすこし沈んで、ふちが金色になった！　石の向こうには、光る結晶があるよ。'
+ };
 }
 
 export function createCoastRumorScene({host, canvas, context, clearInput}) {
@@ -61,7 +136,7 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
  const dialog = document.createElement('dialog');
  dialog.className = 'coast-rumor-dialog';
  dialog.setAttribute('aria-labelledby', 'coast-rumor-speaker');
- dialog.innerHTML = '<div id="coast-rumor-speaker"></div><p></p><footer><button type="button" data-listen>沖を眺める</button><button type="button" data-close>閉じる</button></footer>';
+ dialog.innerHTML = '<div id="coast-rumor-speaker"></div><p aria-live="polite"></p><footer><button type="button" data-listen></button><button type="button" data-close>閉じる</button></footer>';
  document.body.append(dialog);
  const speaker = dialog.querySelector('div'), line = dialog.querySelector('p');
  const listen = dialog.querySelector('[data-listen]'), close = dialog.querySelector('[data-close]');
@@ -69,18 +144,35 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
  const cameraPose = new T.PerspectiveCamera();
  let nearby, active, origin, time = 0, phase = 'talk', heading = 0;
  let returnPose;
- const duration = 5.4;
+ let story,leaf=false,known=false;
+ const seen=new WeakSet();
+ let heard=false;
  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+ let listeningTo=null;
+ const attend=()=>{listeningTo=nearby};
+ const release=()=>{listeningTo=null};
+ button.addEventListener('pointerenter',attend);
+ button.addEventListener('pointerdown',attend);
+ button.addEventListener('pointerleave',release);
+ button.addEventListener('pointercancel',release);
+ button.addEventListener('focus',attend);
+ button.addEventListener('blur',release);
 
  function update(dt=0) {
   const c = context();
+  if (dt>0 && c.map==='coast' && !(c.pauseResidents??c.blocked)) {
+   for (const r of c.residents) {
+    const motion=r===active?phase:r===listeningTo?'listen':null;
+    r.activity?.update(dt,c,motion,heading,r===active?time:0,leaf);
+   }
+  }
   if (active) {
    if (!dialog.open || c.map !== 'coast' || c.blocked || !c.residents?.includes(active)) {
     finish();
     return;
    }
    time += dt;
-   if (phase === 'view' && time >= duration) finish();
+   // Reading time belongs to the viewer. Return is always available.
    return;
   }
   nearby = null;
@@ -98,9 +190,10 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
    projection.set(nearby.x, nearby.ground+41, nearby.z).project(c.camera);
    if (projection.z < -1 || projection.z > 1 || Math.abs(projection.x)> .92 || Math.abs(projection.y) > .91) nearby = null;
   }
+  if(listeningTo!==nearby)release();
   button.hidden = !nearby;
   if (nearby) {
-   button.style.left = ((projection.x + 1) * 50) + '%';
+   button.style.left = 'clamp(48px,'+((projection.x+1)*50)+'%,calc(100% - 48px))';
    button.style.top = ((1 - projection.y) * 50) + '%';
    button.setAttribute('aria-label', nearby.name + 'の話を聞く');
   }
@@ -111,15 +204,20 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
   if (!nearby || active) return;
   const c = context();
   active = nearby;
+  release();
   origin = {eye:c.camera.position.clone(), rotation:c.camera.quaternion.clone(), modelYaw:active.model.rotation.y};
   returnPose = {eye:origin.eye.clone(), rotation:origin.rotation.clone()};
   heading = Math.atan2(c.x-active.x,c.z-active.z);
-  active.model.rotation.y = heading;
+  if(!active.activity)active.model.rotation.y = heading;
   time = 0;
   phase = 'talk';
   dialog.dataset.phase = phase;
-  speaker.textContent = active.name;
-  line.textContent = active.line;
+  known=!!c.knowsDiagram;
+  story=shoreStory(active.id,known,seen.has(active.model));leaf=false;
+  dialog.dataset.story=active.id;
+  speaker.textContent=active.name;
+  line.textContent=story.greeting;
+  listen.textContent=story.action;
   listen.hidden = false;
   close.textContent = '閉じる';
   button.hidden = true;
@@ -132,24 +230,35 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
  function lookOut() {
   if (!active) return;
   clearInput();
+  if(phase==='view'){
+   if(active.id!=='elder')return;
+   leaf=!leaf;
+   listen.textContent=leaf?'前の絵に戻す':'ページをめくる';
+   line.textContent=leaf?story.reveal:story.clue;
+   return;
+  }
+  seen.add(active.model);heard=true;
   const {camera} = context();
   origin.eye.copy(camera.position);
   origin.rotation.copy(camera.quaternion);
   time = 0;
   phase = 'view';
   dialog.dataset.phase = phase;
-  listen.hidden = true;
+  listen.hidden = active.id!=='elder';
+  line.textContent=story.clue;
+  if(active.id==='elder')listen.textContent='ページをめくる';
   close.textContent = '戻る';
-  active.model.rotation.y = active.seaHeading;
-  close.focus();
+  if(!active.activity)active.model.rotation.y = active.seaHeading;
+  (listen.hidden?close:listen).focus();
  }
 
  function finish() {
   if (!active) return;
-  active.model.rotation.y = origin.modelYaw;
+  if(!active.activity)active.model.rotation.y = origin.modelYaw;
   const {camera} = context();
   camera.position.copy(returnPose.eye);
   camera.quaternion.copy(returnPose.rotation);
+  dialog.classList.remove('reading');
   active = null;
   origin = null;
   returnPose = null;
@@ -163,20 +272,56 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
   if (!active) return false;
   const {x,z,ground,seaHeading} = active;
   const portrait = camera.aspect < .9;
-  const distance = portrait ? 108 : 83;
-  if (phase === 'talk') {
-   eye.set(x+Math.sin(heading+.42)*distance,ground+32,z+Math.cos(heading+.42)*distance);
-   target.set(x,ground+22,z);
+  const kind=active.id,life=active.activity,si=Math.sin,co=Math.cos;
+  const view=phase==='view'&&(kind!=='elder'||time>.48||reducedMotion.matches);
+  const book=view&&kind==='elder'&&life?.bookRoot;
+  const h=portrait?1.55:1;
+  let blend=reducedMotion.matches?1:T.MathUtils.smoothstep(time,0,.52);
+  if (!view) {
+   if(phase==='view')blend=1;
+   const f=kind==='sailor'?.57:kind==='elder'?-.35:.32;
+   const d=(kind==='elder'?74:81)*h;
+   eye.set(x+si(heading+f)*d,ground+33,z+co(heading+f)*d);
+   target.set(x,ground+(portrait?11:14),z);
+  } else if(kind==='shore'&&life?.sketch){
+   const p=life.sketch.position,crab=life.crab.position;
+   const follow=reducedMotion.matches?0:.13;
+   const tx=p.x+(crab.x-p.x)*follow;
+   eye.set(tx+3,ground+(portrait?156:61),p.z-(portrait?43:22));
+   target.set(tx,ground,p.z-(portrait?5:3.5));
+   blend=reducedMotion.matches?1:T.MathUtils.smoothstep(time,0,1.13);
+  } else if(book){
+   // Cut to the actual paper between the hands. Do not move a camera through
+   // the reader's head or mirror the pictures on a separate screen.
+   const d=portrait?Math.max(112,64/camera.aspect):Math.max(54,63/camera.aspect);
+   eye.set(0,d*.315,d*-.954).applyMatrix4(book.matrixWorld);
+   target.set(0,-d*(portrait?.128:.106),-2).applyMatrix4(book.matrixWorld);
+   blend=1;
   } else {
-   // The offshore bearing comes from the existing island coordinates. Keep the
-   // real horizon and its normal visibility distance throughout the shot.
-   const fx = Math.sin(seaHeading), fz = Math.cos(seaHeading);
-   eye.set(x-fx*92+fz*38,ground+42,z-fz*92-fx*38);
-   target.set(x+fx*500,ground+39,z+fz*500);
+   const pier=COAST_PLACES.find(p=>p.id==='pier');
+   const fx=si(seaHeading),fz=co(seaHeading);
+   const follow=reducedMotion.matches?1:T.MathUtils.smoothstep(time,1.62,5.32);
+   const along=known?-1:1;
+   const px=known?pier.x+fx*(183+101*follow):pier.x+39;
+   const pz=known?pier.z+fz*(183+101*follow):pier.z+48;
+   const wave=coastWave(px,pz,context().waveTime??coastOceanTime());
+   const y=reducedMotion.matches?36:known?44:Math.max(31,wave.height+39)+32*(1-follow);
+   eye.set(px,y,pz);
+   target.set(px+along*fx*445,known?-42:-79,pz+along*fz*445);
+   if(!known){
+    eye.x+=(pier.x+161-eye.x)*(1-follow);
+    eye.z+=(pier.z-174-eye.z)*(1-follow);
+    target.x+=(pier.x-46-target.x)*(1-follow);
+    target.z+=(pier.z+33-target.z)*(1-follow);
+    target.y-=23*(1-follow);
+   }
+   blend=1;
   }
+  cameraPose.up.set(0,1,0);
+  if(book)cameraPose.up.transformDirection(book.matrixWorld);
+  if(kind==='elder'&&dialog.classList.contains('reading')!==!!book)dialog.classList.toggle('reading',!!book);
   cameraPose.position.copy(eye);
   cameraPose.lookAt(target);
-  const blend = reducedMotion.matches ? 1 : T.MathUtils.smoothstep(time,0,phase==='talk'? .6 : 1.25);
   camera.position.lerpVectors(origin.eye,eye,blend);
   camera.quaternion.slerpQuaternions(origin.rotation,cameraPose.quaternion,blend);
   return true;
@@ -186,12 +331,9 @@ export function createCoastRumorScene({host, canvas, context, clearInput}) {
  close.addEventListener('click',finish);
  dialog.addEventListener('cancel',event=>{event.preventDefault();finish();});
  dialog.addEventListener('close',finish);
- return {update,cameraFrame,get open(){return !!active;}};
+ return {update,cameraFrame,get open(){return !!active;},get heard(){return heard;}};
 }
 
-const vertex=`
-varying vec3 vWorld;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const hash=`
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}`;
@@ -240,12 +382,70 @@ function reefLightShafts(uniforms,waterLight){
  const shafts=new T.Mesh(geo,mat);shafts.name='水面から届く光';shafts.visible=false;shafts.frustumCulled=false;
  return shafts;
 }
-export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},reserved=[],pebbleState}={}){
+export function addCoastBreakwater({box,cyl,mat,stoneTexture,roof,collider,surface}){
+ // Use the same rotated footprint for the model, the foot / swim sweep and
+ // the raft solver. An axis-aligned Box3 here would seal off the open water
+ // on either side of the bend. The stem is founded below the actual seabed.
+ const mole=COAST_BREAKWATER;
+ const facingStone=mat(0x827769,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.34});
+ const coping=mat(0xc0b7a4,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.14});
+ for(const [i,span] of mole.spans.entries()){
+  const {x,z,length,rotation}=span,id='coast-breakwater-'+i;
+  // The two coping stones overlap at the elbow. Offset the second by a
+  // small amount to keep their horizontal faces from flickering.
+  const top=mole.topY+i*.04;
+  const course=(width,depth,lo,hi,material,name)=>{
+   const mesh=box(width,hi-lo,depth,x,(lo+hi)/2,z,material);
+   mesh.rotation.y=rotation;mesh.name=name;
+   collider(x,z,[width,depth],rotation,name,0,{minY:lo,maxY:hi,obstacleHeight:hi});
+  };
+  course(mole.width,length+2,mole.baseY,mole.shoulderY,facingStone,id);
+  course(mole.capWidth,length+1,mole.shoulderY,top,coping,id+'-cap');
+  surface({id,buildingId:id,x,z,rotation,halfX:mole.capWidth/2,halfZ:(length+1)/2,height:top});
+ }
+ const light=mole.light,beaconRed=mat(0xc44f37),lens=mat(0xffdf89,{emissive:0xf8993f,emissiveIntensity:.82});
+ // A stone foot supports the seaward half of the beacon beyond the cap.
+ cyl(7,7,12.7-mole.baseY,light.x,(mole.baseY+12.7)/2,light.z,facingStone);
+ cyl(4,6,25.3,light.x,25.35,light.z,beaconRed);
+ cyl(5,5,1,light.x,38.5,light.z,roof);
+ cyl(4.7,4.7,2.6,light.x,40.3,light.z,lens);
+ cyl(3.2,5,.8,light.x,42,light.z,beaconRed);
+ collider(light.x,light.z,[14,14],0,'coast-breakwater-beacon',0,{minY:mole.baseY,maxY:42.4,obstacleHeight:42.4});
+}
+
+// Older saves may have a boat or a swimmer where the wall stands now.
+// Decide only on loading the coast. Never relocate them or put the wall
+// back in the middle of a trip. Use the actual hull pose, including roll.
+export function coastBreakwaterClear({sea,actor,saved}={}){
+ const prior=saved?.map==='coast'?saved.position:null;
+ const onTop=p=>p&&p.y>=COAST_BREAKWATER.topY-.08&&coastBreakwaterContains(p.x,p.z);
+ const restoringTop=onTop(prior)&&actor&&Math.hypot(prior.x-actor.x,prior.z-actor.z)<.1;
+ const players=[restoringTop?null:actor,prior];
+ const busy=(x,z,rotation,halfX,halfZ,maxY)=>{
+  const c=Math.cos(rotation),s=Math.sin(rotation);
+  for(const point of players){
+   if(!point||point.y>=maxY-.08||onTop(point))continue;
+   const dx=point.x-x,dz=point.z-z;
+   const u=Math.max(0,Math.abs(c*dx-s*dz)-halfX),v=Math.max(0,Math.abs(s*dx+c*dz)-halfZ);
+   if(u*u+v*v<20*20)return true;
+  }
+  const body={offsetX:0,offsetZ:0,halfX,halfZ,minY:COAST_BREAKWATER.baseY,maxY};
+  return sea?.parts?.some(p=>coastBodyPartContact(p,body,{x,y:0,z},rotation,0)?.intersects);
+ };
+ for(const span of COAST_BREAKWATER.spans){
+  if(busy(span.x,span.z,span.rotation,COAST_BREAKWATER.capWidth/2,span.length/2+1,COAST_BREAKWATER.topY))return false;
+ }
+ const {x,z}=COAST_BREAKWATER.light;
+ return !busy(x,z,0,7,7,42.4);
+}
+
+export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},reserved=[],pebbleState,breakwaterLoad}={}){
  const group=new T.Group();group.name='imasora-coast-open-world';
  const forage=createCoastForageView(group,{collider});
  const rumors=createCoastRumorResidents(group);
  const toys=null;
- const waterLight={active:{value:0},time:{value:0},strength:{value:0},surface:{value:COAST_WATER_Y}};
+ const readWave=createWaveSight();
+ const waterLight={waveSight:{value:0},active:{value:0},time:{value:0},strength:{value:0},surface:{value:COAST_WATER_Y}};
  const islands=createCoastIslandView({collider,surface,pebbleState,waterLight});group.add(islands.root);
  const cave=createTideCaveView({collider,surface,ceiling});group.add(cave.root);
  const materials=new Set(),geometries=new Set(),textures=new Set(),scenery=[];
@@ -283,7 +483,7 @@ export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},
  let grainSeed=47;for(let i=0;i<grain.data.length;i+=4){grainSeed=(Math.imul(grainSeed,1664525)+1013904223)>>>0;const g=223+(grainSeed%31);grain.data[i]=grain.data[i+1]=grain.data[i+2]=g;grain.data[i+3]=255;}
  grainContext.putImageData(grain,0,0);const grainTexture=new T.CanvasTexture(grainCanvas);grainTexture.wrapS=grainTexture.wrapT=T.RepeatWrapping;grainTexture.repeat.set(84,60);grainTexture.colorSpace=T.SRGBColorSpace;textures.add(grainTexture);landMat.map=grainTexture;landMat.needsUpdate=true;
 
- const uniforms={...lightUniforms(),time:{value:0},waveTime:{value:0},oceanPhase:{value:new T.Vector4()},raftLight:{value:new T.Vector3()},raftForward:{value:new T.Vector2()},raftGlow:{value:0},night:{value:0},lampGlow:{value:0},warmReflection:{value:new T.Color(WARM_LIGHT.reflection)},lampSources:{value:Array.from({length:4},()=>new T.Vector2())},reflectionCount:{value:0},sunDir:{value:new T.Vector3()},snorkelActive:{value:0},snorkelUnderwater:waterLight.active,snorkelPoint:{value:new T.Vector2()},underwaterFog:{value:new T.Color()},underwaterUpper:{value:new T.Color()},underwaterLower:{value:new T.Color()}};
+ const uniforms={offshoreSwell:{value:new T.Vector2()},...lightUniforms(),time:{value:0},waveTime:{value:0},oceanPhase:{value:new T.Vector4()},raftLight:{value:new T.Vector3()},raftForward:{value:new T.Vector2()},raftGlow:{value:0},night:{value:0},lampGlow:{value:0},warmReflection:{value:new T.Color(WARM_LIGHT.reflection)},lampSources:{value:Array.from({length:4},()=>new T.Vector2())},reflectionCount:{value:0},sunDir:{value:new T.Vector3()},snorkelActive:{value:0},snorkelUnderwater:waterLight.active,snorkelPoint:{value:new T.Vector2()},underwaterFog:{value:new T.Color()},underwaterUpper:{value:new T.Color()},underwaterLower:{value:new T.Color()}};
  // The horizon and the suspended water share these colours, so the
  // underwater distance fades continuously instead of ending in a blue wall.
  const waterColours=[0x5bb1ad,0x356f7f,0x2f6178,0x203f60,0xc0ead7,0x90bace,0x468c83,0x284f63].map(c=>new T.Color(c));
@@ -310,7 +510,7 @@ export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},
    return;
   }`);
  group.add(atmosphere.sky);
- const waterMat=new T.ShaderMaterial({side:T.DoubleSide,forceSinglePass:true,uniforms,vertexShader:vertex,fragmentShader:`
+ const waterMat=new T.ShaderMaterial({side:T.DoubleSide,forceSinglePass:true,uniforms,vertexShader:horizonWaterVertex,fragmentShader:`
  precision highp float;varying vec3 vWorld;varying vec3 vWaterNormal;uniform float time,night,lampGlow,raftGlow,snorkelActive,snorkelUnderwater;uniform vec4 oceanPhase;uniform vec3 raftLight;uniform vec2 raftForward,snorkelPoint;uniform vec3 top,horizon,sea,deep,sun,sunDir,warmReflection,underwaterFog,underwaterUpper;uniform vec2 lampSources[4];uniform float reflectionCount;
  ${hash}
  void main(){
@@ -344,7 +544,9 @@ export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},
   float crest=smoothstep(.055,.22,1.-surfaceNormal.y)*smoothstep(-2.,11.,vWorld.y);
   col=mix(col,mix(vec3(.93,.98,.96),vec3(.35,.52,.66),night),max(foam*(.3+.7*b),crest*.72));
   col+=(a+b-1.)*.018;
-  float haze=smoothstep(1700.,7000.,length(cameraPosition.xz-p));col=mix(col,horizon,haze*.85);
+  float fogDistance=length(cameraPosition.xz-p);
+  float haze=smoothstep(1700.,7000.,fogDistance);
+  col=mix(col,mix(horizon,deep,.23*smoothstep(2500.,7000.,fogDistance)),haze*.79);
   if(!gl_FrontFacing){
    if(snorkelUnderwater>.5){
     float depth=max(0.,vWorld.y-cameraPosition.y),ripple=.5+.5*sin(p.x*.064+p.y*.034+time*.91+a*2.6);
@@ -360,11 +562,9 @@ export function createCoastWorld({collider=()=>{},surface=()=>{},ceiling=()=>{},
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- // The visible near-water surface and the rigid bodies use the same waves.
- // Keep the far sea flat; only the small playable ribbon needs subdivisions.
- waterMat.vertexShader=waterMat.vertexShader.replace('varying vec3 vWorld;', 'varying vec3 vWorld;varying vec3 vWaterNormal;').replace('void main(){', 'void main(){vWaterNormal=vec3(0.,1.,0.);');
+ // The surrounding tiles carry the offshore swell. The playable water below shares the hull solver.
  materials.add(waterMat);const oceanRoot=new T.Group();group.add(oceanRoot);const flatWater=[];
- for(const [w,d,x,z]of[[4000,18000,0,11000],[4000,18000,0,-11000],[18000,40000,11000,0],[18000,40000,-11000,0]]){const m=add(new T.PlaneGeometry(w,d),waterMat,x,COAST_WATER_Y,z,oceanRoot);m.rotation.x=-Math.PI/2;flatWater.push(m);}
+ for(const [w,d,x,z]of[[4000,18000,0,11000],[4000,18000,0,-11000],[18000,40000,11000,0],[18000,40000,-11000,0]]){const m=add(new T.PlaneGeometry(w,d,w/250,d/250),waterMat,x,COAST_WATER_Y,z,oceanRoot);m.rotation.x=-Math.PI/2;flatWater.push(m);}
  uniforms.waterCenter={value:new T.Vector2()};
  const waveMat=waterMat.clone();waveMat.uniforms=uniforms;waveMat.vertexShader=`#define COAST_LIVE_CLOCK
 uniform float waveTime;uniform vec2 waterCenter;varying vec3 vWorld;varying vec3 vWaterNormal;${COAST_WAVE_GLSL}
@@ -395,6 +595,8 @@ uniform float waveTime;uniform vec2 waterCenter;varying vec3 vWorld;varying vec3
  }
  const townDetails=createTownDetails({houses:townHouses,wallMaterials:townMaterials,roofMaterial:roof,streets:[{x:0,z:-568,w:1990,d:28,connector:{x:-192,z:-526,w:52,d:60}}]});group.add(townDetails.group);
  const ridge=add(coastRidgeGeometry(),mat(0xffffff,{vertexColors:true}),0,0,0);ridge.name='連なる海岸の山並み';
+ const breakwater=coastBreakwaterClear(breakwaterLoad);
+ if(breakwater)addCoastBreakwater({box,cyl,mat,stoneTexture,roof,collider,surface});
  // The star pier is a real continuous floor over the water.
  box(50,3,315,340,-1.5,342.5,wood);box(128,3,102,340,-1.5,551,wood);
  surface({id:'coast-pier',buildingId:'coast-pier',x:340,z:342.5,halfX:25,halfZ:157.5,height:0});
@@ -436,8 +638,7 @@ uniform float waveTime;uniform vec2 waterCenter;varying vec3 vWorld;varying vec3
  const pools=createLightPools(group,lampPoints,deckHeight);pools.strength(0);
  const reflections=lampPoints.filter(p=>p.z>=200).sort((a,b)=>b.z-a.z).slice(0,4);uniforms.reflectionCount.value=reflections.length;reflections.forEach((p,i)=>uniforms.lampSources.value[i].set(p.x,p.z));
  // Buoys visibly identify the boundary of safe paddling; the sand is still real.
- const buoyMat=mat(0xf6d091);
- for(let x=-820;x<=820;x+=82){if(Math.abs(x-340)<72)continue;const z=coastShore(x)+132;add(new T.SphereGeometry(2.4,10,7),buoyMat,x,COAST_WATER_Y+1,z);}
+ const shallowBuoys=createShallowBuoys(group,mat,geometries);
 
  // The dedicated raft workshop is on dry sand beside the pier approach.
  const shop=new T.Group();shop.name='いかだ工房';shop.position.set(420,coastHeight(420,240),240);shop.userData.nearbyName={id:'coast:raft-upgrades',name:'いかだ工房',hx:40,hz:30,height:60};group.add(shop);
@@ -461,13 +662,17 @@ uniform float waveTime;uniform vec2 waterCenter;varying vec3 vWorld;varying vec3
  const wildlife=createCoastWildlife({uniforms});group.add(wildlife.root);
  let lastDate=-Infinity,lastHour=null,lastPhase='',disposed=false;
  const mixColour=(k,a,b,t)=>uniforms[k].value.set(a[k]).lerp(new T.Color(b[k]),t);
- function update({camera,scene,sun,hemi,time=performance.now(),waveTime=coastOceanTime(),date=new Date(),actor=null,raft=null,snorkeling=false,wildlifePaused=false,watchWhale=true}){
+ function update({camera,scene,sun,hemi,time=performance.now(),waveTime=coastOceanTime(),date=new Date(),actor=null,raft=null,aboard=false,snorkeling=false,wildlifePaused=false,watchWhale=true}){
   if(disposed)return;atmosphere.update(camera,time);
   uniforms.waveTime.value=waveTime;
+  shallowBuoys.update(waveTime);
   uniforms.snorkelActive.value=snorkeling?1:0;if(actor)uniforms.snorkelPoint.value.set(actor.x,actor.z);
   for(const material of[waterMat,waveMat])if(material.transparent!==!!snorkeling){material.transparent=!!snorkeling;material.depthWrite=!snorkeling;material.needsUpdate=true;}
   const sea=coastSeaState(0,0,waveTime);uniforms.oceanPhase.value.set((waveTime*WAVE.speed)%(Math.PI*2),(waveTime*WAVE.speed2)%(Math.PI*2),sea.tide,sea.offshoreLevel);
   for(const surface of flatWater)surface.position.y=COAST_WATER_Y+sea.tide;
+  const offshore=readWave(aboard&&!snorkeling?raft:null,waveTime);
+  waterLight.waveSight.value=offshore.range;
+  uniforms.offshoreSwell.value.set(offshore.range,offshore.crest);
   actorPoint.copy(actor??camera.position);
   const cx=Math.round(actorPoint.x/80)*80,cz=Math.round(actorPoint.z/80)*80;oceanRoot.position.set(cx,0,cz);uniforms.waterCenter.value.set(cx,cz);
   for(const patch of wavePatches){patch.position.x=cx;patch.position.z=cz;patch.updateMatrix();}islands.update(actorPoint);
@@ -518,6 +723,6 @@ uniform float waveTime;uniform vec2 waterCenter;varying vec3 vWorld;varying vec3
   else if(scene.userData.snorkelFog){Object.assign(scene.fog,scene.userData.snorkelFog);delete scene.userData.snorkelFog;scene.fog.color.copy(uniforms.horizon.value);scene.background.copy(uniforms.horizon.value);}
   wildlife.update({camera,time,waveTime,date,actor:actorPoint,raft,level:coastSeaState(actorPoint.x,actorPoint.z,waveTime).level,waterY:COAST_WATER_Y+sea.tide,paused:wildlifePaused||(typeof document!=='undefined'&&document.hidden),watchWhale});
  }
- function dispose(){if(disposed)return;disposed=true;rumors.dispose();townDetails.dispose();wildlife.dispose();townBridge.dispose();halos.dispose();pools.dispose();forage.dispose();islands.dispose();cave.dispose();atmosphere.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());group.removeFromParent();}
- return {group,forage,toys,cave,wildlife,residents:rumors.residents,pebbles:islands.pebbles,trees:islands.trees,prepare:islands.prepare,update,dispose,get phase(){return lastPhase;},places:COAST_PLACES};
+ function dispose(){if(disposed)return;disposed=true;rumors.dispose();shallowBuoys.dispose();townDetails.dispose();wildlife.dispose();townBridge.dispose();halos.dispose();pools.dispose();forage.dispose();islands.dispose();cave.dispose();atmosphere.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());group.removeFromParent();}
+ return {group,forage,toys,cave,wildlife,breakwater,residents:rumors.residents,pebbles:islands.pebbles,trees:islands.trees,prepare:islands.prepare,update,dispose,get phase(){return lastPhase;},places:COAST_PLACES};
 }

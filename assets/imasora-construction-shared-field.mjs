@@ -1,3 +1,4 @@
+import {driveFactor} from './imasora-construction-travel-input.mjs?v=121cw';
 // Shared-field planning primitives. No game save, inventory, or legacy origin is
 // changed here. Existing works must keep their world coordinates on migration.
 export const FIELD = Object.freeze({minX:-5900,maxX:5900,minZ:-1800,maxZ:1800});
@@ -131,7 +132,7 @@ export function steerVehicleClearOfContact(vehicle,{throttle,steer,dt,halfWidth,
 
 export function sharedVehicleStep(v,input,dt,{obstacles=[],canSupport=()=>true}={}){
  if(!Number.isFinite(dt)||dt<0||dt>.05||![v.x,v.z,v.heading,v.speed,v.steering,v.travel].every(Number.isFinite)||![input.throttle??0,input.steer??0].every(n=>Number.isFinite(n)&&Math.abs(n)<=1))throw Error('車両の入力を確認してください。');
- const approach=(a,b,n)=>a<b?Math.min(b,a+n):Math.max(b,a-n),n={...v},throttle=input.throttle??0,factor=input.fast?2:1;
+ const approach=(a,b,n)=>a<b?Math.min(b,a+n):Math.max(b,a-n),n={...v},throttle=input.throttle??0,factor=driveFactor(input);
  n.steering=approach(n.steering,-(input.steer??0)*.47,dt*1.8);n.speed=approach(n.speed,input.brake?0:throttle*(throttle>=0?180:86.4)*factor,dt*(input.brake?305:throttle?125*factor:70));
  const distance=n.speed*dt,angle=distance*2*Math.tan(n.steering)/49,count=Math.max(1,Math.ceil(Math.abs(distance)/.5),Math.ceil(Math.abs(angle)/.008));let blocked=false;
  // Corners and interior wheels, with swept steps. Both seats stay in the cab.

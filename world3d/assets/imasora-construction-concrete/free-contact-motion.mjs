@@ -1,4 +1,5 @@
 import * as T from '../three.module.min.js';
+import {playCabOpeningSound} from '../imasora-construction-boarding.js';
 import {PAINT_REMOVE_COLOR} from './free-paint-removal.mjs?v=120dm';
 import {freeCell} from './free-build-state.mjs?v=120pv';
 import {newFreeReceipt,assertFreeReceipt,assertPaintAccess,paintPatch,vehiclePoint,walkPath,walkingSurface,walkingSegmentBlocked} from './free-contact.mjs?v=120pv';
@@ -103,7 +104,7 @@ export function createFreeContactMotion({a,p,root,actor,model,hand,feet,vehicles
    if(finished)return true;
    if(model.position.distanceTo(modelPosition)>1e-5||model.scale.distanceTo(modelScale)>1e-5||model.quaternion.angleTo(modelRotation)>1e-5)throw Error('キャラクターの位置が変わったため作業を止めました。');
    phase+=Math.min(.05,Math.max(0,dt))*10;const s=stages[stage];tools.clear();
-   if(!started){progress=0;started=true;render(s,0);verifyBoarding(s.kind==='door');return false;}
+   if(!started){progress=0;started=true;render(s,0);verifyBoarding(s.kind==='door');if(s.kind==='door'&&s.from===0&&s.to!==0)playCabOpeningSound();return false;}
    progress=Math.min(1,progress+Math.min(.05,Math.max(0,dt))/s.duration);render(s,progress);verifyBoarding(s.kind==='door');
    if(progress===1){stage++;started=false;if(stage===stages.length){
     resetFeet();if(vehicle)actor.quaternion.copy(a.type==='FREE_BOARD'?boarding.ground.rotation:landingRotation);else actor.rotation.y=endPose.heading;root.updateMatrixWorld(true);

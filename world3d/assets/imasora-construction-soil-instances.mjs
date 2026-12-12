@@ -71,10 +71,30 @@ function rockSurfaceColor(x,z,tint,color){
  color.setHSL(.082+variation*.003,.23,.38+variation*.008);
  return [color.r*tint[0],color.g*tint[1],color.b*tint[2]];
 }
-function exposedSoilGeometry(chunk,blocks,tint,surface){
+// Retain ranges into the existing GPU upload's CPU buffers. Only the cut
+// cell and its six neighbours can gain or lose exposed faces.
+const surfaceRanges=new WeakMap();
+function exposedSoilGeometry(chunk,blocks,tint,surface,changedCells){
+ const previous=chunk.mesh?.geometry,cache=surfaceRanges.get(previous);
+ const reusable=cache&&cache.tint===tint&&cache.surface===surface;
+ const ranges=new Map();
  const color=new THREE.Color();
  const positions=[],normals=[],indices=[],colors=tint?[]:null;
- for(const {cell,bits} of chunk.members.values()){
+ for(const [key,{cell,bits}] of chunk.members){
+  const first=positions.length/3,indexStart=indices.length;
+  const old=reusable&&!changedCells.has(key)&&cache.ranges.get(key);
+  if(old){
+   const [start,end,from,to]=old,offset=first-start;
+   if(start!==end){
+    const attrs=previous.attributes;
+    positions.push(...attrs.position.array.subarray(start*3,end*3));
+    normals.push(...attrs.normal.array.subarray(start*3,end*3));
+    if(colors)colors.push(...attrs.color.array.subarray(start*3,end*3));
+    for(let i=from;i<to;i++)indices.push(previous.index.array[i]+offset);
+   }
+   ranges.set(key,[first,positions.length/3,indexStart,indices.length]);
+   continue;
+  }
   for(const [axis,dir] of AXES.entries()){
    for(const normal of [-1,1]){
     const next=cell.slice();
@@ -128,6 +148,7 @@ function exposedSoilGeometry(chunk,blocks,tint,surface){
     }
    }
   }
+  ranges.set(key,[first,positions.length/3,indexStart,indices.length]);
  }
  if(!positions.length)return null;
  const geometry=new THREE.BufferGeometry();
@@ -136,6 +157,7 @@ function exposedSoilGeometry(chunk,blocks,tint,surface){
  if(colors)geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  geometry.setIndex(indices);
  geometry.computeBoundingSphere();
+ surfaceRanges.set(geometry,{ranges,tint,surface});
  return geometry;
 }
 
@@ -169,11 +191,14 @@ export function createSoilSurfaceLayer(parent,material){
    if(disposed)throw Error('土の表示は終了しています。');
    const cap=(rock?.layers??[rock]).find(r=>r?.surface)?.surface??null;
    if(lastBlocks===next&&cap===lastCap)return;
-   const dirty=new Set();
+   const dirty=new Set(),changedCells=new Set();
    if(lastBlocks&&cap!==lastCap)for(const key of chunks.keys())dirty.add(key);
    lastCap=cap;
    function needsFaces(cell){
-    const [x,,z]=cell;
+    const [x,y,z]=cell;
+    if(lastBlocks)for(const [dx,dy,dz] of [[0,0,0],[-1,0,0],[1,0,0],[0,-1,0],[0,1,0],[0,0,-1],[0,0,1]]){
+     changedCells.add(blockKey(x+dx,y+dy,z+dz));
+    }
     // Changing a grain on a chunk boundary can uncover a face on a neighbour.
     for(const [dx,dz] of [[0,0],[-1,0],[1,0],[0,-1],[0,1]])dirty.add(chunkKey(x+dx,z+dz));
    }
@@ -196,11 +221,11 @@ export function createSoilSurfaceLayer(parent,material){
    for(const key of dirty){
     const chunk=chunks.get(key);
     if(!chunk)continue;
-    removeMesh(chunk);
-    if(!chunk.members.size){chunks.delete(key);continue;}
+    if(!chunk.members.size){removeMesh(chunk);chunks.delete(key);continue;}
     const [cx,cz]=key.split(',').map(n=>Number(n)*TERRAIN_CHUNK_SIZE*8),span=TERRAIN_CHUNK_SIZE*8;
     const layer=rock&&(rock.layers??[rock]).find(r=>cx+span>=r.x0*2&&cx<=(r.x0+r.width)*2&&cz+span>=r.z0*2&&cz<=(r.z0+r.depth)*2),tint=layer?.tint;
-    const geometry=exposedSoilGeometry(chunk,blocks,tint,layer?.surface);
+    const geometry=exposedSoilGeometry(chunk,blocks,tint,layer?.surface,changedCells);
+    removeMesh(chunk);
     if(!geometry)continue;
     if(tint&&!layer?.surface&&!quarryMaterial)quarryMaterial=createConstructionEarthMaterial({color:material.color,vertexColors:true});
     if(layer?.surface&&!capMaterial)capMaterial=createConstructionEarthMaterial({vertexColors:true,naturalRock:true});

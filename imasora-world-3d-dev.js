@@ -1,3 +1,4 @@
+import {createStationRollingStock} from './assets/imasora-town-detail.mjs?v=121zh-solids';
 import {installWorldColour} from './assets/imasora-world-colour.mjs?v=120pp';
 import{chooseVehicleHeight,createSurfaceUpperBound,createVehicleSurfaceIndex}from'./assets/imasora-construction-vehicle-elevation.mjs?v=121te-foot-support';
 import {coastTerrainBodySamples,coastTerrainBodyFloor,coastTerrainBodyBlocked,coastTerrainBodyContact} from './assets/imasora-coast-terrain-contact.mjs?v=120mx';
@@ -13,7 +14,7 @@ const coastCrabCamera=createCoastCrabCamera();
 const coastGroundCamera=createCoastGroundCamera();
 import {createCoastRewardsUI} from './assets/imasora-coast-rewards-ui.mjs?v=121gy';
 import {createCoastRigUI} from './assets/imasora-coast-rig-ui.mjs?v=121gy';
-import {positionCoastCrewCharacter} from './assets/imasora-coast-crew-character.mjs?v=120oc';
+import {positionCoastCrewCharacter,coastRowingHands} from './assets/imasora-coast-crew-character.mjs?v=120oc';
 import {createCoastLandmarkControls} from './assets/imasora-coast-landmark-controls.mjs?v=120od';
 import {COAST_TOYS} from './assets/imasora-coast-landmark-play.mjs?v=120io';
 let coastLandmarks=null;
@@ -25,10 +26,11 @@ import {createConstructionBridgeUI} from './assets/imasora-construction-bridge-u
 let constructionTownBridge=null,constructionBridgeUI=null,constructionSurroundings=null;
 import{createCoastForageUI}from'./assets/imasora-coast-forage-ui.mjs?v=120ps';
 import {createSkyCloudGround, skyRaceEntryZ, skyRaceShoreContains} from './assets/imasora-sky-cloud-ground.mjs?v=121it-race-island';
-import {createSkyMapAtmosphere,createSkyWindObservation} from './assets/imasora-sky-map-atmosphere.mjs?v=121n2';
+import {createSkyMapAtmosphere,createSkyWindObservation} from './assets/imasora-sky-map-atmosphere.mjs?v=121zk-sky-story';
 let skyWindObservation=null;
-import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121rg';
-import {createTideCaveObservation,createCaveDiagramCanvas,tideCaveObservationStand} from './assets/imasora-coast-tide-cave-view.mjs?v=121ne2-water-label';
+import {createCoastWorld,createCoastRumorScene} from './assets/imasora-coast-world.mjs?v=121zj-buoy';
+import {createBeachActivity} from './assets/imasora-coast-resident-life.mjs?v=121zb-wave-crest';
+import {createTideCaveObservation,createCaveDiagramCanvas,tideCaveObservationStand} from './assets/imasora-coast-tide-cave-view.mjs?v=121zg-site';
 let coastRumors = null;
 let coastObservation = null;
 let coastSkyDiagramRead = false;
@@ -36,7 +38,10 @@ let skyMarsObservatoryClue = false;
 import {createCoastUI} from './assets/imasora-coast-ui.mjs?v=120ni';
 import {createCoastPlayController} from './assets/imasora-coast-physics-controls.mjs?v=121t0-graphics-recovery';
 import {coastCarryClearAt,coastCarryClearanceBatch} from './assets/imasora-coast-carry-clearance.mjs?v=120nu';
-import {coastHeight,coastWalkingHeight,coastCanWade,coastPierContains} from './assets/imasora-coast-layout.mjs?v=121rg';
+import {coastHeight,coastWalkingHeight,coastCanWade,coastPierContains,coastBreakwaterContains} from './assets/imasora-coast-layout.mjs?v=121zg-breakwater';
+import {coastSeaState,coastWave} from './assets/imasora-coast-waves.mjs?v=121rg';
+import {coastRigSpec} from './assets/imasora-coast-rig.mjs?v=120mx';
+import {worldPoint as coastPointToWorld} from './assets/imasora-coast-physics.mjs?v=120nz';
 import {createCaveCrossingUI} from './assets/imasora-coast-cave-crossing-ui.mjs?v=121gy';
 let caveCrossing=null;
 let skyCloudGround=null,skyAtmosphere=null,constructionAtmosphere=null,coastWorld=null,coastUI=null,coastForageUI=null,coastRigUI=null,coastRewardsUI=null,coastPlay=null,worldSun=null,worldHemi=null;
@@ -47,7 +52,7 @@ import './assets/imasora-autosave.js?v=121e3';
 import {createConstructionAutoSaveGate} from './assets/imasora-construction-autosave-key.mjs?v=121ed';
 import {bindJumpButton,SKY_JUMP_VELOCITY,SKY_JUMP_GRAVITY,releasedJumpVelocity,createTravelAcceleration} from './assets/imasora-construction-locomotion.mjs?v=121qx';
 import {trackConstructionOverlay} from './assets/imasora-construction-overlays.mjs?v=120gm';
-import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121sf-summit-approach';
+import {constructionCourse,constructionMission,constructionVehicleUnlocked,CONSTRUCTION_MISSIONS,RAIN_WORKS_JOBS,RAIN_WORKS_KIT,rainWorksCutZones,rainWorksDepositRecorded,rainDumpArrivalRoute,CONSTRUCTION_MISSION_INTRO_MS,constructionMissionIntroText,advanceConstructionMissionIntro,showConstructionIntroCue,celebrateGameEvent} from './assets/imasora-construction-guide-data.mjs?v=121yq-bucket-lift';
 import {installConstructionMissionAccess} from './assets/imasora-construction-shared-field.mjs?v=120ey';
 
 import {createCharacterJumpAction} from './assets/imasora-character-jump-action.mjs?v=120lt';
@@ -59,7 +64,7 @@ import {constructionContactCacheRevision} from './assets/imasora-construction-co
 import {createNativeDoorNavigator,closestNativeDoor} from './assets/imasora-construction-native-door.mjs?v=121cr';
 import {createDoorGroundProbe,createDoorSurfaceReader} from './assets/imasora-construction-door-ground.mjs?v=120ez';
 import {createConcreteVehicleProbe} from './assets/imasora-construction-concrete/workshop-fence.mjs?v=121tc-workshop-contact';
-import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121uz-map-output';
+import {createWorldPlayerUI} from './assets/imasora-world-player-ui.mjs?v=121zb-map-sound';
 import {readWorldTownProfile,slopeFromCloud,townReturnUrl,saveThenReturnToTown} from './assets/imasora-world-town-return.mjs?v=121y9';
 import {createHeldDashButton,bindContextSpaceAction} from './assets/imasora-hold-dash.mjs?v=120od';
 import {concreteWorldPreview,concreteWorldProfileCheck} from './assets/imasora-construction-concrete/world-contract.mjs?v=116';
@@ -124,13 +129,15 @@ function updateNearbyNames(){
 let constructionBuildingGroundProbe=null,constructionBuildingGroundSource=null;
 import {isResettableBuilding} from './assets/imasora-world-map-reset-store.js?v=120pv';
 import {createLookControls} from './assets/imasora-world-look-controls.js?v=492';
-import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,alreadyReachedRainStation,townArrivalRoute,townTravelNotice,rainArcadeProgress,canStartRainWindChapter,markRainArcadeScene,rainFirstDepartureSeen,rainIntakeSurveySeen,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121sp-intake-archive';
+import {buildWorldSceneSteps,shouldApplyTownArrival,completedTownArrivalUrl,alreadyReachedRainStation,townArrivalRoute,townTravelNotice,rainArcadeProgress,canStartRainWindChapter,mainStoryObjective,markRainArcadeScene,rainFirstDepartureSeen,rainIntakeSurveySeen,skyInspectionAccess} from './assets/imasora-world-startup.mjs?v=121zg-site';
 
 import * as THREE from "./assets/three.module.min.js";
 import {createStoryFootPlacement,keepStoryPalmClose,storyWalk} from './assets/imasora-character-360.js?v=121mv-story-palms';
 const placeDepartureGuideFeet=createStoryFootPlacement(THREE);
 import {observeWorldCanvasSize} from './assets/imasora-world-canvas-size.js?v=121ea';
-import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121uz-map-output';
+import {warmArrivalScoop} from './assets/imasora-construction-fragment-scoop.mjs?v=121yr-smooth-scoop';
+import {setCabOpeningSound} from './assets/imasora-construction-boarding.js';
+import {createWorldTransportPlayController} from './assets/imasora-construction-transport-play-view.mjs?v=121yu-cab';
 import {openSavedTransportWork} from './assets/imasora-construction-transport-runtime.mjs?v=121fa';
 import {createTransportMigrationView} from './assets/imasora-construction-transport-migration-view.mjs?v=120pv';
 import {createWorldTransportSceneBridge} from './assets/imasora-construction-transport-site-view.mjs?v=121t3-reservation-index';
@@ -141,10 +148,10 @@ import {ExcavationAuthoritySession,excavationAuthorityPreview} from './assets/im
 import {ExcavationLedgerSession,excavationLedgerPreview} from './assets/imasora-construction-excavation-session.js?v=120pv';
 import {createUfoFlightSurveyView} from './assets/imasora-ufo-flight-survey.js?v=464';
 import {WorldSaveService,WorldAuthorityStore,worldSaveMode,WORKSHOP_MATERIAL_KEY,ExcavationAuthorityStore,ConstructionProfileProjectPreviewStore} from './assets/imasora-world-save-service.js?v=121u0-vehicle-storeys';
-import {createWorldTimberController} from './assets/imasora-construction-world-timber-view.js?v=121uz-map-output';
-import {createWorldSoilController} from './assets/imasora-construction-world-soil-view.js?v=121uz-map-output';
+import {createWorldTimberController} from './assets/imasora-construction-world-timber-view.js?v=121yu-cab';
+import {createWorldSoilController} from './assets/imasora-construction-world-soil-view.js?v=121yu-cab';
 import {soilStartupResume} from './assets/imasora-construction-soil-startup.mjs?v=120pv';
-import {createWorldWaterController} from './assets/imasora-construction-world-water-view.js?v=121uz-map-output';
+import {createWorldWaterController} from './assets/imasora-construction-world-water-view.js?v=121yu-cab';
 import {DELIVERY_SITES,DELIVERY_SIZE,deliveryAccess,chooseDeliverySite} from './assets/imasora-construction-delivery.js?v=456';
 import {createConstructionDeliveryDock,createConstructionDeliveryMenu} from './assets/imasora-construction-delivery-view.js?v=121ew';
 import {createWorldShopOverlay,createWorldSaveErrorUI} from './assets/imasora-world-shop-overlay.js?v=121gg';
@@ -153,10 +160,10 @@ import { createMaterialBookContact } from './assets/imasora-space-material-catal
 import { createSpaceMaterialBook, disposeSpaceMaterialBook, MATERIAL_BOOK_SIZE } from './assets/imasora-space-material-book.js?v=120ds';
 import { createConstructionGround, disposeConstructionGround } from './assets/imasora-construction-ground.js?v=121gj';
 import { createMarsSky, updateMarsSky } from './assets/imasora-mars-sky.js?v=121mx-amane-stars';
-import { amaneSurface, createMarsLandscape, createAmaneGround, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES, createAmaneIntakePlan, canTalkToAmaneRoadResident, amaneStorageProgress } from './assets/imasora-mars-landscape.js?v=121sp-intake-plan';
+import { amaneSurface, createMarsLandscape, createAmaneGround, disposeMarsLandscape, createAmaneVisitSite, createAmaneVisitActions, createAmaneRepairActions, AMANE_REPAIR_SITES, createAmaneIntakePlan, canTalkToAmaneRoadResident, amaneStorageProgress } from './assets/imasora-mars-landscape.js?v=121zg-site';
 import {isRaceCommandEvent} from './assets/imasora-race-controls.mjs?v=121t3-input-release';
 import {GLIDE_APPROACH,GLIDE_GATE,GLIDE_STAND,glideTrailContains,glideTrailHeightAt,inGlideBoardingArea} from './assets/imasora-amane-glide-stand.mjs?v=121qw';
-import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyWorksBriefing,createSkyStationMeeting,createSkyFirstReturn,createSkySecondReturn,createSkyDriverHandoff,addStationFreightCrates,createSkyWaterLoading,createSkyWaterCart,createRainWaterCanister,rainWaterCabinCount,STATION_LATCH_SECONDS,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING,createRainWorksCratedPart,rainWorksPartMaterials } from './assets/imasora-sky-station-interior.js?v=121sj-story-and-construction';
+import { createSkyStationActivities,addSkyStationInterior, skyStationRampHeightAt, updateSkyStationCutaway,addSkyStationInspectionWorks,createSkyRescuePlayback,createSkyWorksBriefing,createSkyFirstReturn,createSkySecondReturn,createSkyDriverHandoff,addStationFreightCrates,createSkyWaterLoading,createSkyWaterCart,createRainWaterCanister,rainWaterCabinCount,createSkyDeliveryFarewell,SKY_DELIVERY_FAREWELL_SECONDS,SKY_RESCUE_ENTRY,SKY_RESCUE_EXIT,SKY_RESCUE_EXIT_HEADING,createRainWorksCratedPart,rainWorksPartMaterials } from './assets/imasora-sky-station-interior.js?v=121zg-site';
 import { interplanetaryRoute, interplanetaryForward, planetDeparturePath, planetSurfaceArrival } from './assets/imasora-ufo-interplanetary-route.js?v=20260905-return-v416';
 import {
   WHITE_MICHI_ROAD_SABER_REN_ID,
@@ -189,13 +196,14 @@ let worldSaveService=null,worldShopOverlay=null,worldSaveErrorUI=null,worldBoote
 const archiveSceneId=new URLSearchParams(location.search).get('sceneArchivePreview');
 const localAmanePreview = ['127.0.0.1','localhost'].includes(location.hostname) ? new URLSearchParams(location.search) : null;
 const amanePreviewPositions={
+  amaneBrookPreview:{x:-637,z:-244,heading:Math.PI},
   amaneIntakePreview:{x:-678.8,z:-224,heading:Math.PI},
   amaneResidentsPreview:{x:-453,z:-282,heading:Math.PI},
   glideStandPreview:GLIDE_APPROACH,
 };
 const amanePreviewStart=Object.entries(amanePreviewPositions).find(([key])=>localAmanePreview?.get(key)==='1')?.[1];
 const coastControlsPreview=['127.0.0.1','localhost'].includes(location.hostname)
-  ? ['raft','snorkel'].find(activity=>activity===new URLSearchParams(location.search).get('coastControls')) : undefined;
+  ? ['raft','snorkel','shore','sailor','elder','cave'].find(activity=>activity===new URLSearchParams(location.search).get('coastControls')) : undefined;
 let archiveWorldRecord=null;
 let worldPlayerUI=null,transportMigrationUI=null;
 let worldMapMenu=null,mapMenuLoading=false,mapMenuReadError='',mapResetPoint=null,mapResetPending=null,mapMovePreviewGroup=null;
@@ -568,6 +576,8 @@ const UFO_SEATED_BODY_TILT = .14;
 const UFO_FLIGHT_FORWARD_SPEED = 13;
 const UFO_FLIGHT_LIFT_SPEED = 8;
 const UFO_FLIGHT_TURN_SPEED = .82;
+const ufoMobilityPreview = ['localhost','127.0.0.1'].includes(location.hostname)
+  && new URLSearchParams(location.search).get('ufoMobilityPreview') === '1';
 // 宇宙マップでは、同じ入力でも広い空間を移動しやすいように、
 // UFOの並進速度（前後・左右・上昇下降）だけを通常時の11倍にする。
 // 旋回速度と長押し加速は通常の操作感を維持する。
@@ -583,6 +593,7 @@ const UFO_SPACE_FREE_FLIGHT_TURN_MULTIPLIER = 1.65;
 // 左右・上下はGが掛かる機体の「軌道補正」として遅く、慣性を伴わせる。
 // ルート所要時間を勝手に縮めず、体感は画角・機体姿勢・相対操作量で高める。
 const UFO_FORWARD_SCROLL_LAUNCH_SECONDS = 3.8;
+const UFO_DEPARTURE_VISUAL_SECONDS = 1.65;
 const UFO_FORWARD_SCROLL_LAUNCH_CLIMB_WORLD = 330;
 // アマネ星到着は大気圏へ触れた瞬間に画面を切り替えず、地球離脱と対になる
 // 降下カットを経由してアマネ星マップへ着地する。各距離モードの総所要時間は
@@ -708,6 +719,9 @@ const UFO_FORWARD_SCROLL_PICKUP_CONTACT_MAX_RECOIL = 340;
 const UFO_FORWARD_SCROLL_PICKUP_VISUAL_SCALE = 1.32;
 const UFO_FORWARD_SCROLL_REWARD_FEED_LIMIT = 3;
 const UFO_FORWARD_SCROLL_REWARD_FEED_LIFETIME_MS = 3200;
+// The crystal impact has an audible tail through 0.65 s, followed by silence.
+const UFO_CRYSTAL_REWARD_DELAY_MS = 720;
+const UFO_PICKUP_REVEAL_DELAY_MS = 320;
 // 大型の実体恒星はエネルギー星として扱う。小型の回収星とは別の見た目・
 // 当たり半径を持つが、3発で破壊するという射撃ルールは共通にする。
 const UFO_FORWARD_SCROLL_ENERGY_STAR_REGISTRATION_RANGE = 18400;
@@ -2338,9 +2352,10 @@ async function openMapRace({ fromSkyRaceInvitation = false } = {}) {
     if (sky && ['127.0.0.1','localhost'].includes(destination.hostname) && destination.port==='8765') {
       const available=await fetch(destination,{method:'HEAD'}).then(response=>response.ok,()=>false);
       if (!available) {
-        enteringSkyRace=false;
-        showToast("この試写からスロープスタイルを読み込めませんでした。");
-        return false;
+        destination.port='8877';
+        destination.pathname='/sky-sports/index.html';
+        destination.searchParams.set('materialHome',new URL('/construction-material-delivery.html',location.href).href);
+        destination.searchParams.set('returnWorld','8765');
       }
     }
     if (worldSaveService.mode !== "readonly") {
@@ -2734,7 +2749,13 @@ function addCloudCluster(parent, x, z, scale = 1, tint = 0xf6fbff) {
 
 function makeGround(config,holes=[]) {
   if(config.decoration.coastOpenWorld){
-    coastWorld=createCoastWorld({collider:addRotatedCollider,surface:registerPhysicsFloor,ceiling:addRotatedCeiling,reserved:buildItemsForMap(),pebbleState:coastPebbles?.snapshot()??worldSaveService?.ledger?.world.coastPebbles});
+    const saved=worldSaveService?.ledger?.world;
+    const breakwaterLoad={
+      sea:coastPlay?.snapshot()??saved?.coastPhysics,
+      actor:state.map==='coast'?{x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z}:null,
+      saved
+    };
+    coastWorld=createCoastWorld({collider:addRotatedCollider,surface:registerPhysicsFloor,ceiling:addRotatedCeiling,reserved:buildItemsForMap(),pebbleState:coastPebbles?.snapshot()??saved?.coastPebbles,breakwaterLoad});
     scene.fog=new THREE.Fog(config.palette.fog,1800,6500);
     // The expanded islands expose distant waterlines. A 0.1 near plane wastes
     // depth precision there and makes sea/shore fragments fight for the same
@@ -5820,15 +5841,10 @@ function buildSkyTrain(structure) {
   const group = new THREE.Group();
   // 街の発展マップの正式鉄道レイヤーに合わせた配色。
   // 3D照明で青が黒ずまないよう、ごく弱い自己発光で原画の彩度を保つ。
-  const blue = physicalMaterial(0x0d63bd, .24, .54, 0x052d63, .18);
-  const blueLight = physicalMaterial(0x247fd1, .24, .48, 0x07386f, .16);
   const blueDark = physicalMaterial(0x082f6d, .34, .5, 0x031633, .1);
   const gold = physicalMaterial(0xf0b63b, .2, .8, 0x704000, .14);
   const goldBright = physicalMaterial(0xffd45d, .18, .78, 0x8a4f00, .16);
   const silver = physicalMaterial(0xd7d5cb, .27, .7);
-  const purple = physicalMaterial(0x782272, .3, .5, 0x2e082b, .08);
-  const dark = physicalMaterial(0x17202c, .38, .62);
-  const glass = physicalMaterial(0x38b9bd, .13, .3, 0x0d5f68, .58);
   const wood = physicalMaterial(0x694625, .9, .02);
 
   // 空駅から車両へ自然に続く実物大の乗降ホーム。
@@ -5870,87 +5886,6 @@ function buildSkyTrain(structure) {
   group.add(platformCanopy);
   addBarrelRoofGrid(group, 42, 27.8, 11, 48, 150, 4.2, gold);
 
-  const addWheel = (x, z, radius = 4) => {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 2, 24), dark);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(x, radius + 1.3, z);
-    wheel.castShadow = true;
-    group.add(wheel);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * .52, radius * .52, 2.35, 20), blueDark);
-    hub.rotation.z = Math.PI / 2;
-    hub.position.set(x + Math.sign(x) * .18, radius + 1.3, z);
-    group.add(hub);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius * .64, .5, 9, 24), gold);
-    rim.rotation.y = Math.PI / 2;
-    rim.position.set(x + Math.sign(x) * 1.05, radius + 1.3, z);
-    group.add(rim);
-    const axle = new THREE.Mesh(new THREE.CylinderGeometry(radius * .15, radius * .15, 2.7, 14), goldBright);
-    axle.rotation.z = Math.PI / 2;
-    axle.position.set(x + Math.sign(x) * 1.18, radius + 1.3, z);
-    group.add(axle);
-  };
-  const addTrainWindow = (x, y, z, width = 7.2, height = 7.2) => {
-    const outward = Math.sign(x) || 1;
-    addBox(group, [1, height + 2.2, width + 2.2], [x, y, z], blueDark);
-    addBox(group, [1.16, height, width], [x + outward * .18, y, z], glass);
-    [-1, 1].forEach(side => {
-      addBox(group, [1.35, height + 1.2, .65], [x + outward * .34, y, z + side * width / 2], gold);
-    });
-    addBox(group, [1.35, .65, width + 1.25], [x + outward * .34, y + height / 2, z], gold);
-    addBox(group, [1.35, .65, width + 1.25], [x + outward * .34, y - height / 2, z], gold);
-    addBox(group, [1.42, .5, width - .5], [x + outward * .42, y, z], silver);
-  };
-  const addSideCrest = (x, y, z, scale = 1) => {
-    const outward = Math.sign(x) || 1;
-    const crestX = x + outward * .74;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2 * scale, .5 * scale, 9, 28), goldBright);
-    ring.rotation.y = Math.PI / 2;
-    ring.position.set(crestX, y, z);
-    group.add(ring);
-    const stem = addBox(group, [.8 * scale, 6.7 * scale, .7 * scale], [crestX + outward * .08, y - .25 * scale, z], goldBright);
-    stem.rotation.x = -.03;
-    [-1, 1].forEach(side => {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1.45 * scale, 14, 9), goldBright);
-      leaf.scale.set(.5, 1.15, .7);
-      leaf.position.set(crestX + outward * .12, y + .8 * scale, z + side * 2.05 * scale);
-      leaf.rotation.x = side * .72;
-      group.add(leaf);
-    });
-    const crownLeaf = new THREE.Mesh(new THREE.SphereGeometry(1.55 * scale, 14, 9), goldBright);
-    crownLeaf.scale.set(.5, 1.35, .7);
-    crownLeaf.position.set(crestX + outward * .12, y + 2.25 * scale, z);
-    group.add(crownLeaf);
-  };
-  const addCar = (z, length, rearCar = false) => {
-    // 青い車体、濃紺の腰板、金の骨組み、銀縁の丸屋根を原画どおり積層。
-    addBox(group, [24, 18, length], [0, 15, z], blue);
-    addBox(group, [24.8, 5.3, length + .5], [0, 9.5, z], blueDark);
-    addBox(group, [25.7, 1.9, length + 1.2], [0, 7, z], purple);
-    addBox(group, [25.9, 1.05, length + 1.5], [0, 8.25, z], gold);
-    addBox(group, [25.4, .8, length + 1], [0, 23.9, z], silver);
-    const roof = new THREE.Mesh(makeBarrelRoofGeometry(26, length + 2, 8), blueLight);
-    roof.position.set(0, 24, z);
-    roof.castShadow = true;
-    group.add(roof);
-    addBarrelRoofGrid(group, 0, 24, z, 26, length + 2, 8, gold);
-    [-12.35, 12.35].forEach(x => {
-      [-length * .34, -length * .11, length * .12].forEach(dz => addTrainWindow(x, 17, z + dz));
-      addBox(group, [1.2, 15.8, 1.35], [x + Math.sign(x) * .16, 15, z - length * .47], gold);
-      addBox(group, [1.2, 15.8, 1.35], [x + Math.sign(x) * .16, 15, z + length * .47], gold);
-      addBox(group, [1.25, .9, length - 1.8], [x + Math.sign(x) * .18, 11.2, z], gold);
-      addSideCrest(x, 16.3, z + length * .34, rearCar ? .92 : .78);
-    });
-    [-length * .31, length * .31].forEach(dz => {
-      addWheel(-12.2, z + dz, 3.8);
-      addWheel(12.2, z + dz, 3.8);
-    });
-    if (rearCar) {
-      [-10.5, 10.5].forEach(x => [-length / 2 + 2, length / 2 - 2].forEach(dz => addStationFinial(group, x, 31, z + dz, purple, goldBright, 10)));
-      [-10.5, 10.5].forEach(x => addBox(group, [1, 3.2, length - 5], [x, 34.3, z], purple));
-      addBox(group, [22, 1.1, 1.1], [0, 35.6, z + length / 2 - 2], goldBright);
-    }
-  };
-
   // 正式レイヤーと同じ直線線路。列車の長さとは分離し、視界の霧へ
   // 完全に溶ける距離まで前後へ延ばして、見える場所に終端を作らない。
   const trackLength = Math.max(SKY_TRACK_VISIBLE_LENGTH, Number(structure.trackLength) || 0);
@@ -5978,94 +5913,7 @@ function buildSkyTrain(structure) {
 
   // ここより後で追加する車両本体だけを、線路・ホームとは独立して反転する。
   // マップ上の進行方向へ合わせても、駅側に接続したホームの位置は変えない。
-  const rollingStockStart = group.children.length;
-
-  // 後方2客車と連結蛇腹。
-  addCar(30, 48, false);
-  addCar(82, 48, true);
-  [5, 56].forEach(z => {
-    addBox(group, [20, 17, 5], [0, 15, z], dark);
-    for (let y = 9; y <= 21; y += 3) addBox(group, [21, .7, 5.8], [0, y, z], silver);
-  });
-
-  // 機関室。
-  addBox(group, [24, 20, 37], [0, 16, -24], blue);
-  addBox(group, [24.8, 5, 37.5], [0, 9.5, -24], blueDark);
-  addBox(group, [25.7, 1.2, 38], [0, 7.2, -24], gold);
-  const cabRoof = new THREE.Mesh(makeBarrelRoofGeometry(26, 39, 8), blueLight);
-  cabRoof.position.set(0, 26, -24);
-  cabRoof.castShadow = true;
-  group.add(cabRoof);
-  addBarrelRoofGrid(group, 0, 26, -24, 26, 39, 8, gold);
-  [-12.35, 12.35].forEach(x => {
-    [-10, 3].forEach(dz => addTrainWindow(x, 18, -24 + dz, 8, 9));
-    addSideCrest(x, 15.3, -8.5, .55);
-    [-11, 11].forEach(dz => addWheel(x, -24 + dz, 4));
-  });
-
-  // 蒸気機関車本体。
-  const boiler = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 43, 30), blueLight);
-  boiler.rotation.x = Math.PI / 2;
-  boiler.position.set(0, 16, -62);
-  boiler.castShadow = true;
-  group.add(boiler);
-  [-76, -64, -52, -42].forEach(z => {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(9.35, .75, 10, 30), gold);
-    band.position.set(0, 16, z);
-    group.add(band);
-  });
-  const nose = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 3.5, 30), goldBright);
-  nose.rotation.x = Math.PI / 2;
-  nose.position.set(0, 16, -84.8);
-  group.add(nose);
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(8.7, 8.7, 1.5, 30), blueDark);
-  face.rotation.x = Math.PI / 2;
-  face.position.set(0, 16, -86.9);
-  group.add(face);
-  const starShape = new THREE.Shape();
-  for (let index = 0; index < 10; index += 1) {
-    const radius = index % 2 ? 2.6 : 5.4;
-    const angle = -Math.PI / 2 + index * Math.PI / 5;
-    const sx = Math.cos(angle) * radius;
-    const sy = Math.sin(angle) * radius;
-    if (!index) starShape.moveTo(sx, sy); else starShape.lineTo(sx, sy);
-  }
-  starShape.closePath();
-  const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape), gold);
-  star.position.set(0, 16, -87.8);
-  group.add(star);
-  [-12.3, 12.3].forEach(x => [-75, -62, -49].forEach(z => addWheel(x, z, z === -62 ? 5.6 : 4.7)));
-  [-12.8, 12.8].forEach(x => addBox(group, [1.6, 1.8, 34], [x, 7, -62], gold));
-  // 原画の側面にある金の蒸気管と連結ロッド。
-  [-1, 1].forEach(side => {
-    addBox(group, [1.25, 1.25, 38], [side * 10.05, 13, -62], goldBright);
-    const rod = addBox(group, [1.35, 1.25, 31], [side * 13.25, 6.2, -62], goldBright);
-    rod.rotation.x = side * .018;
-  });
-
-  // 煙突、蒸気ドーム、前照灯、カウキャッチャー。
-  const chimneyStem = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.3, 13, 18), gold);
-  chimneyStem.position.set(0, 30, -70);
-  chimneyStem.castShadow = true;
-  group.add(chimneyStem);
-  const chimneyTop = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 3.2, 5.5, 18), goldBright);
-  chimneyTop.position.set(0, 38, -70);
-  group.add(chimneyTop);
-  const dome = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.7, 7, 18), gold);
-  dome.position.set(0, 29, -52);
-  group.add(dome);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(3.2, 18, 12), physicalMaterial(0xffe58d, .18, .1, 0xffb126, 2.2));
-  lamp.position.set(0, 24, -86.8);
-  group.add(lamp);
-  const catcherBase = addBox(group, [28, 2.2, 12], [0, 4.2, -94], gold);
-  catcherBase.rotation.x = -.16;
-  for (let x = -12; x <= 12; x += 4) {
-    const bar = addBox(group, [2, 1.8, 13], [x, 5.2, -95], x % 8 === 0 ? blueLight : blueDark);
-    bar.rotation.x = -.42;
-  }
-  const rollingStock = new THREE.Group();
-  const rollingStockChildren = group.children.slice(rollingStockStart);
-  rollingStockChildren.forEach(child => rollingStock.add(child));
+  const {group:rollingStock} = createStationRollingStock();
   if (structure.reverseRollingStock) rollingStock.rotation.y = Math.PI;
   // Every rendered member of the train is the source of its collision shape.
   // This keeps the locomotive nose, boiler, chimney, wheels, and cowcatcher
@@ -9936,7 +9784,9 @@ function makeUfoForwardScrollMission(control, entryCraftCenter, craft, mars, sta
     shots: [],
     holdFireReadyAt: 0,
     lastCraftCenter: entryCraftCenter.clone(),
-    lastRewardToastAt: -Infinity,
+    pendingRewards: [],
+    nextRewardAt: 0,
+    rewardVoice: null,
     collectiblesEnabled: true,
     energySystemEnabled: true,
     handlingTrial: false,
@@ -10481,8 +10331,10 @@ function updateUfoForwardScrollLockTracking(control, mission, craftCenter, delta
     // mission.right is the left-side route basis retained by the older field
     // generator. The actual positive local X (UFO's right side) is its
     // inverse and is used here to calculate the authored nose yaw.
-    courseRight.set(-mission.forward.z, 0, mission.forward.x).normalize();
-    const forwardDistance = toTarget.dot(mission.forward);
+    const nose = mission.manualPilot ? (mission.pilotForward || (mission.pilotForward = new THREE.Vector3()))
+      .copy(mission.forward).applyAxisAngle(mission.up, state.ufoFlightHeading - mission.courseHeading) : mission.forward;
+    courseRight.set(-nose.z, 0, nose.x).normalize();
+    const forwardDistance = toTarget.dot(nose);
     const lateralDistance = toTarget.dot(courseRight);
     const verticalDistance = toTarget.dot(mission.up || new THREE.Vector3(0, 1, 0));
     const horizontalDistance = Math.hypot(forwardDistance, lateralDistance);
@@ -10669,6 +10521,7 @@ function fireUfoForwardScrollLockOn({ silent = false } = {}) {
       };
     (mission.shots || (mission.shots = [])).push(shot);
   }
+  playFieldSound(ufoPulseFile, .50);
   mission.holdFireReadyAt = mission.elapsed + UFO_FORWARD_SCROLL_HOLD_FIRE_INTERVAL;
   ufoFlightSurvey?.fire(mission, shotCount, isLockedShot);
   document.body.dataset.ufoForwardScrollLock = isLockedShot ? pickup.typeId : "free";
@@ -10735,6 +10588,12 @@ function resolveUfoForwardScrollShotHit(mission, pickup, shot) {
   clearUfoForwardScrollShot(mission, shot);
   if (!pickup || pickup.collected) return;
   ufoFlightSurvey?.hit(mission);
+  if (pickup.typeId === 'material') {
+    stopFieldVoice(mission.rewardVoice, .035);
+    mission.rewardVoice = null;
+    playFieldSound(ufoCrystalHitFile, .58);
+    mission.nextRewardAt = Math.max(mission.nextRewardAt, performance.now() + UFO_CRYSTAL_REWARD_DELAY_MS);
+  }
   pickup.hitCount = Math.min(pickup.hitsRequired, pickup.hitCount + 1);
   pickup.hitFlashUntil = mission.elapsed + .24;
   pickup.spin = (pickup.spin || 0) + .62;
@@ -10912,7 +10771,7 @@ function pauseUfoCruiseClock(){
 }
 
 function synchronizeUfoForwardScrollCruisePosition(control, mission, craft) {
-  if (!control || !mission || !craft || !mission.origin) return null;
+  if (!control || !mission || !craft || !mission.origin || mission.manualPilot) return null;
   const duration = Math.max(1, mission.cruiseDurationSeconds || UFO_FORWARD_SCROLL_CRUISE_SECONDS);
   const scheduledProgress = clamp(mission.cruiseElapsed / duration, 0, 1) * mission.routeLength;
   craft.updateWorldMatrix(true, true);
@@ -10946,6 +10805,10 @@ function resetUfoForwardScrollMission(mission) {
   resetUfoForwardScrollEnergyStars(mission);
   resetUfoForwardScrollMarsAtmosphereEntry(mission);
   clearUfoForwardScrollRewardFeed();
+  mission.pendingRewards.length = 0;
+  mission.nextRewardAt = 0;
+  stopFieldVoice(mission.rewardVoice, .035);
+  mission.rewardVoice = null;
   mission.active = false;
   mission.phase = "idle";
   mission.elapsed = 0;
@@ -11452,7 +11315,8 @@ function updateUfoForwardScrollHud() {
     els.ufoSpaceReturnButton.setAttribute('aria-label',name+'の安全地点へ戻る');
   }
   if (els.ufoSpaceFireButton) {
-    els.ufoSpaceFireButton.title='射撃：Space / J（長押しで連射）';
+    els.ufoSpaceFireButton.title=mission.manualPilot?'射撃：Space（長押しで連射）':'射撃：Space / J（長押しで連射）';
+    els.ufoSpaceFireButton.toggleAttribute('data-ufo-turn-on-j',!!mission.manualPilot);
     const canShoot = mission.phase === "playing";
     els.ufoSpaceFireButton.hidden = mission.phase !== "playing";
     els.ufoSpaceFireButton.disabled = !canShoot;
@@ -11621,6 +11485,9 @@ function activateUfoForwardScrollMission(control, {
 } = {}) {
   const mission = control?.spaceForwardScroll;
   if (!mission || state.map !== "space" || !state.ufoInSpace || !control?.craftAssembly) return false;
+  prepareFieldSample(ufoPulseFile);
+  prepareFieldSample(ufoCrystalHitFile);
+  prepareFieldSample(ufoRewardFile);
   hideLegacyUfoSpaceMissionVisuals(control);
   const rerollRoute = mission.hasStarted === true;
   const routeSeed = rerollRoute ? nextUfoSpaceRouteSeed() : mission.routeSeed;
@@ -11785,7 +11652,10 @@ function collectUfoForwardScrollPickup(mission, pickup) {
     walletReward={resource:'starMaterials',amount:pickup.type.reward};
     reward = `素材 +${pickup.type.reward}`;
   }
-  showUfoForwardScrollReward(pickup.typeId, reward);
+  mission.pendingRewards.push({
+    typeId: pickup.typeId, label: pickup.type.label, reward,
+    revealAt: performance.now() + UFO_PICKUP_REVEAL_DELAY_MS,
+  });
   document.body.dataset.ufoForwardScrollLastPickup = pickup.typeId;
   document.body.dataset.ufoForwardScrollEnergy = mission.energy.toFixed(2);
   // Resource acquisition is saved without forcing the player-facing save toast.
@@ -11795,10 +11665,19 @@ function collectUfoForwardScrollPickup(mission, pickup) {
     pickup.worldRewardId ||= crypto.randomUUID();
     void persistWorldSnapshot({...walletReward,id:pickup.worldRewardId});
   }
-  if (mission.elapsed - mission.lastRewardToastAt >= .9) {
-    showToast(`${pickup.type.label}を回収：${reward}`);
-    mission.lastRewardToastAt = mission.elapsed;
-  }
+}
+
+function presentUfoForwardScrollReward(mission) {
+  const next = mission.pendingRewards[0];
+  if (!next || document.hidden || !document.hasFocus()) return;
+  const now = performance.now();
+  if (now < Math.max(next.revealAt, mission.nextRewardAt)) return;
+  mission.pendingRewards.shift();
+  showUfoForwardScrollReward(next.typeId, next.reward);
+  showToast(`${next.label}を回収：${next.reward}`);
+  const buffer = fieldSamples.get(ufoRewardFile)?.buffer;
+  mission.rewardVoice = playWorldMapAudio(buffer, .53);
+  mission.nextRewardAt = now + Math.max(900, (buffer?.duration ?? 0) * 1000 + 40);
 }
 
 function resolveUfoForwardScrollPickupContact(control, mission, craftCenter) {
@@ -11913,7 +11792,7 @@ function updateUfoForwardScrollMission(delta) {
   mission.phaseElapsed += frameDelta;
   if (mission.phase === "launch") {
     const departurePlanet = mission.departurePlanet || control.spaceEarth;
-    const progress = clamp(mission.phaseElapsed / UFO_FORWARD_SCROLL_LAUNCH_SECONDS, 0, 1);
+    const progress = clamp(mission.phaseElapsed / UFO_DEPARTURE_VISUAL_SECONDS, 0, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
     if (departurePlanet) {
       departurePlanet.userData.departureActive = true;
@@ -11964,6 +11843,7 @@ function updateUfoForwardScrollMission(delta) {
   if (mission.phase === "mars-descent") {
     const landed = updateUfoForwardScrollMarsDescent(control, mission, frameDelta);
     if (landed) return;
+    presentUfoForwardScrollReward(mission);
     updateUfoForwardScrollMarsAtmosphereEntry(mission, frameDelta);
     updateUfoForwardScrollLowEnergyAlert(control, mission);
     refreshUfoForwardScrollHud();
@@ -12004,11 +11884,17 @@ function updateUfoForwardScrollMission(delta) {
     if (mission.collectiblesEnabled) {
       craftCenter = resolveUfoForwardScrollPickupContact(control, mission, craftCenter);
     }
-    mission.progressDistance = clamp(
-      synchronized?.actualProgress ?? craftCenter.clone().sub(mission.origin).dot(mission.forward),
-      0,
-      mission.routeLength,
-    );
+    let reachedAtmosphere = mission.cruiseElapsed >= mission.cruiseDurationSeconds;
+    if (mission.manualPilot) {
+      const destination = mission.destinationPlanet;
+      const center = mission.destinationCenter || (mission.destinationCenter = new THREE.Vector3());
+      destination.getWorldPosition(center);
+      const clearance = craftCenter.distanceTo(center) - (destination.userData.radius || UFO_SPACE_MARS_RADIUS) - mission.craftRadius - 180;
+      mission.progressDistance = clamp(mission.routeLength - clearance, 0, mission.routeLength);
+      reachedAtmosphere = clearance <= 0;
+    } else {
+      mission.progressDistance = clamp(synchronized?.actualProgress ?? craftCenter.clone().sub(mission.origin).dot(mission.forward), 0, mission.routeLength);
+    }
     const wallElapsed = mission.cruiseElapsed;
     const actualWorldSpeed = mission.progressDistance / Math.max(.001, wallElapsed);
     document.body.dataset.ufoForwardScrollCruiseElapsed = mission.cruiseElapsed.toFixed(3);
@@ -12027,7 +11913,7 @@ function updateUfoForwardScrollMission(delta) {
       resetUfoForwardScrollLockTracking(mission);
       if (mission.lockIndicator) mission.lockIndicator.visible = false;
       triggerUfoForwardScrollEnergyEmergencyReturn(control, mission);
-    } else if (mission.cruiseElapsed >= mission.cruiseDurationSeconds) {
+    } else if (reachedAtmosphere) {
       mission.phase = "mars-descent";
       mission.phaseElapsed = 0;
       mission.cruiseCompletedAt = performance.now();
@@ -12050,7 +11936,7 @@ function updateUfoForwardScrollMission(delta) {
     // 長押しだけは一定間隔の連射にする。手動入力はkeydown時に即時発射済みで、
     // ここでは予約弾や待機中の入力を処理しない。
     if (mission.phase === "playing" && mission.energy > 0
-      && (keys.has(" ") || keys.has('j')) && mission.elapsed >= (mission.holdFireReadyAt || 0)) {
+      && (keys.has(" ") || (!mission.manualPilot && keys.has('j'))) && mission.elapsed >= (mission.holdFireReadyAt || 0)) {
       fireUfoForwardScrollLockOn({ silent: true });
     }
   }
@@ -12058,6 +11944,7 @@ function updateUfoForwardScrollMission(delta) {
     updateUfoForwardScrollBursts(mission, frameDelta);
     if (mission.lockIndicator) mission.lockIndicator.visible = false;
   }
+  presentUfoForwardScrollReward(mission);
   if (mission.phase !== "playing") {
     updateUfoForwardScrollMarsAtmosphereEntry(mission, frameDelta);
   }
@@ -21639,26 +21526,23 @@ function enterUfoSpaceMap(control, exit, sequence) {
   mapGroup.add(spaceCombat.group);
   const spaceRescue = makeUfoSpaceRescueMission(control);
   mapGroup.add(spaceRescue.group);
-  const spacePinball = makeUfoGravityPinballMission(control);
-  mapGroup.add(spacePinball.group);
-  const spaceSalvage = makeUfoSalvagePortMission(control);
-  mapGroup.add(spaceSalvage.group);
-  const spaceBowling = makeUfoPlanetBowlingMission(control);
-  mapGroup.add(spaceBowling.group);
-  const spaceRingBattle = makeUfoRingBattleMission(control);
-  mapGroup.add(spaceRingBattle.group);
-  const spaceCranePort = makeUfoCranePortMission(control);
-  mapGroup.add(spaceCranePort.group);
-  const spaceGravityMaze = makeUfoGravityMazeMission(control);
-  mapGroup.add(spaceGravityMaze.group);
-  const spaceInertiaSlingshot = makeUfoInertiaSlingshotMission(control);
-  mapGroup.add(spaceInertiaSlingshot.group);
-  const spaceSolarSail = makeUfoSolarSailMission(control);
-  mapGroup.add(spaceSolarSail.group);
-  const spaceMarsRace = makeUfoMarsRaceMission(control);
-  mapGroup.add(spaceMarsRace.group);
-  const spaceStarMining = makeUfoStarMiningMission(control, craftCenter, craft);
-  mapGroup.add(spaceStarMining.group);
+  const includeLegacyMissions = !shouldAutoActivateUfoForwardScroll();
+  function addLegacyMission(build) {
+    if (!includeLegacyMissions) return null;
+    const mission = build(control, craftCenter, craft);
+    mapGroup.add(mission.group);
+    return mission;
+  }
+  const spacePinball = addLegacyMission(makeUfoGravityPinballMission);
+  const spaceSalvage = addLegacyMission(makeUfoSalvagePortMission);
+  const spaceBowling = addLegacyMission(makeUfoPlanetBowlingMission);
+  const spaceRingBattle = addLegacyMission(makeUfoRingBattleMission);
+  const spaceCranePort = addLegacyMission(makeUfoCranePortMission);
+  const spaceGravityMaze = addLegacyMission(makeUfoGravityMazeMission);
+  const spaceInertiaSlingshot = addLegacyMission(makeUfoInertiaSlingshotMission);
+  const spaceSolarSail = addLegacyMission(makeUfoSolarSailMission);
+  const spaceMarsRace = addLegacyMission(makeUfoMarsRaceMission);
+  const spaceStarMining = addLegacyMission(makeUfoStarMiningMission);
   const spaceForwardScroll = makeUfoForwardScrollMission(
     control,
     craftCenter,
@@ -21669,6 +21553,7 @@ function enterUfoSpaceMap(control, exit, sequence) {
     route,
   );
   spaceForwardScroll.departurePlanet = launchMap === 'mars' ? mars : earth;
+  spaceForwardScroll.manualPilot = ufoMobilityPreview;
   mapGroup.add(spaceForwardScroll.group);
   mapGroup.add(labelsGroup);
   control.buildingGroup = null;
@@ -21767,6 +21652,7 @@ function enterUfoSpaceMap(control, exit, sequence) {
   updateBuildList();
   updateMapReadout();
   updateUfoControls();
+  if (state.ufoBoarded) updateBoardedCharacter(0);
   if (!isUfoForwardScrollActive(control)) {
     showToast(`${launchMap === "mars" ? "アマネ星" : "空"}の外周を越え、宇宙マップへ移動しました`);
   }
@@ -21801,10 +21687,7 @@ function beginUfoSpaceTransition(control, exit) {
   );
   els.spaceTransitionOverlay?.classList.add("is-active");
   const sequence = ++ufoSpaceTransitionSequence;
-  window.setTimeout(
-    () => enterUfoSpaceMap(control, exit, sequence),
-    UFO_SPACE_TRANSITION_DURATION_MS,
-  );
+  requestAnimationFrame(() => enterUfoSpaceMap(control, exit, sequence));
   return true;
 }
 
@@ -22112,9 +21995,9 @@ function addBuilding(parent, item, source = item) {
       control.buildingGroup = group;
       if(control.craftAssembly)nameWorldObject(control.craftAssembly,'ufo:'+item.id,'UFO',[80,80],40,'vehicle');
       control.seatAnchorLocal = new THREE.Vector3(
-        (UFO_ENGINE_SEAT_WORLD.x - item.position[0]) / BUILDING_SCALE,
-        (UFO_ENGINE_SEAT_WORLD.groundY - (item.position[1] || 0)) / BUILDING_SCALE,
-        (UFO_ENGINE_SEAT_WORLD.z - item.position[2]) / BUILDING_SCALE,
+        (UFO_ENGINE_SEAT_WORLD.x - UFO_PLACEMENT_POSITION.x) / BUILDING_SCALE,
+        UFO_ENGINE_SEAT_WORLD.groundY / BUILDING_SCALE,
+        (UFO_ENGINE_SEAT_WORLD.z - UFO_PLACEMENT_POSITION.z) / BUILDING_SCALE,
       );
       control.seatHeadingLocal = Number.isFinite(
         control.seatHeadingLocal,
@@ -22472,15 +22355,11 @@ function ufoSeatWorldAnchor(control) {
       UFO_ENGINE_SEAT_WORLD.z,
     );
   }
-  control.buildingGroup?.updateWorldMatrix(true, true);
-  control.craftAssembly.updateWorldMatrix(true, true);
   return control.craftAssembly.localToWorld(control.seatAnchorLocal.clone());
 }
 
 function ufoSeatContactPolygon(control) {
   if (!control?.craftAssembly || !control?.seatContactCenterLocal) return null;
-  control.buildingGroup?.updateWorldMatrix(true, true);
-  control.craftAssembly.updateWorldMatrix(true, true);
   const halfX = (control.seatContactSizeX || 16) / 2;
   const halfZ = (control.seatContactSizeZ || 15) / 2;
   const center = control.seatContactCenterLocal;
@@ -22738,7 +22617,7 @@ function updateUfoEngineSequence(delta) {
 }
 
 function usesFreeUfoControls(){
-  return state.ufoBoarded&&state.ufoEngineMode==='ready'&&!isUfoForwardScrollActive()&&
+  return state.ufoBoarded&&state.ufoEngineMode==='ready'&&(!isUfoForwardScrollActive()||ufoDoorControls[0]?.spaceForwardScroll?.manualPilot)&&
     !(state.map==='space'&&state.ufoInSpace&&isUfoSpaceLateralLegacyMissionActive());
 }
 
@@ -22750,7 +22629,7 @@ function ufoFlightMovementKey(code){
 function readUfoFlightInput() {
   const forwardScroll = isUfoForwardScrollActive();
   const forwardScrollMission = ufoDoorControls[0]?.spaceForwardScroll;
-  if (forwardScroll) {
+  if (forwardScroll && !(forwardScrollMission?.manualPilot && forwardScrollMission.phase === "playing")) {
     // 前進は航路エンジンが受け持ち、プレイヤーは上下・左右だけを直接
     // 操作する。横スクロールの読みやすさを保ちながら3Dの高さも使える。
     if (forwardScrollMission?.phase !== "playing") {
@@ -23025,7 +22904,7 @@ function updateUfoSpaceStrafeInertia(control, strafeInput, speedMultiplier, delt
   return combat.strafeVelocity;
 }
 
-function updateUfoForwardScrollManeuverInertia(control, axis, input, maximumSpeed, delta) {
+function updateUfoForwardScrollManeuverInertia(control, axis, input, maximumSpeed, delta, responseScale = 1) {
   const flight = control?.flight;
   if (!flight) return input * maximumSpeed;
   const velocityKey = axis === "lift" ? "inertialLiftVelocity" : "inertialStrafeVelocity";
@@ -23041,7 +22920,7 @@ function updateUfoForwardScrollManeuverInertia(control, axis, input, maximumSpee
     : (Math.abs(input) > .02
       ? UFO_FORWARD_SCROLL_LIFT_RESPONSE
       : UFO_FORWARD_SCROLL_LIFT_RELEASE_RESPONSE);
-  const amount = 1 - Math.exp(-response * delta);
+  const amount = 1 - Math.exp(-response * responseScale * delta);
   const nextVelocity = THREE.MathUtils.lerp(currentVelocity, targetVelocity, amount);
   flight[velocityKey] = Math.abs(input) <= .02 && Math.abs(nextVelocity) < .035
     ? 0
@@ -23063,6 +22942,7 @@ function updateUfoFlight(delta) {
   const forwardScroll = isUfoForwardScrollActive(control);
   const forwardScrollMission = control.spaceForwardScroll;
   const forwardScrollPlaying = forwardScroll && forwardScrollMission?.phase === "playing";
+  const manualCruise = forwardScrollPlaying && forwardScrollMission.manualPilot;
   const forwardScrollEmergencyReturn = forwardScroll
     && forwardScrollMission?.energyEmergencyReturnPending;
   const spaceShooter = state.map === "space"
@@ -23130,12 +23010,14 @@ function updateUfoFlight(delta) {
   // 前進スクロール中の前進成分は下の通常移動では扱わない。
   // updateUfoForwardScrollMission が実時間とアマネ星距離から一度だけ位置を
   // 決めるため、ここで重ねて移動させると所要時間が崩れてしまう。
-  const forwardSpeed = forwardScroll ? 0 : manualForwardSpeed;
-  const strafeSpeed = forwardScroll ? UFO_FORWARD_SCROLL_STRAFE_SPEED : manualStrafeSpeed;
-  const liftSpeed = forwardScroll ? UFO_FORWARD_SCROLL_LIFT_SPEED : manualLiftSpeed;
+  const mobility = ufoMobilityPreview && !spaceShooter ? 1.12 : 1;
+  const forwardSpeed = manualCruise ? forwardScrollMission.cruiseSpeedLocal * mobility
+    : forwardScroll ? 0 : manualForwardSpeed * mobility;
+  const strafeSpeed = (forwardScroll ? UFO_FORWARD_SCROLL_STRAFE_SPEED : manualStrafeSpeed) * mobility;
+  const liftSpeed = (forwardScroll ? UFO_FORWARD_SCROLL_LIFT_SPEED : manualLiftSpeed) * mobility;
   document.body.dataset.ufoSpaceFlightSpeedMultiplier =
     spaceFlightSpeedMultiplier.toFixed(2);
-  document.body.dataset.ufoSpaceManeuverMode = forwardScroll
+  document.body.dataset.ufoSpaceManeuverMode = manualCruise ? "free-pilot" : forwardScroll
     ? "forward-scroll"
     : responsiveSpaceFlight
       ? "responsive-free-flight"
@@ -23147,6 +23029,7 @@ function updateUfoFlight(delta) {
       acceleratedInput.strafe,
       strafeSpeed,
       delta,
+      mobility,
     )
     : spaceShooter
       ? updateUfoSpaceStrafeInertia(
@@ -23163,6 +23046,7 @@ function updateUfoFlight(delta) {
       acceleratedInput.lift,
       liftSpeed,
       delta,
+      mobility,
     )
     : acceleratedInput.lift * liftSpeed;
   // Auto-cruise is a real movement vector, so its pitch and gentle cross-axis
@@ -23185,13 +23069,13 @@ function updateUfoFlight(delta) {
   const previousFlightX = state.ufoFlightX;
   const previousFlightY = state.ufoFlightY;
   const previousFlightZ = state.ufoFlightZ;
-  const nextHeading = forwardScroll
+  const nextHeading = forwardScroll && !manualCruise
     ? forwardScrollMission.courseHeading
     : state.ufoFlightHeading + acceleratedInput.turn * turnSpeed * delta;
   // The craft's authored nose points along the opposite local axis from the
   // camera's forward vector. During the rescue mission, the craft keeps
   // moving toward that nose automatically; only the lateral lane is player-driven.
-  const travelInput = forwardScroll
+  const travelInput = forwardScroll && !manualCruise
     ? 0
     : spaceShooter
       ? -autoAdvance
@@ -23300,7 +23184,7 @@ function updateUfoFlight(delta) {
   control.flight.strafeInput = input.strafe;
   control.flight.inertialStrafeVelocity = (spaceShooter || forwardScroll) ? strafeVelocity : 0;
   control.flight.inertialLiftVelocity = forwardScroll ? liftVelocity : 0;
-  control.flight.autoAdvanceInput = forwardScrollPlaying ? 1 : autoAdvance;
+  control.flight.autoAdvanceInput = forwardScrollPlaying && !manualCruise ? 1 : autoAdvance;
   const spaceExit = ufoPlanetMapSpaceExitAt(
     control,
     state.ufoFlightX,
@@ -23822,7 +23706,8 @@ function updateUfoFaceAuthentication() {
   const pad = currentUfoPadItem();
   const control = ufoDoorControls[0];
   if (!pad || !control || state.ufoBoarded) return;
-  const recognized = isWhiteRenAtFaceScanner(control);
+  // The reply and farewell belong before face recognition, not at lift-off.
+  const recognized = !firstMessagePending() && isWhiteRenAtFaceScanner(control);
   // 認証ランプも現在の向きに同期させる。いったん認証して足場が出た後に
   // 進行方向へ向き直ること自体は許可するが、向いていない状態を新たな
   // 認証成功として扱ったり、認証中の表示を残したりしない。
@@ -23972,12 +23857,11 @@ function canStartRainStoryEnding() {
 }
 
 async function rainStoryFilmUrl(offset) {
-  let movie=new URL("./assets/imasora-rain-story-finale.mp4?v=121mv-story-palms",import.meta.url).href;
-  // The protected PC preview keeps its original route table for its lifetime.
-  // The existing loopback media service serves this identical movie in that preview.
+  let movie=new URL("./assets/imasora-rain-story-finale.mp4?v=121zh-score",import.meta.url).href;
+  // Both routes in the normal preview refer to the current feature film.
   const pcPreview=location.hostname==="127.0.0.1"&&location.port==="57763";
   if (pcPreview && !await fetch(movie,{method:"HEAD"}).then(response=>response.ok).catch(()=>false)) {
-    movie="http://127.0.0.1:65030/chapter17-18.mp4";
+    movie=new URL("/assets/imasora-rain-story-finale.mp4?v=121zh-score",location.origin).href;
   }
   if (offset > 0) {
     // A server may return the full movie to a range request. Such a streaming
@@ -24046,7 +23930,7 @@ async function loadRainStoryFilm(playback) {
   els.rainStoryEndingRetry.hidden=true;
   els.rainStoryEndingReopen.hidden=true;
   els.rainStoryEndingSound.hidden=true;
-  film.muted=film.volume===0;
+  film.muted=false;
   let source;
   try { source=await rainStoryFilmUrl(playback.offset); }
   catch { rainStoryFailure(playback,false); return; }
@@ -24065,10 +23949,18 @@ function startRainStoryEnding() {
   const destination=townReturnUrl(location.href,undefined,"rain-story-ending");
   const offset=worldSaveService.rainStoryStep==="earth-rain-restored"?49.5:0;
   const film=els.rainStoryEndingFilm;
-  try {
-    const volumes=JSON.parse(localStorage.getItem("lifeQuestWalkV1")||"{}").soundVolumes;
-    film.volume=clamp(Number(volumes?.sfx??1)||0,0,5)/5;
-  } catch { film.volume=.2; }
+  let volumes={};
+  try{volumes=JSON.parse(localStorage.getItem("lifeQuestWalkV1")||"{}").soundVolumes||{};}catch{}
+  const openingVolume=clamp(Number(volumes.sfx??1)||0,0,5)/5;
+  const musicVolume=clamp(Number(volumes.normalBgm??1)||0,0,5)/5;
+  film.volume=openingVolume;
+  const mix=()=>{
+    const volume=film.currentTime>=85.625?musicVolume:openingVolume;
+    if(film.volume!==volume)film.volume=volume;
+    if(film.muted&&volume>0&&!rainStoryPlayback?.failure)els.rainStoryEndingSound.hidden=false;
+  };
+  film.addEventListener("timeupdate",mix);
+  film.addEventListener("ended",()=>film.removeEventListener("timeupdate",mix),{once:true});
   clearMarsShopDialogInput();
   nearbyNamesView?.hide();
   rainStoryPlayback={destination,offset,saving:false,failure:null};
@@ -24193,9 +24085,10 @@ function updateUfoControls() {
         && state.ufoInSpace
         && isUfoSpaceLateralLegacyMissionActive(),
     );
-    els.ufoFlightControls.classList.toggle("is-forward-scroll", forwardScroll);
     const forwardScrollMission = forwardScroll ? ufoDoorControls[0]?.spaceForwardScroll : null;
-    updateUfoFlightControlPresentation(forwardScroll, forwardScrollMission);
+    const fixedCourseControls = forwardScroll && !forwardScrollMission.manualPilot;
+    els.ufoFlightControls.classList.toggle("is-forward-scroll", fixedCourseControls);
+    updateUfoFlightControlPresentation(fixedCourseControls, forwardScrollMission);
   }
   if (els.touchHint) els.touchHint.hidden = true;
   const marsArrivalHatchOpen = state.map === "mars"
@@ -24221,9 +24114,9 @@ function updateUfoControls() {
   if (flightReady && state.map === "space" && isUfoForwardScrollActive()) {
     const mission = ufoDoorControls[0].spaceForwardScroll;
     setWorldText(els.ufoStatus, mission.phase === "launch"
-      ? `${mission.route.originName}大気圏を離脱しています。まもなく前進スクロール航行を開始します。`
+      ? `${mission.route.originName}大気圏を離脱しています。${mission.manualPilot ? 'まもなく操縦できます。' : 'まもなく前進スクロール航行を開始します。'}`
       : mission.phase === "playing"
-        ? "高速自動前進中。左右・上下はGの掛かる軌道補正です。急な切り返しではなく、先を読んで機体を流してください。"
+        ? mission.manualPilot ? "自由航行中。Iで前進、〈で後進、J・Lで旋回できます。" : "高速自動前進中。左右・上下はGの掛かる軌道補正です。急な切り返しではなく、先を読んで機体を流してください。"
         : mission.phase === "mars-descent"
           ? `${mission.route.destinationName}大気圏を降下中です。${mission.route.destination === 'earth' ? '空マップへ帰還' : 'アマネ星の着陸地へ自動降下'}しています。`
         : mission.phase === "complete"
@@ -24482,8 +24375,13 @@ function* rebuildMapSteps({saveRepairs=true,restoreVehicleSeat=false}={}) {
   // The yard floor needs the excavation openings supplied by install() below.
   if(state.map!=='construction')mapGroup.add(makeGround(MAPS[state.map]));
   if(coastWorld){
-    for(const resident of coastWorld.residents) addStationaryCharacterColliders(resident.model, `coast-resident-${resident.id}`);
     yield* coastWorld.prepare(state.position);
+    for(const resident of coastWorld.residents){
+      const id='coast-resident-'+resident.id;
+      const parts=addStationaryCharacterColliders(resident.model,id);
+      const replicas=physicsMeshGroup.children.filter(o=>o.name==='physics-'+id);
+      resident.activity=createBeachActivity(resident,parts,replicas,gear=>trackBeachBook(gear,id));
+    }
   }
   addMarsBoundaryFence(mapGroup, MAPS[state.map]);
   addMapEntry(mapGroup, MAPS[state.map]);
@@ -24906,6 +24804,33 @@ function makeSkyStationGuideMotionRig(guide) {
   };
 }
 
+// Only the two solid covers move with the book. Do not add a wall for
+// the whole arc swept by the hands when the reader turns to the visitor.
+function trackBeachBook(gear,id) {
+  const covers=[],index=colliders.length,replicaIndex=physicsMeshGroup.children.length;
+  addVisualBuildingColliders(gear,id+'-book',{
+    registerSurfaces:false, registerSurfaceEdges:false,
+    includeObject:mesh=>{
+      if(!mesh.userData.beachBookCover)return false;
+      covers.push(mesh);return true;
+    }
+  });
+  const bounds=new THREE.Box3(),center=new THREE.Vector3();
+  const updates=covers.map((mesh,j)=>{
+    const body=colliders[index+j],replica=physicsMeshGroup.children[replicaIndex+j];
+    return ()=>{
+      if(replica.matrix.equals(mesh.matrixWorld))return;
+      bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld).getCenter(center);
+      body.x=center.x;body.z=center.z;
+      body.halfX=bounds.max.x-center.x;body.halfZ=bounds.max.z-center.z;
+      body.minY=bounds.min.y;body.maxY=body.obstacleHeight=bounds.max.y;
+      body.polygon=meshFootprintPolygon(mesh);
+      replica.matrix.copy(mesh.matrixWorld);replica.matrixWorldNeedsUpdate=true;
+    };
+  });
+  return ()=>{for(const update of updates)update()};
+}
+
 function addStationaryCharacterColliders(model, id) {
   // Use the visible body and feet. Idle hands and wings must not create
   // obstacles in the empty space they swing through.
@@ -25030,8 +24955,22 @@ function moveDepartureGuide(guide,walk,x,z,yaw){
 function updateFirstDepartureGuide(delta){
   const guide=skyStationGuide,control=ufoDoorControls[0];
   if(!firstDeparturePending()||!guide||!control||isSkyStationGuideDialogOpen())return;
-  const rig=guide.userData.guideMotionRig,walk=guide.userData.firstDeparture??=buildGuideFarewell(guide);
-  const aim=SKY_FIRST_DEPARTURE_PATH[walk.waypoint],craft=control.craftAssembly.getWorldPosition(walk.craft);
+  const rig=guide.userData.guideMotionRig,restoring=!guide.userData.firstDeparture;
+  const walk=guide.userData.firstDeparture??=buildGuideFarewell(guide);
+  const craft=control.craftAssembly.getWorldPosition(walk.craft);
+  if(restoring&&skyFirstMessageSeen()){
+    // After the message, reload beside the pad, not back in the concourse.
+    // If the player's saved position is on the mark, use the nearest free
+    // spot on the last stretch, keeping visual and physical bodies together.
+    const [x,z]=SKY_FIRST_DEPARTURE_PATH.at(-1),[a,b]=SKY_FIRST_DEPARTURE_PATH.at(-2);
+    for(let n=0;n<=10;n++){
+      const px=x+(a-x)*n/10,pz=z+(b-z)*n/10;
+      if(moveDepartureGuide(guide,walk,px,pz,Math.atan2(craft.x-px,craft.z-pz))){
+        walk.waypoint=SKY_FIRST_DEPARTURE_PATH.length;break;
+      }
+    }
+  }
+  const aim=SKY_FIRST_DEPARTURE_PATH[walk.waypoint];
   let stepTrack=null;
   if(aim){
     const dx=aim[0]-guide.position.x,dz=aim[1]-guide.position.z;
@@ -25054,6 +24993,7 @@ function updateFirstDepartureGuide(delta){
     foot.part.rotation.x=foot.x;
   }
   placeDepartureGuideFeet(guide,rig.feet,stepTrack,36);
+  offerSkyFirstMessage(guide,walk,control);
   const nearPad=Math.hypot(craft.x-UFO_PLACEMENT_POSITION.x,craft.z-UFO_PLACEMENT_POSITION.z)<80;
   if(!aim&&nearPad&&state.ufoBoarded&&state.ufoEngineMode==='ready'
     &&state.ufoFlightY>UFO_GROUND_TAKEOFF_ALTITUDE_EPSILON&&walk.shot===null)walk.shot=0;
@@ -25155,7 +25095,7 @@ function skyObservationProgress() {
   };
 }
 
-let worldRainArcadeSnapshot;
+let worldRainArcadeSnapshot,separateArcadeProgress;
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key.startsWith('imasora.rain.arcade.v1.'))worldRainArcadeSnapshot=undefined;
 });
@@ -25164,6 +25104,9 @@ function readWorldRainArcade(){
   if(worldRainArcadeSnapshot)return worldRainArcadeSnapshot;
   try{worldRainArcadeSnapshot=rainArcadeProgress(localStorage);}
   catch{worldRainArcadeSnapshot={};}
+  // The arcade is played on the town origin. The driver is met on the world origin.
+  if (separateArcadeProgress) worldRainArcadeSnapshot={...separateArcadeProgress,
+    driverBriefed:Boolean(separateArcadeProgress.driverBriefed||worldRainArcadeSnapshot.driverBriefed)};
   return worldRainArcadeSnapshot;
 }
 
@@ -25746,7 +25689,7 @@ async function startRainRescue(replay=false){
   };
   rainRescue=play;inspectionAction.hidden=true;clearMarsShopDialogInput();
   try{
-    const town=await import('./assets/imasora-town-detail.mjs?v=121nf2-town-wait');
+    const town=await import('./assets/imasora-town-detail.mjs?v=121zh-solids');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start=replay?new THREE.Vector3(...SKY_RESCUE_ENTRY):
       station.worldToLocal(new THREE.Vector3(state.position.x,state.groundY,state.position.z));
@@ -25903,7 +25846,7 @@ function updateRainStationDriver(){
     Math.abs(state.groundY-position.y)+Math.abs(state.jumpY)>.7||
     Math.hypot(state.position.x-position.x,state.position.z-position.z)>RAIN_STATION_DRIVER_TALK_DISTANCE||
     !worldInputAvailable();
-  rainStationDriverAction.textContent=stage==='driver'?'運転士に行き先を伝える':'運転士に話す';
+  rainStationDriverAction.textContent=stage==='driver'?'点検路へ行くと伝える':'運転士に話す';
 }
 
 rainStationDriverAction.addEventListener('click',()=>{
@@ -25963,17 +25906,19 @@ function rainStoryHintText(){
   if(!['coast','sky'].includes(state.map))return '';
   if(world.rainStoryV1?.length>1){
     const stage=skyInspectionAccess(world,readWorldRainArcade());
-    if(state.map==='coast'&&stage)return stage==='arcade'?'海岸から街に戻り、ゲームセンターで荷札の行き先を聞こう。':'海岸から街に戻り、街の駅から空駅へ向かおう。';
-    if(stage==='arcade')return '空駅から街行きの列車に乗り、ゲームセンターで荷札の行き先を聞こう。';
-    if(stage==='driver')return '空駅の正面、坂の脇にいる運転士に行き先を伝えよう。';
-    if(stage==='inspection')return '空駅の正面から坂の右手に回り、駅裏の点検路へ向かおう。';
+    // 上の欄に目的を、マップ内には現在地からの道順だけを出す。
+    if(state.map==='coast'&&stage)return '海岸から街へ戻ろう。';
+    if(stage==='arcade')return '空駅のホームから街行きの列車に乗ろう。';
+    if(stage==='driver')return '運転士は空駅の正面、坂の脇にいるよ。';
+    if(stage==='inspection')return '空駅に向かって坂の右側から駅裏へ回ろう。';
     return '';
   }
   if(state.map==='coast'){
     if(coastPlay?.riding||coastPlay?.crewWalking||coastPlay?.hauling||coastSnorkel?.active)return '';
     if(world.rainSkyV1)return '';
     if(knowsCaveDiagram())return coastCaveNextHint();
-    return '海岸の住民から、地図にない島と潮の洞窟の話を聞こう。';
+    if(coastExplorationHint())return '';
+    return '海岸の住民に沖の様子を聞こう。';
   }
   if(state.ufoBoarded||!knowsCaveDiagram())return '';
   if(world.rainDeliveryV1==='source-matched')
@@ -25999,6 +25944,7 @@ function rainStoryHintText(){
   }
   if(!progress.baseline)return '';
   if(!skyMarsObservatoryClue)return '空駅にいるバルティアに、洞窟の図を見せよう。';
+  if(firstMessagePending())return storyGoalBar.hidden?'バルティアについて、UFO乗り場へ向かおう。':'';
   return 'UFO乗り場からアマネ星へ。着いたら、観測所を探そう。';
 }
 
@@ -26268,35 +26214,106 @@ function startSkyFirstReturn(replay=false){
   return true;
 }
 
-function startSkyStationMeeting(replay=false){
-  const station=skyStationBuilding,guide=skyStationGuide;
-  if(skyStationMeeting||!station||!guide)return false;
-  const point=replay?new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z+35):
-    new THREE.Vector3(state.position.x,state.groundY,state.position.z);
-  const heading=replay?Math.PI:state.heading;
-  const guideBase=station.worldToLocal(new THREE.Vector3(SKY_STATION_GUIDE.x,0,SKY_STATION_GUIDE.z));
-  let animation;
-  try{
-    animation=createSkyStationMeeting(station,{
-      makeModel:buildMatureStarCharacter360,disposeModel:disposeMatureCharacterModel,
-      heroId:CHARACTER_ID,baltiaId:SKY_STATION_GUIDE.characterId,start:station.worldToLocal(point),
-      heading:heading-station.rotation.y,guide:guideBase,guideHeading:guide.rotation.y-station.rotation.y,
-      diagram:createCaveDiagramCanvas(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-    });
-  }catch(error){
-    console.warn('空駅の場面を表示できませんでした。',error);
-    return false;
+let skyRainRetryAt=0;
+let seenSkyFirstMessage;
+const firstMessageKey='imasora.rain.arcade.v1.scene.first-message';
+window.addEventListener('storage',event=>{
+  if(event.key===firstMessageKey||event.key===null)seenSkyFirstMessage=undefined;
+});
+window.addEventListener('pageshow',()=>{seenSkyFirstMessage=undefined;});
+function skyFirstMessageSeen(){
+  if(seenSkyFirstMessage===undefined){
+    try{seenSkyFirstMessage=localStorage.getItem(firstMessageKey)==='1';}
+    catch{return false;}
   }
-  let audio=null,volume=0;
-  try{
-    volume=Number(JSON.parse(localStorage.getItem('lifeQuestWalkV1')||'{}').soundVolumes?.sfx??1);
-    if(volume>0&&globalThis.AudioContext){
-      audio=new AudioContext();
-      void audio.resume().catch(()=>{});
+  return seenSkyFirstMessage;
+}
+
+function playStationChapter(kind,replay=false,save=null){
+  if(skyStationMeeting||state.map!=='sky'||(!replay&&performance.now()<skyRainRetryAt))return false;
+  if(!replay&&(archiveSceneId!==null||worldSaveService?.mode!=='live'))return false;
+  const player=skyStationMeeting={chapterPart:kind,replay};
+  closeSkyStationGuideDialog();
+  clearMarsShopDialogInput();
+  nearbyNamesView?.hide();
+  state.moving=false;
+  document.body.dataset.rainStationMeeting=kind;
+  // At the station the first visit can be automatic. Use the map's audio
+  // context so a prior tap, key press or controller gesture remains valid.
+  const level=readWorldFootstepVolume();
+  const audio=level?resumeWorldMapAudio():null;
+  let volume;
+  void (async()=>{
+    try{
+      const {playRainSkyPart}=await import('./assets/imasora-rain-sky-player.mjs?v=121zk-sky-story');
+      if(level&&!audio)throw Error('音声を再生できません。');
+      if(audio){
+        volume=audio.createGain();volume.gain.value=level;
+        volume.connect(worldFieldMix??audio.destination);
+      }
+      const photo=await playRainSkyPart(kind,{audio,output:volume,replay});
+      if(skyStationMeeting!==player||state.map!=='sky')return;
+      if(replay){
+        if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-close'},location.origin);
+        return;
+      }
+      player.saving=true;
+      await save(photo);
+    }catch(error){
+      if(error?.name==='AbortError')return;
+      if(replay){
+        if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-status',available:false},location.origin);
+        return;
+      }
+      if(player.saving&&kind!=='departure')reportWorldSaveError(error);
+      else{
+        console.warn('空駅の場面を記録する前に中断しました。',error);
+        showToast(player.saving?'伝言を保存できませんでした。':'空駅の映像を開けませんでした。');
+      }
+      skyRainRetryAt=performance.now()+4000;
+      if(kind==='baltia')skyStationGuideDialogState.touchLatched=false;
+    }finally{
+      volume?.disconnect();
+      if(skyStationMeeting===player){
+        skyStationMeeting=null;
+        delete document.body.dataset.rainStationMeeting;
+        clearMarsShopDialogInput();
+        clock?.getDelta();
+      }
     }
-  }catch{}
-  showSkyStationFilm({animation,replay,audio,volume,time:0,saving:false,screen:camera.clone()});
+  })();
   return true;
+}
+
+function startSkyStationMeeting(replay=false){
+  return playStationChapter('baltia',replay,async()=>{
+    // Do not expose the clue to autosaves or the guide's walk until the
+    // conversation has finished and the authority has committed the draft.
+    await worldSaveService.saveWorld(worldSaveService.deriveDraft(worldStateSnapshot(),{skyMarsObservatoryClue:true}));
+    skyMarsObservatoryClue=true;
+  });
+}
+
+function firstMessagePending(){
+  return firstDeparturePending()&&!skyFirstMessageSeen()&&!state.ufoBoarded&&!state.ufoFaceAuth;
+}
+function offerSkyFirstMessage(guide,walk,control){
+  if(!firstMessagePending()||!worldInputAvailable()||state.falling||state.jumpY||state.jumpVelocity)return;
+  const {x,z}=state.position;
+  const [endX,endZ]=SKY_FIRST_DEPARTURE_PATH.at(-1);
+  const arrived=walk.waypoint>=SKY_FIRST_DEPARTURE_PATH.length;
+  const distance=Math.hypot(x-guide.position.x,z-guide.position.z);
+  // Someone waiting at the platform can block Baltia's very last steps.
+  // Start the exchange where they meet, without shoving or passing through.
+  const metAtPad=walk.waypoint===SKY_FIRST_DEPARTURE_PATH.length-1
+    &&Math.hypot(x-endX,z-endZ)<78&&(distance<34||isTouchingSkyStationGuide());
+  const reader=control.faceAuth;
+  const nearReader=reader&&Math.hypot(x-reader.standWorldX,z-reader.standWorldZ)<58;
+  if(!metAtPad&&!(arrived&&(distance<78||nearReader)))return;
+  playStationChapter('departure',false,()=>{
+    markRainArcadeScene(localStorage,'first-message');
+    seenSkyFirstMessage=true;
+  });
 }
 
 function startSkyWorksBriefing(replay=false){
@@ -26356,22 +26373,6 @@ function showSkyStationFilm(play){
   rescuePresentation.hidden=false;
 }
 
-function playStationLatch({audio,volume}){
-  if(audio?.state!=='running')return;
-  const duration=.22,frames=Math.ceil(audio.sampleRate*duration);
-  const buffer=audio.createBuffer(1,frames,audio.sampleRate),samples=buffer.getChannelData(0);
-  for(let i=0;i<frames;i++){
-    const t=i/audio.sampleRate;
-    const click=(Math.random()*2-1)*Math.exp(-t*155);
-    const ring=.39*Math.sin(t*2*Math.PI*1070)*Math.exp(-t*23);
-    const stop=t<.024?0:(Math.random()*2-1)*Math.exp(-(t-.024)*180)*.58;
-    samples[i]=.50*click+ring+stop;
-  }
-  const source=audio.createBufferSource(),gain=audio.createGain();
-  source.buffer=buffer;gain.gain.value=Math.min(volume,2)*.127;
-  source.connect(gain);gain.connect(audio.destination);source.start();
-  source.onended=()=>{source.disconnect();gain.disconnect();};
-}
 
 function finishSkyStationMeeting(play){
   skyStationMeeting=null;
@@ -26408,7 +26409,6 @@ function renderSkyStationMeeting(delta){
     if(!play.saving)play.time+=Math.min(delta,.25);
     screen.aspect=camera.aspect;screen.fov=screen.aspect<1?53:42;screen.updateProjectionMatrix();
     const shot=play.animation.sample(play.time,screen);
-    if(!play.report&&!play.water&&!play.secondReturn&&!play.driver&&!play.works&&!play.departure&&previous<STATION_LATCH_SECONDS&&play.time>=STATION_LATCH_SECONDS)playStationLatch(play);
     if(play.water){setUfoDoorState(shot.doorOpen);updateUfoDoorAnimation(Math.min(delta,.25));}
     if(rescueCaption.textContent!==shot.line)rescueCaption.textContent=shot.line;
     rescueCaption.hidden=!shot.line;
@@ -26465,9 +26465,7 @@ function renderSkyStationMeeting(delta){
         .finally(()=>finishSkyStationMeeting(play));
       return;
     }
-    skyMarsObservatoryClue=true;
-    void persistWorldSnapshot().catch(()=>{skyMarsObservatoryClue=false;})
-      .finally(()=>finishSkyStationMeeting(play));
+    finishSkyStationMeeting(play);
   }catch(error){
     if(play.report)firstReturnRetryAt=performance.now()+2200;
     if(play.secondReturn)secondReturnRetryAt=performance.now()+2200;
@@ -26485,7 +26483,6 @@ function beginSkyStationDiagramStory() {
   if (!guide?.parent) return [];
   const canvas = createCaveDiagramCanvas();
   if (!canvas) return [];
-  const firstViewing=!skyMarsObservatoryClue;
   // Keep the guide that owns collision and the usual expression in place.
   // Only the rendered actor changes during this conversation.
   const actor = buildMatureStarCharacter360(SKY_STATION_GUIDE.characterId, {scale:.36,baseExpression:false});
@@ -26517,11 +26514,9 @@ function beginSkyStationDiagramStory() {
   stand.position.y = 0;
   stand.rotation.y = guide.rotation.y;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const observed = skyObservationProgress().baseline;
   const visitor = character?.userData.characterName ?? '相棒';
   skyStationGuideDialogState.story = {
-    actor,guide,tablet,guideVisible:guide.visible,reduced,visitor,disclosurePage:firstViewing?3:null,
-    visitorPages:firstViewing?[0,2]:[],
+    actor,guide,tablet,guideVisible:guide.visible,reduced,visitor,visitorPages:[],
     dispose() {
       guide.visible = this.guideVisible;
       actor.removeFromParent();
@@ -26534,21 +26529,11 @@ function beginSkyStationDiagramStory() {
   guide.parent.add(actor);
   guide.parent.add(stand);
   guide.visible = false;
-  if(!firstViewing){
-    const world=worldSaveService?.ledger?.world;
-    const reported=world?.rainAmaneV1==='baltia-reported'||worldSaveService?.rainStoryCleared;
-    return [
-      'この三本線を見て、アマネ星の観測所を思い出したんだ。',
-      reported?'父さんと母さんの伝言、届けてくれてありがとう。':'古い空の記録なら、あの観測所に残っているはずだよ。',
-    ];
-  }
+  const world=worldSaveService?.ledger?.world;
+  const reported=world?.rainAmaneV1==='baltia-reported'||worldSaveService?.rainStoryCleared;
   return [
-    'この図、何か知ってる？ 街に雨が降らないことと、関係があるのかな。',
-    '……その模様、どこで見つけたの？',
-    observed ? '海の、地図にない島で。雲の観測台にも、同じ刻みがあったよ。' : '海の、地図にない島で。',
-    'アマネ星の観測所にも、同じ模様があるんだ。',
-    '昔の空を調べた記録が、残っているはずだよ。雨の手掛かりも見つかるかもしれない。',
-    '観測所から坂を下りたところに、僕の両親が住んでるんだ。もし会ったら、僕は元気だって伝えてくれる？',
+    'この三本線を見て、アマネ星の観測所を思い出したんだ。',
+    reported?'父さんと母さんの伝言、届けてくれてありがとう。':'古い空の記録なら、あの観測所に残っているはずだよ。',
   ];
 }
 
@@ -26612,11 +26597,6 @@ function finishSkyStationGuideDialogPage() {
   if (els.skyStationGuideDialogText) els.skyStationGuideDialogText.textContent = page;
   if (els.skyStationGuideDialog) els.skyStationGuideDialog.dataset.typing = "false";
   updateSkyStationGuideDialogFooter();
-  const {story,pageIndex} = skyStationGuideDialogState;
-  if (story?.disclosurePage === pageIndex && !skyMarsObservatoryClue) {
-    skyMarsObservatoryClue = true;
-    void persistWorldSnapshot();
-  }
 }
 
 function showSkyStationGuideDialogPage(pageIndex) {
@@ -26701,7 +26681,8 @@ function canLoadWaterDelivery(){
 }
 
 function openSkyStationGuideDialog() {
-  if (!els.skyStationGuideDialog || skyStationGuideDialogState.open) return;
+  if (skyStationMeeting || !els.skyStationGuideDialog || skyStationGuideDialogState.open) return;
+  if (ufoDoorControls[0] && firstMessagePending()) return;
   clearMarsShopDialogInput();
   skyStationGuideDialogState.open = true;
   skyStationGuideDialogState.phase = "greeting";
@@ -26714,7 +26695,8 @@ function openSkyStationGuideDialog() {
   if (els.skyStationGuideDialogSpeaker) els.skyStationGuideDialogSpeaker.textContent = SKY_STATION_GUIDE.name;
   if (els.skyStationGuideDialogText) {
     els.skyStationGuideDialogText.textContent=worldSaveService?.rainStoryCleared
-      ?SKY_STATION_REVISIT.greeting:SKY_STATION_GUIDE_DIALOG_GREETING;
+      ?SKY_STATION_REVISIT.greeting:knowsCaveDiagram()&&!skyMarsObservatoryClue
+        ?'駅裏で、扉の金具を直している。':SKY_STATION_GUIDE_DIALOG_GREETING;
   }
   if (els.skyStationGuideDialogChoices) els.skyStationGuideDialogChoices.hidden = false;
   if (els.skyStationGuideDiagramTopic) {
@@ -26746,7 +26728,10 @@ function selectSkyStationGuideDialogTopic(topicId) {
   }
   const isDiagram = topicId === 'cave-diagram';
   if (isDiagram && !knowsCaveDiagram()) return;
-  if(isDiagram&&!skyMarsObservatoryClue&&startSkyStationMeeting())return;
+  if(isDiagram&&!skyMarsObservatoryClue){
+    if(!startSkyStationMeeting())showToast('少し待ってから、もう一度図を見せよう。');
+    return;
+  }
   const topic = topicId==='visit'&&worldSaveService?.rainStoryCleared
     ?SKY_STATION_REVISIT:SKY_STATION_GUIDE_DIALOG_TOPICS[topicId];
   if (!topic && !isDiagram) return;
@@ -27349,6 +27334,374 @@ function updateUfoEquipmentWorkshopMenu() {
   }
 }
 
+// OtoLogic (CC BY 4.0). Embedded so the first movement needs no audio request.
+// Anime_Motion11-2(Mid).mp3 — https://otologic.jp/free/se/anime-motion01.html
+const worldFootstepClip = "SUQzAwAAAAAPdlRQRTEAAAAVAAAB//5PAHQAbwBMAG8AZwBpAGMAAABUSVQyAAAALwAAAf/+QQBuAGkAbQBlAF8ATQBvAHQAaQBvAG4AMQAxAC0AMgAoAE0AaQBkACkAAABUQUxCAAAAGwAAAf/+TwB0AG8ATABvAGcAaQBjAC0AUwBFAAAAQ09NTQAAAAwAAAFlbmf//gAA//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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+Y+Q+QBFiAAAABGgGMUAAAAAAAH+AAAAIHkAIoAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBE3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBE3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAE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qqqqqv/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/+xBE3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAASqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//sQRN2P8AAAf4AAAAgAAA/wAAABAAABpAAAACAAADSAAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=";
+let worldFootstepSample = null;
+let worldFootstepDecoding = false;
+
+// Keep the original short landing sounds for each floor.
+const worldFootstepSurfaces = {
+  sky: {body: 176, grain: .22, decay: .046},
+  coast: {body: 102, grain: .64, decay: .041},
+  construction: {body: 128, grain: .49, decay: .034},
+  mars: {body: 88, grain: .75, decay: .051},
+  timber: {body: 212, grain: .13, decay: .055},
+};
+let worldFootstepAudio = null;
+let worldFootstepVolume = 1;
+const worldFootstepBuffers = new Map();
+function readWorldFootstepVolume(){
+  try{
+    const level=JSON.parse(localStorage.getItem('lifeQuestWalkV1')||'{}')?.soundVolumes?.sfx;
+    return Number.isFinite(level)?clamp(level/5,0,1):.2;
+  }catch{return .2;}
+}
+let worldFieldMix=null;
+let worldFieldMonitor=null;
+function prepareWorldMapAudio(allowSilent=false){
+  if(!worldFootstepAudio){
+    worldFootstepVolume=readWorldFootstepVolume();
+    const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
+    if(!Audio||(!allowSilent&&worldFootstepVolume===0))return;
+    try{
+      const context=new Audio();
+      const mix=context.createGain(),monitor=context.createGain();
+      mix.connect(monitor);monitor.connect(context.destination);
+      mix.gain.value=worldFootstepVolume===0?0:1;
+      worldFieldMix=mix;worldFieldMonitor=monitor;worldFootstepAudio=context;
+    }catch{return;}
+  }
+  return worldFootstepAudio;
+}
+function fieldAudioForMapOutput(){
+  const context=prepareWorldMapAudio(true);
+  if(!context||!worldFieldMix||!worldFieldMonitor)return null;
+  if(context.state==='suspended')void context.resume().catch(()=>{});
+  return {
+    context,
+    tap(destination){worldFieldMix.connect(destination);},
+    untap(destination){worldFieldMix.disconnect(destination);},
+    setMonitor(enabled){worldFieldMonitor.gain.value=enabled?1:0;},
+  };
+}
+function resumeWorldMapAudio(){
+  const context=prepareWorldMapAudio();
+  if(context&&context.state!=='running')void context.resume().catch(()=>{});
+  return context;
+}
+// Decode each local field sound once. Only the active map requests its files.
+const fieldSamples=new Map();
+function prepareFieldSample(name){
+  let entry=fieldSamples.get(name);
+  if(entry?.loading||entry?.buffer||performance.now()<(entry?.retryAt??0))return;
+  const Offline=globalThis.OfflineAudioContext??globalThis.webkitOfflineAudioContext;
+  const decoder=worldFootstepAudio??(Offline&&new Offline(1,1,32000));
+  if(!decoder)return;
+  entry={loading:true};fieldSamples.set(name,entry);
+  fetch(new URL('./assets/audio/'+name,import.meta.url)).then(response=>{
+    if(!response.ok)throw Error('Unable to load '+name);
+    return response.arrayBuffer();
+  }).then(data=>decoder.decodeAudioData(data)).then(buffer=>{entry.buffer=buffer;})
+    .catch(()=>{entry.retryAt=performance.now()+10000;}).finally(()=>{entry.loading=false;});
+}
+const gateSoundFile='otologic-printer02-19-gate.wav';
+const gateDoorFile='lab-station-gate-open.wav';
+const cabSoundFile='lab-construction-iron-door.mp3';
+const ufoPulseFile='otologic-snes-shooter01-01.mp3';
+const ufoCrystalHitFile='otologic-arcade-shooter01-3.mp3';
+const ufoRewardFile='lab-ufo-power-up.mp3';
+function playFieldSound(file,level){
+  const map=state.map;
+  const audio=resumeWorldMapAudio();
+  const buffer=fieldSamples.get(file)?.buffer;
+  if(!audio||!buffer)return;
+  if(audio.state==='running'){playWorldMapAudio(buffer,level);return;}
+  const at=performance.now();
+  void audio.resume().then(()=>{
+    if(performance.now()-at<200&&state.map===map)playWorldMapAudio(buffer,level);
+  }).catch(()=>{});
+}
+
+let excavatorArmVoice=null;
+function stopFieldVoice(voice,fade){
+  if(!voice)return;
+  const now=voice.source.context.currentTime;
+  voice.gain.gain.cancelScheduledValues(now);
+  voice.gain.gain.setTargetAtTime(0,now,fade/4);
+  voice.source.stop(now+fade);
+}
+function soundExcavatorArm(moving){
+  if(moving){
+    excavatorArmVoice??=playWorldMapAudio(constructionSandSamples.get('arm'),.47,1,0,1.04);
+  }else if(excavatorArmVoice){
+    stopFieldVoice(excavatorArmVoice,.09);excavatorArmVoice=null;
+  }
+}
+const brookFile='lab-amane-brook.wav';
+let brookVoice=null,brookLevel=0;
+function updateAmaneBrook(){
+  const listening=state.map==='mars'&&!state.ufoBoarded&&!document.hidden&&document.hasFocus()&&
+    !worldGraphicsLost&&!glideFrame&&!worldMapMenu?.paused;
+  const level=listening&&worldFootstepVolume>0?(amaneVisitSite?.brookLevelAt(state.position.x,state.position.z)??0):0;
+  if(!level){
+    if(brookVoice){stopFieldVoice(brookVoice,.20);brookVoice=null;brookLevel=0;}
+    return;
+  }
+  prepareFieldSample(brookFile);
+  if(!brookVoice){
+    brookVoice=playWorldMapAudio(fieldSamples.get(brookFile)?.buffer,0,1,0,2);
+    if(!brookVoice)return;
+  }
+  const target=worldFootstepVolume*.82*level;
+  if(Math.abs(target-brookLevel)>.0001){
+    brookVoice.gain.gain.setTargetAtTime(target,brookVoice.source.context.currentTime,.12);
+    brookLevel=target;
+  }
+}
+const constructionSandFiles = {
+  dig: 'ruben-sand-dig.wav',
+  bed: 'eelke-first-bed.wav',
+  sand: 'martinimeniscus-sand-pour.wav',
+  arm: 'otologic-vacuum04-05-arm.wav',
+};
+const constructionSandSamples = new Map();
+let constructionSandLoading = null;
+function prepareConstructionSandAudio(){
+  if(constructionSandLoading || constructionSandSamples.size === Object.keys(constructionSandFiles).length)return;
+  const Offline = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+  const decoder = prepareWorldMapAudio() ?? (Offline && new Offline(1,1,32000));
+  if(!decoder)return;
+  constructionSandLoading = Promise.allSettled(Object.entries(constructionSandFiles).map(async ([cue,name])=>{
+    if(constructionSandSamples.has(cue))return;
+    const response = await fetch(new URL('./assets/audio/'+name,import.meta.url));
+    if(!response.ok)throw Error('Unable to load '+name);
+    constructionSandSamples.set(cue,await decoder.decodeAudioData(await response.arrayBuffer()));
+  })).finally(()=>{constructionSandLoading=null;});
+}
+function enableConstructionSandAudio(event){
+  if(!event.isTrusted || state.map!=='construction')return;
+  if(resumeWorldMapAudio())prepareConstructionSandAudio();
+}
+function playConstructionSand(cue){
+  playWorldMapAudio(constructionSandSamples.get(cue),.74);
+}
+function enableWorldFootstepAudio(event){
+  if(!event.isTrusted||state.ufoBoarded||!worldFootstepSurfaces[state.map]||!worldInputAvailable())return;
+  if(event.type==='keydown'){
+    if(!/^(?:Key[WASDJ]|Arrow(?:Up|Down|Left|Right)|Space)$/.test(event.code))return;
+  }else if(!event.target?.closest?.('#touchPad, #constructionJumpButton'))return;
+  if(!resumeWorldMapAudio())return;
+  if(worldFootstepSample||worldFootstepDecoding)return;
+  worldFootstepDecoding=true;
+  const bytes=Uint8Array.from(atob(worldFootstepClip),letter=>letter.charCodeAt(0));
+  void worldFootstepAudio.decodeAudioData(bytes.buffer)
+    .then(buffer=>{worldFootstepSample=buffer;})
+    .catch(()=>{})
+    .finally(()=>{worldFootstepDecoding=false;});
+}
+// OtoLogic (CC BY 4.0), Seashore-Synthetic_Ambi01-1.mp3.
+// https://otologic.jp/free/se/weather01.html — original recording mixed quietly in-game.
+const coastAmbienceUrl=new URL('./assets/audio/otologic-seashore-synthetic-ambi01-1.mp3',import.meta.url);
+const coastAmbienceLevels=[.08,.14,.22,.31,.42];
+let coastAmbience=null;
+// Water_Paddle_med_010 by EpicWizard, CC0. Original Freesound HQ preview.
+// https://freesound.org/people/EpicWizard/sounds/316593/
+const coastOarClip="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";
+let coastOarSample=null,lastCoastOarCycle=null,coastOarVoice=null;
+const compareOars=coastControlsPreview==='raft'&&new URLSearchParams(location.search).get('oarCompare')==='1';
+const splashFile='lab-raft-splash-2.mp3';
+let useSplashOar=false;
+function setupOarComparison(){
+  if(!compareOars)return;
+  const control=document.createElement('button');
+  control.type='button';control.id='oarSoundChoice';control.setAttribute('aria-pressed','false');
+  control.style.cssText='position:fixed;left:50%;top:calc(var(--main-story-height,0px) + env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:65;max-width:94vw;padding:.5em .9em;border-radius:12px;background:#173646;color:white;border:2px solid #efc577;font:bold 15px system-ui';
+  const refresh=()=>{control.textContent=useSplashOar?'B　水をバシャッとかける2　⇄':'A　現在の漕ぎ音　⇄';control.setAttribute('aria-pressed',String(useSplashOar));};
+  control.setAttribute('aria-label','オールの音を切り替える');
+  control.addEventListener('click',()=>{useSplashOar=!useSplashOar;refresh();control.blur();prepareFieldSample(splashFile);});
+  refresh();document.body.append(control);prepareFieldSample(splashFile);
+}
+function coastAmbienceBand(x,z,time,onWater){
+  if(!onWater&&coastCanWade(x,z,coastWorld?.breakwater!==false))return 0;
+  const sea=coastSeaState(x,z,time);
+  if(sea.exposure<.30)return 1;
+  if(sea.level<=3)return 2;
+  return sea.level<=6?3:4;
+}
+const coastWaveOverlap=5;
+const coastWaveFadeIn=Float32Array.from({length:129},(_,i)=>Math.sin(i*Math.PI/256));
+const coastWaveFadeOut=Float32Array.from(coastWaveFadeIn).reverse();
+
+function scheduleCoastWave(mix,at,first){
+  const context=mix.gain.context;
+  const source=context.createBufferSource(),envelope=context.createGain();
+  source.buffer=mix.buffer;
+  // Use different parts of the steady surf. The recording fades at both ends.
+  const duration=40+Math.random()*9;
+  const offset=mix.laterWindow ? mix.buffer.duration-56+Math.random()*1.5 : 7+Math.random()*19;
+  mix.laterWindow=!mix.laterWindow;
+  if(first)envelope.gain.setValueAtTime(1,at);
+  else envelope.gain.setValueCurveAtTime(coastWaveFadeIn,at,coastWaveOverlap);
+  envelope.gain.setValueCurveAtTime(coastWaveFadeOut,at+duration-coastWaveOverlap,coastWaveOverlap);
+  source.connect(envelope);
+  envelope.connect(mix.gain);
+  mix.voices.add(source);
+  source.onended=()=>{
+    mix.voices.delete(source);
+    source.disconnect();
+    envelope.disconnect();
+  };
+  source.start(at,offset,duration);
+  mix.nextWave=at+duration-coastWaveOverlap;
+}
+
+function stopCoastWaves(){
+  const mix=coastAmbience;
+  if(!mix||!mix.active)return;
+  const now=mix.gain.context.currentTime;
+  mix.gain.gain.cancelScheduledValues(now);
+  mix.gain.gain.setValueAtTime(0,now);
+  for(const source of mix.voices)source.stop(now);
+  mix.voices.clear();
+  mix.active=false;
+  mix.level=0;
+  mix.nextMix=0;
+}
+
+function enableCoastAmbience(event){
+  if(!event.isTrusted||state.map!=='coast'||!worldInputAvailable()||document.hidden||
+     coastAmbience?.active&&worldFootstepAudio?.state==='running')return;
+  const context=resumeWorldMapAudio();
+  if(!context||worldFootstepVolume===0)return;
+  if(!coastAmbience){
+    const gain=context.createGain();
+    gain.gain.value=0;
+    gain.connect(worldFieldMix);
+    coastAmbience={gain,buffer:null,loading:false,active:false,level:0,nextMix:0,nextWave:0,laterWindow:false,voices:new Set()};
+    const stroke=Uint8Array.from(atob(coastOarClip),letter=>letter.charCodeAt(0));
+    void context.decodeAudioData(stroke.buffer).then(buffer=>{coastOarSample=buffer;}).catch(()=>{});
+  }
+  const mix=coastAmbience;
+  if(!mix.buffer&&!mix.loading){
+    mix.loading=true;
+    // Keep one stereo copy at 32 kHz, shared by both sides of every crossfade.
+    void fetch(coastAmbienceUrl).then(response=>{
+      if(!response.ok)throw new Error('coast ambience '+response.status);
+      return response.arrayBuffer();
+    }).then(bytes=>{
+      const Decoder=globalThis.OfflineAudioContext??globalThis.webkitOfflineAudioContext;
+      return (Decoder?new Decoder(2,1,32000):context).decodeAudioData(bytes);
+    }).then(buffer=>{mix.buffer=buffer;updateCoastAmbience();})
+      .catch(()=>{}).finally(()=>{mix.loading=false;});
+  }
+  updateCoastAmbience();
+}
+function updateCoastAmbience(){
+  if(coastOarVoice&&(document.hidden||worldGraphicsLost||!worldFootstepVolume||!coastPlay?.steering||!worldInputAvailable()))releaseCoastOarSound();
+  const mix=coastAmbience;
+  if(!mix?.buffer)return;
+  const context=mix.gain.context;
+  if(!worldBooted||state.map!=='coast'||document.hidden||worldGraphicsLost||worldFootstepVolume===0){
+    stopCoastWaves();
+    return;
+  }
+  if(context.state!=='running')return;
+  const now=performance.now();
+  if(now<mix.nextMix)return;
+  mix.nextMix=now+125;
+  const audioTime=context.currentTime;
+  if(!mix.active||mix.nextWave<audioTime){
+    stopCoastWaves();
+    mix.active=true;
+    scheduleCoastWave(mix,audioTime+.025,true);
+  }
+  // The audio clock controls the joins. Queue more than one whole stretch ahead.
+  while(mix.nextWave<audioTime+60)scheduleCoastWave(mix,mix.nextWave,false);
+  const {x,z}=state.position;
+  const band=coastAmbienceBand(x,z,coastPlay?.waveTime??Date.now()/1000,coastPlay?.riding||coastSnorkel?.swimming);
+  const level=coastAmbienceLevels[band]*worldFootstepVolume;
+  if(level===mix.level)return;
+  mix.level=level;
+  mix.gain.gain.setTargetAtTime(level,audioTime,.35);
+}
+function releaseCoastOarSound(waterTail=false){
+  if(!coastOarVoice)return;
+  const {source,gain,startedAt}=coastOarVoice;
+  coastOarVoice=null;
+  const now=source.context.currentTime;
+  // Disturbed water still moves briefly after the blade clears the surface.
+  const fade=waterTail===true?Math.max(now,startedAt+.34):now;
+  gain.gain.setTargetAtTime(0,fade,waterTail===true ? .070:.037);
+  source.stop(fade+(waterTail===true ? .30:.15));
+}
+function updateCoastOarSound(pose){
+  const row=coastRowingHands(character);
+  if(!pose.rowing||!coastPlay?.steering||!coastPlay.riding||!row||row.board!==pose.board.id||
+     row.oars.brake||!worldInputAvailable()||!document.hasFocus()||worldFootstepVolume===0){
+    releaseCoastOarSound();
+    return;
+  }
+  const phase=row.time*row.rate;
+  const cycle=Math.floor((phase+Math.PI/2)/(2*Math.PI));
+  // The visible blade is centred on lock.tip, in deck-local coordinates.
+  // Check only blades that are being pulled, against the same moving surface.
+  const halfBlade=5*coastRigSpec(pose.rowing.rig?.equipped??0).height;
+  const wet=row.oarlocks?.some((lock,i)=>{
+    if(!lock||!(i===0?row.oars.left:row.oars.right))return false;
+    const edge=lock.tip.map((v,n)=>v+halfBlade*lock.direction[n]);
+    const [x,y,z]=coastPointToWorld(pose.board,edge);
+    return y<=coastWave(x,z,row.time).height+(coastOarVoice?.cycle===cycle ? .20 : 0);
+  });
+  if(!wet){releaseCoastOarSound(true);return;}
+  if(cycle===lastCoastOarCycle||Math.sin(phase)<0&&Math.cos(phase)<0)return;
+  releaseCoastOarSound();
+  const voice=useSplashOar
+    ?playWorldMapAudio(fieldSamples.get(splashFile)?.buffer,.63,1,0)
+    :playWorldMapAudio(coastOarSample,.63,1,.042);
+  if(!voice)return;
+  lastCoastOarCycle=cycle;
+  coastOarVoice=voice;
+  voice.cycle=cycle;
+  voice.startedAt=voice.source.context.currentTime;
+  voice.source.addEventListener('ended',()=>{if(coastOarVoice===voice)coastOarVoice=null;},{once:true});
+}
+function playWorldMapAudio(buffer,volume,rate=1,offset=0,loopFrom=null){
+  const audio=worldFootstepAudio;
+  if(!buffer||audio?.state!=='running'||worldFootstepVolume===0||!document.hasFocus())return;
+  const hit=audio.createBufferSource(),gain=audio.createGain();
+  hit.buffer=buffer;
+  if(loopFrom!==null){hit.loop=true;hit.loopStart=loopFrom;hit.loopEnd=buffer.duration;}
+  hit.playbackRate.value=rate;
+  gain.gain.value=worldFootstepVolume*volume;
+  hit.connect(gain);gain.connect(worldFieldMix);
+  hit.onended=()=>{hit.disconnect();gain.disconnect();};
+  hit.start(0,offset);
+  return {source:hit,gain};
+}
+function playWorldFootstep(surface,landing){
+  const audio=worldFootstepAudio;
+  if(audio?.state!=='running'||worldFootstepVolume===0||!document.hasFocus())return;
+  const profile=worldFootstepSurfaces[surface];
+  if(!profile||!worldInputAvailable())return;
+  if(!landing){playWorldMapAudio(worldFootstepSample,.46);return;}
+  let buffer=worldFootstepBuffers.get(surface);
+  if(!buffer){
+    buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.14),audio.sampleRate);
+    const samples=buffer.getChannelData(0);
+    let smoothed=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/audio.sampleRate;
+      smoothed+=((Math.random()*2-1)-smoothed)*.28;
+      const envelope=Math.min(1,t/.005)*Math.exp(-t/profile.decay)*(1-i/samples.length)**2;
+      const thud=Math.sin(2*Math.PI*profile.body*(t-2.8*t*t));
+      samples[i]=envelope*(thud*.39+smoothed*profile.grain);
+    }
+    worldFootstepBuffers.set(surface,buffer);
+  }
+  playWorldMapAudio(buffer,.74,.84*(.96+Math.random()*.08));
+}
+
 function updateCharacterWalkAnimation(delta, active, movementScale = 1) {
   const rig = character?.userData?.walkRig;
   if (!rig || rig.hands.length < 2 || rig.feet.length < 2) return;
@@ -27435,7 +27788,7 @@ function isBlocked(x, z, fromX = state.position.x, fromZ = state.position.z) {
   // The pier's last eight units are solid floor, outside the deliberately
   // inset wading area. Keep that real floor connected to the boarding plank;
   // the body, rail and boat contact checks below still apply.
-  if(state.map==='coast'&&!coastCanWade(x,z)&&!coastPierContains(x,z)&&!coastPlay?.hasSupport(x,z)&&state.jumpY<.01&&state.jumpVelocity===0&&coastWalkingHeight(x,z)<coastWalkingHeight(fromX,fromZ))return true;
+  if(state.map==='coast'&&!coastCanWade(x,z,coastWorld?.breakwater!==false)&&!coastPierContains(x,z)&&!coastPlay?.hasSupport(x,z)&&state.jumpY<.01&&state.jumpVelocity===0&&coastWalkingHeight(x,z)<coastWalkingHeight(fromX,fromZ))return true;
   if(state.map==='coast'&&coastPlay?.blockedAt(x,z,fromX,fromZ,state.groundY+state.jumpY,(px,pz,c)=>characterColliderContact(px,pz,c),character.userData.collisionFootprint,character.rotation.y))return true;
   if(state.map==='construction'&&worldConcreteController?.pedestrianBlockedAt?.(x,z))return true;
   const config = MAPS[state.map];
@@ -27544,6 +27897,7 @@ function setupStationWalkPreview() {
   if (!SKY_STATION_INTERIOR_PREVIEW || !skyStationBuilding) return;
   const panel = document.createElement('div');
   panel.style.cssText = 'position:absolute;top:48px;left:16px;z-index:12;background:#102c42e8;padding:10px;border-radius:8px;color:white;max-width:320px';
+  panel.className = 'station-walk-preview';
   const button = document.createElement('button');
   button.id = 'stationWalkTestButton'; button.textContent = '駅を徒歩で往復テスト';
   button.addEventListener('pointerdown', event => event.stopPropagation());
@@ -27728,7 +28082,14 @@ function updateCharacter(delta) {
   const coastRescuePose=coastPlay?.rescuePose;
   if(coastRescuePose){state.moving=false;state.fastWalking=false;updateCharacterWalkAnimation(delta,false);positionCoastCrewCharacter(character,coastRescuePose);if(characterShadow)characterShadow.visible=false;return;}
   const coastCrewPose=coastPlay?.crewPose;
-  if(coastCrewPose){state.moving=coastCrewPose.walking;state.fastWalking=false;updateCharacterWalkAnimation(delta,coastCrewPose.walking);positionCoastCrewCharacter(character,coastCrewPose);if(characterShadow)characterShadow.visible=false;return;}
+  if(coastCrewPose){
+    state.moving=coastCrewPose.walking;state.fastWalking=false;
+    updateCharacterWalkAnimation(delta,coastCrewPose.walking);
+    positionCoastCrewCharacter(character,coastCrewPose);
+    updateCoastOarSound(coastCrewPose);
+    if(characterShadow)characterShadow.visible=false;
+    return;
+  }
 
   if (state.ufoBoarded && updateBoardedCharacter(delta)) return;
   ufoDoorControls.forEach(control => {
@@ -27887,6 +28248,8 @@ function updateCharacter(delta) {
   // Resolve the current walk pose before selecting support. A foot that is
   // partly over the next surface is the authoritative support point for this
   // frame, even when the character root is already beyond the platform edge.
+  const walkRig=character.userData.walkRig;
+  const stepBefore=walkRig&&Math.floor(walkRig.footPhase/Math.PI);
   updateCharacterWalkAnimation(delta, state.moving, isFastWalking() ? FAST_WALK_MULTIPLIER : 1);
   const landedOnRaisedSurface=wasAirborne
     &&(resolveSkyBenchLanding(previousFeetHeight)||resolveAmaneWallLanding(previousFeetHeight));
@@ -28010,6 +28373,15 @@ function updateCharacter(delta) {
   // rise/sink before the feet actually land and is the source of the visible
   // half-embedded landing seen beside raised geometry.
   if (grounded) state.groundY = targetGroundY;
+  if(grounded&&!state.falling&&!state.ufoBoarded&&walkRig?.feet.length>=2&&worldFootstepAudio?.state==='running'){
+    const landing=landedThisFrame&&previousFeetHeight>state.groundY+.04;
+    const stepped=Math.floor(walkRig.footPhase/Math.PI)!==stepBefore
+      &&Math.hypot(state.position.x-movementOrigin.x,state.position.z-movementOrigin.z)>.025;
+    if(landing||(!wasAirborne&&stepped)){
+      const surface=state.map==='coast'&&coastPlay?.gangwayGrounded?'timber':state.map;
+      playWorldFootstep(surface,landing);
+    }
+  }
   // Normal movement is already accepted/rejected by isBlocked(), and a turn
   // that would deepen an overlap is rejected by the orientation guard above.
   // Never run static SAT depenetration after an accepted walking or landing
@@ -28100,7 +28472,7 @@ function applyUfoForwardScrollDepartureCamera(control, mission, cameraPosition, 
   if (!earth?.visible || !craft || mission?.phase !== "launch") return false;
 
   const progress = clamp(
-    mission.phaseElapsed / Math.max(.001, UFO_FORWARD_SCROLL_LAUNCH_SECONDS),
+    mission.phaseElapsed / UFO_DEPARTURE_VISUAL_SECONDS,
     0,
     1,
   );
@@ -28238,7 +28610,40 @@ function applyConversationCamera(){
   setWorldText(els.cameraDistanceButton,'距離：'+CAMERA_DISTANCE_PRESETS[conversationCameraIndex(state.cameraDistanceIndex)].label);
   return true;
 }
+// Let accepted craft displacement travel across the frame. The follow window
+// scales with the lens, including portrait screens and the overhead framing.
+const ufoFollowAnchor = new THREE.Vector3();
+const ufoFollowOffset = new THREE.Vector3();
+const ufoFollowRight = new THREE.Vector3();
+let ufoFollowControl = null, ufoFollowView = '', ufoFollowTime = 0;
+function followPilotedUfo(control, preset, seat, forward, eye, target, freeDepth) {
+  const now = performance.now();
+  const dt = Math.min(.10, (now - ufoFollowTime) / 1000);
+  const view = state.map + '/' + preset.label;
+  if (control !== ufoFollowControl || view !== ufoFollowView || now - ufoFollowTime > 450) {
+    ufoFollowAnchor.copy(seat);
+  }
+  ufoFollowControl = control;
+  ufoFollowView = view;
+  ufoFollowTime = now;
+  const input = readUfoFlightInput();
+  const lag = ufoFollowOffset.copy(seat).sub(ufoFollowAnchor);
+  const right = ufoFollowRight.set(forward.z, 0, -forward.x);
+  const radius = eye.distanceTo(seat) * Math.tan(camera.fov * Math.PI / 360);
+  function decay(value, limit, held) {
+    return clamp(value * Math.exp(-dt / (held ? 2.4 : .42)), -limit, limit);
+  }
+  const side = decay(lag.dot(right), radius * camera.aspect * .24, Math.abs(input.strafe) > .02);
+  const lift = decay(lag.y, radius * .18, Math.abs(input.lift) > .02);
+  const depth = freeDepth ? decay(lag.dot(forward), radius * .20, Math.abs(input.forward) > .02) : 0;
+  lag.copy(right).multiplyScalar(side).addScaledVector(forward, depth);
+  lag.y = lift;
+  ufoFollowAnchor.copy(seat).sub(lag);
+  eye.sub(lag);
+  target.sub(lag);
+}
 function updateCamera() {
+  if (!state.ufoBoarded) ufoFollowControl = null;
   const framingAvailable=state.ufoBoarded
     ? state.ufoEngineMode==='ready'&&state.ufoCameraPresetIndex===0
     : state.cameraMode==='third';
@@ -28375,6 +28780,7 @@ function updateCamera() {
       if (earthCenter
         && Number.isFinite(entryCraftY)
         && forwardScrollMission?.phase !== "mars-descent"
+        && !forwardScrollMission?.manualPilot
         && !control?.spaceEarth?.userData?.planetariumHidden) {
         const craftY = control.craftAssembly.getWorldPosition(new THREE.Vector3()).y;
         const descended = Math.max(0, entryCraftY - craftY);
@@ -28385,6 +28791,13 @@ function updateCamera() {
         cockpitTarget.lerp(earthCenter, earthReveal * .78);
         document.body.dataset.ufoEarthReveal = earthReveal.toFixed(3);
       }
+    }
+    if (state.ufoEngineMode === 'ready' && activePreset.id !== 'monster-eye'
+      && !usingDepartureCamera && !usingMarsDescentCamera && !state.ufoSpaceTransitioning) {
+      followPilotedUfo(ufoDoorControls[0], activePreset, seat, forward, cockpitCamera, cockpitTarget,
+        !forwardScrollMission?.active || !!forwardScrollMission.manualPilot);
+    } else {
+      ufoFollowControl = null;
     }
     applyFirstDepartureCamera(ufoDoorControls[0],cockpitCamera,cockpitTarget,activePreset);
     camera.position.copy(cockpitCamera);
@@ -28588,6 +29001,8 @@ function setMap(key) {
 function updateWorldDashHint(){
   const keyboard=globalThis.IMASORA_KEYS;
   els.dashButton.dataset.gameAction=state.ufoBoarded?'ufo-dash':'dash';
+  els.dashButton.querySelector('b').textContent=state.ufoBoarded?'ブースト':'ダッシュ';
+  els.dashButton.setAttribute('aria-label',state.ufoBoarded?'ブースト（押している間はUFOが加速）':'ダッシュ（押している間）');
   if(state.ufoBoarded){
     els.dashButton.setAttribute('aria-keyshortcuts','K');
     els.dashButton.title='Kを押しながら移動するとUFOが加速します';
@@ -28596,6 +29011,11 @@ function updateWorldDashHint(){
     els.dashButton.title=(keyboard?.describe('dash')??'K')+'を押しながら移動でもダッシュできます';
   }
 }
+document.querySelector('.space-guide')?.addEventListener('toggle', event=>{
+  const guide=event.currentTarget;
+  if(guide.open)guide.querySelector('[data-flight-guide-text]').textContent=
+    [els.ufoSpaceLifeNote?.textContent,els.ufoSpaceCombatNote?.textContent].filter(Boolean).join('\n');
+});
 function worldWalkHasDash(){
   return state.map!=='space'&&!coastSnorkel?.active&&!coastPlay?.rescuing&&
     ![worldReelController,worldHighController,worldConcreteController,worldExcavationController,
@@ -28618,7 +29038,8 @@ function updateWorldDirectionGuide(walking){
     !coastPlay?.modalOpen&&!coastUI?.open&&!coastRigUI?.open&&!coastForageUI?.open){
     if(state.ufoBoarded&&state.ufoEngineMode==='ready'){
       if(isUfoForwardScrollActive()){
-        if(ufoDoorControls[0]?.spaceForwardScroll?.phase==='playing')context='scroll';
+        const mission=ufoDoorControls[0]?.spaceForwardScroll;
+        if(mission?.phase==='playing')context=mission.manualPilot?'flight':'scroll';
       }else context=state.map==='space'&&state.ufoInSpace&&isUfoSpaceLateralLegacyMissionActive()?'lateral':'flight';
     }else if(walking)context=coastPlay?.steering?'raft':coastSnorkel?.active?'swim':'walk';
   }
@@ -28708,7 +29129,7 @@ function setupUfoFlightControls() {
     let activeValue = 0;
     const resolveCommand = () => {
       const command = button.dataset.ufoFlight;
-      if (isUfoForwardScrollActive()) {
+      if (isUfoForwardScrollActive() && !ufoDoorControls[0]?.spaceForwardScroll?.manualPilot) {
         if (command === "turn-left") return ["strafe", -1];
         if (command === "turn-right") return ["strafe", 1];
       }
@@ -28755,7 +29176,8 @@ function setupUfoFlightPad() {
 
 function startUfoActualAscentTestIfRequested() {
   const params = new URLSearchParams(location.search);
-  if (params.get("ufoActualAscentTest") !== "1") return;
+  const handsOn = ufoMobilityPreview && !state.ufoInSpace && (SKY_STATION_INTERIOR_PREVIEW || MARS_RETURN_PREVIEW);
+  if (!handsOn && params.get("ufoActualAscentTest") !== "1") return;
   const control = ufoDoorControls[0];
   if (!control?.craftAssembly || !control?.jet?.rotor) {
     document.body.dataset.ufoActualAscentTest = "missing-ufo";
@@ -28793,6 +29215,13 @@ function startUfoActualAscentTestIfRequested() {
   control.target = 0;
   setUfoCabinLightAmount(control, 1);
   updateUfoControls();
+  if (handsOn) {
+    state.ufoFlightY = 62;
+    applyUfoCraftWorldTransform(control);
+    updateBoardedCharacter(0);
+    document.getElementById('marsReturnPreviewStart')?.remove();
+    return;
+  }
   const padStartY = control.buildingGroup.getWorldPosition(new THREE.Vector3()).y;
   const craftStartY = control.craftAssembly.getWorldPosition(new THREE.Vector3()).y;
   const rotorStartY = control.jet.rotor.getWorldPosition(new THREE.Vector3()).y;
@@ -29179,7 +29608,8 @@ async function setupScene({restoreVehicleSeat=false}={}) {
       els.coords.textContent=`X ${state.position.x.toFixed(1)} / Z ${state.position.z.toFixed(1)}`;
       els.positionReadout.textContent=`${state.position.x.toFixed(1)}, ${state.position.z.toFixed(1)}`;
     }});
-  if(transportPlaySession)worldExcavationController=createWorldTransportPlayController({attachVideoOutput,onFleet:()=>worldPlayerUI?.showFleet(),onBlockedSave:error=>worldSaveErrorUI?.show(error),onSaveRecovered:()=>worldSaveErrorUI?.endWork(),contactRevision:constructionGeometryRevision,chapterTrialKind:activeConstructionTrialKind,chapterHint:()=>rainWorksStepAllowed()&&!rainWorksRecord()?.excavatorTrial&&RAIN_WORKS_JOBS[rainWorksRecord()?.step]?.vehicle==='dump'?'荷台を保管庫に向けて停車し、Hで土を下ろそう。':'',service:worldSaveService,session:transportPlaySession,progressiveQuarry:chapter15Preview,resumeAtSavedPose:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||worldSaveService.ledger?.world.constructionResume?.kind==='transport'||transportPlaySession.state.mode!=='foot'||!!transportPlaySession.state.frame.soil.pending||transportPlaySession.state.frame.soil.containers.shovel.amount>0,verification:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&new URLSearchParams(location.search).get('transportVerification')==='1',state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
+  if(transportPlaySession && state.map==='construction')prepareConstructionSandAudio();
+  if(transportPlaySession)worldExcavationController=createWorldTransportPlayController({attachVideoOutput,onSandMotion:playConstructionSand,onArmMotion:soundExcavatorArm,onFleet:()=>worldPlayerUI?.showFleet(),onBlockedSave:error=>worldSaveErrorUI?.show(error),onSaveRecovered:()=>worldSaveErrorUI?.endWork(),contactRevision:constructionGeometryRevision,chapterTrialKind:activeConstructionTrialKind,chapterHint:()=>rainWorksStepAllowed()&&!rainWorksRecord()?.excavatorTrial&&RAIN_WORKS_JOBS[rainWorksRecord()?.step]?.vehicle==='dump'?'荷台を保管庫に向けて停車し、Hで土を下ろそう。':'',service:worldSaveService,session:transportPlaySession,progressiveQuarry:chapter15Preview,resumeAtSavedPose:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||worldSaveService.ledger?.world.constructionResume?.kind==='transport'||transportPlaySession.state.mode!=='foot'||!!transportPlaySession.state.frame.soil.pending||transportPlaySession.state.frame.soil.containers.shovel.amount>0,verification:CONSTRUCTION_TRANSPORT_PLAY_PREVIEW&&new URLSearchParams(location.search).get('transportVerification')==='1',state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,snapshot:worldStateSnapshot,clearInput:clearMarsShopDialogInput,onExit:()=>{updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
   else if(CONSTRUCTION_TRANSPORT_SCENE_PREVIEW)worldExcavationController=createWorldTransportSceneBridge({service:worldSaveService,state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,clearInput:clearMarsShopDialogInput,readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
   else if(CONSTRUCTION_EXCAVATION_PREVIEW||CONSTRUCTION_EXCAVATION_LIVE)worldExcavationController=createWorldExcavationController({state,scene,camera,character,shadow:characterShadow,canvas:els.canvas,clearInput:clearMarsShopDialogInput,persistence:excavationLedgerSession,
     onExit:()=>{rebuildMap();updateCharacter(0);updateCamera();},readout:()=>{const x=state.position.x.toFixed(1),z=state.position.z.toFixed(1);setWorldText(els.coords,`X ${x} / Z ${z}`);setWorldText(els.positionReadout,`${x}, ${z}`);}});
@@ -29238,8 +29668,9 @@ async function setupScene({restoreVehicleSeat=false}={}) {
   runSkyTrainCollisionSelfTestIfRequested();
   if (SKY_STATION_INTERIOR_PREVIEW && skyStationBuilding) {
     const view = new URLSearchParams(location.search).get('stationView');
-    const p = skyStationBuilding.localToWorld(new THREE.Vector3(view === 'inside' ? 4 : 0, 0, view === 'inside' ? 14 : 60));
-    state.position.set(p.x, 0, p.z); state.groundY = view === 'inside' ? 18.25 : 0;
+    const p = skyStationBuilding.localToWorld(view==='tickets'?new THREE.Vector3(25.2,0,-4):
+      new THREE.Vector3(view === 'inside' ? 4 : 0, 0, view === 'inside' ? 14 : 60));
+    state.position.set(p.x, 0, p.z); state.groundY = view === 'inside'||view==='tickets' ? 18.25 : 0;
     state.jumpY = 0; state.jumpVelocity = 0; state.falling = false;
     state.heading = Math.PI; state.viewHeading = Math.PI; state.viewPitch = -.03;
     state.cameraMode = 'first'; updateCharacter(0);
@@ -29335,7 +29766,7 @@ function renderWorldFrame(delta=0){
       delta:worldBooted&&!archiveAmane&&!state.ufoBoarded&&!worldMapMenu?.paused?delta:0,clear:amaneFreightCanMove,
     }:null;
     amaneRepairAge=amaneVisitSite.update(world?.rainAmaneV1,performance.now(),delivery,
-      archiveAmaneDeliveryStage?null:archiveSceneId==='amane-intake-survey'?'landed':world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,-1,walker,haul);
+      archiveAmaneDeliveryStage?null:archiveSceneId==='amane-intake-survey'?'landed':localAmanePreview?.get('amaneBrookPreview')==='1'?'measured':world?.rainRepairV1,amaneRepairActions?.activity,amaneRepairActions?.film,-1,walker,haul);
     if(state.map==='mars')updateAmaneStorageLighting(world,amaneRepairActions?.activity,archiveSceneId==='amane-repair');
     if(!archiveAmane)amaneVisitSite.toolShedSideExit?.update(world?.amaneToolShedRepairV1,delta);
     amaneVisitSite.updateExcavation?.(world?.amaneExcavationV1,amaneVisitActions?.excavationProgress,
@@ -29355,7 +29786,7 @@ function renderWorldFrame(delta=0){
       scene,camera,sun:worldSun,hemi:worldHemi,actor:state.position,changedWind:skyWindObservation?.changedWind===true,observingWind:skyWindObservation?.open===true,
     });
   }
-  coastWorld?.update({scene,camera,sun:worldSun,hemi:worldHemi,waveTime:coastPlay?.waveTime,actor:state.position,raft:coastPlay?.lanternPose,snorkeling:coastSnorkel?.active,wildlifePaused:!worldBooted||worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastRigUI?.open||worldSaveService?.blocked||mapResetPending,watchWhale:worldBooted&&!coastObservation?.open&&!coastRumors?.open&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!coastUI?.open&&!coastRigUI?.open&&!coastPlay?.modalOpen&&!coastPlay?.rescuing&&!coastSnorkel?.active&&!coastPebbles?.busy&&!coastFruits?.busy&&!state.jumpY&&!state.jumpVelocity&&!state.falling});
+  coastWorld?.update({scene,camera,sun:worldSun,hemi:worldHemi,waveTime:coastPlay?.waveTime,actor:state.position,raft:coastPlay?.lanternPose,aboard:coastPlay?.riding,snorkeling:coastSnorkel?.active,wildlifePaused:!worldBooted||worldPlayerUI?.open||worldMapMenu?.paused||coastUI?.open||coastRigUI?.open||worldSaveService?.blocked||mapResetPending,watchWhale:worldBooted&&!coastObservation?.open&&!coastRumors?.open&&!worldPlayerUI?.open&&!worldMapMenu?.paused&&!coastUI?.open&&!coastRigUI?.open&&!coastPlay?.modalOpen&&!coastPlay?.rescuing&&!coastSnorkel?.active&&!coastPebbles?.busy&&!coastFruits?.busy&&!state.jumpY&&!state.jumpVelocity&&!state.falling});
   coastWorld?.cave?.cutaway({x:state.position.x,y:state.groundY+state.jumpY,z:state.position.z},state.map==='coast'&&state.cameraMode==='third');
   caveCrossing?.refreshVisibility();
   constructionTownBridge?.update();constructionBridgeUI?.update();coastUI?.update();coastForageUI?.update();coastRigUI?.update();coastRewardsUI?.update();
@@ -29571,6 +30002,54 @@ window.addEventListener('message',event=>{
   }
 });
 
+const storyGoalBar=document.getElementById('mainStoryGoal');
+const storyGoalText=storyGoalBar.querySelector('span');
+new ResizeObserver(([entry])=>{
+  const height=entry.borderBoxSize?.[0]?.blockSize??storyGoalBar.offsetHeight;
+  if(height>0)document.body.style.setProperty('--main-story-height',Math.ceil(height)+'px');
+}).observe(storyGoalBar);
+let objectiveTown,objectiveTownRead,objectiveTownVersion=0;
+function refreshObjectiveTown(){
+  const version=++objectiveTownVersion;
+  objectiveTownRead=readWorldTownProfile(readWorldRainArcade).then(profile=>{
+    if(version===objectiveTownVersion){
+      objectiveTown=profile;
+      if(location.port==='8877'&&profile?.town&&(new URL(location.href).searchParams.has('materialHome')||localStorage.getItem('lifeQuestWalkV1')===null)){
+        separateArcadeProgress=profile.progress;
+        worldRainArcadeSnapshot=undefined;
+      }
+    }
+  }).catch(()=>{});
+}
+window.addEventListener('storage',e=>{if(e.key==='lifeQuestWalkV1'||e.key===null)refreshObjectiveTown();});
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshObjectiveTown();});
+function coastExplorationHint(){
+  if(state.map!=='coast')return '';
+  const cave=coastWorld?.cave?.root;
+  if(cave?.visible&&!coastPlay?.riding&&Math.abs(state.position.x-cave.position.x)<180&&
+      state.position.z>=cave.position.z+60&&state.position.z<cave.position.z+750)
+    return '潮の洞窟の奥へ進み、空の図を探そう。';
+  const onBreakwater=coastWorld?.breakwater&&coastBreakwaterContains(state.position.x,state.position.z);
+  if(coastPlay?.riding||(!onBreakwater&&state.position.z>900))return '地図にない島へ渡り、潮の洞窟を探そう。';
+  if(coastRumors?.heard||(!onBreakwater&&state.position.z>465))return '星待ちの桟橋からいかだで沖へ出て、地図にない島を探そう。';
+  return '';
+}
+function updateMainStoryGoal(){
+  const world=worldSaveService?.ledger?.world;
+  const show=worldSaveService?.mode==='live'&&!!world&&archiveSceneId===null
+    &&['sky','mars','coast','construction'].includes(state.map)
+    &&!rainStoryPlayback&&!isAdventureStoryScenePlaying()&&!glideFrame;
+  if(storyGoalBar.hidden===show){
+    storyGoalBar.hidden=!show;document.body.toggleAttribute('data-main-story',show);
+  }
+  if(!show)return;
+  if(!objectiveTownRead)refreshObjectiveTown();
+  const progress=readWorldRainArcade();
+  const text=firstMessagePending()?'バルティアについて、UFO乗り場へ向かおう。':mainStoryObjective(world,objectiveTown?.town,progress,state.map,
+    world.rainWorksV1?.step===RAIN_WORKS_JOBS.length,coastExplorationHint());
+  if(storyGoalText.textContent!==text)storyGoalText.textContent=text;
+}
+
 let lastStoryActivityMap=null;
 function frame() {
   try {
@@ -29583,6 +30062,10 @@ function frame() {
   }
 }
 function updateWorldFrame() {
+  updateMainStoryGoal();
+  updateCoastAmbience();
+  updateAmaneBrook();
+  if(state.map==='construction'&&!fieldSamples.get(cabSoundFile)?.buffer)prepareFieldSample(cabSoundFile);
   // Some browser windows stop receiving input before becoming hidden.
   const caveAttempt=state.map==='coast'&&(caveCrossing?.tracker.armed||caveCrossing?.tracker.running);
   const watchedActivity=(state.map==='space'&&state.ufoBoarded)||coastSnorkel?.swimming||coastPlay?.riding||caveAttempt||foundationClock||isAdventureStoryScenePlaying();
@@ -29595,6 +30078,7 @@ function updateWorldFrame() {
   if(rainRescue){renderRainRescue(clock.getDelta());requestAnimationFrame(frame);return;}
   if(rainDeliveryFarewell){renderDeliveryFarewell(clock.getDelta());requestAnimationFrame(frame);return;}
   if(amaneFirstVisitFilm){renderAmaneFirstVisit(clock.getDelta());requestAnimationFrame(frame);return;}
+  if(skyStationMeeting?.chapterPart){clock.getDelta();requestAnimationFrame(frame);return;}
   if(skyStationMeeting){renderSkyStationMeeting(clock.getDelta());requestAnimationFrame(frame);return;}
   if(state.map==='sky'&&skyStationGuide&&worldSaveService?.mode==='live')
     skyStationGuide.visible=rainInspectionStage()===null&&!skyStationGuideDialogState.story;
@@ -29629,7 +30113,8 @@ function updateWorldFrame() {
     els.dashButton.classList.toggle('ufo-dash',state.ufoBoarded);
     updateWorldDashHint();
   }
-  const dashHidden=state.ufoBoarded?state.ufoEngineMode!=='ready':!worldWalkHasDash();
+  const voyage=state.map==='space'&&ufoDoorControls[0]?.spaceForwardScroll;
+  const dashHidden=state.ufoBoarded?state.ufoEngineMode!=='ready'||(voyage?.active&&voyage.phase!=='playing'):!worldWalkHasDash();
   if(els.dashButton.hidden!==dashHidden)els.dashButton.hidden=dashHidden;
   walkDashControl?.sync();
   const frameDelta=clock.getDelta(),delta=Math.min(.05,frameDelta);
@@ -29642,6 +30127,7 @@ function updateWorldFrame() {
     coastRumors?.update(delta);
     coastObservation?.update(Math.min(.25,frameDelta));
     skyWindObservation?.update(Math.min(.25,frameDelta));
+    if(skyStationMeeting?.chapterPart){requestAnimationFrame(frame);return;}
     amaneVisitActions?.update(Math.min(.1,frameDelta));
     if(state.map==='mars')amaneVisitSite?.mountainRoad.update(delta,{
       x:state.position.x,z:state.position.z,talkTarget:amaneVisitActions?.nearbyCart,
@@ -29662,8 +30148,8 @@ function updateWorldFrame() {
     // the near body only for the first-person render.
     const work=amaneRepairActions?.activity?.next;
     const watchingRepair=['reservoir-filled','upstream-fitted','fitted'].includes(work);
-    const lookingThroughHero=character?.visible&&(watchingRepair||amaneRepairActions?.returningToEye||amaneRepairActions?.film!=null||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource||amaneVisitActions?.viewingExcavation||amaneVisitActions?.viewingRoad||coastObservation?.revealing);
-    const shadowVisible=(watchingRepair||amaneVisitActions?.viewingExcavation)&&characterShadow?.visible;
+    const lookingThroughHero=character?.visible&&(watchingRepair||amaneRepairActions?.returningToEye||amaneRepairActions?.film!=null||amaneVisitActions?.deliveryLine>=0||amaneVisitActions?.viewingSource||amaneVisitActions?.viewingExcavation||amaneVisitActions?.viewingRoad||coastObservation?.open);
+    const shadowVisible=(watchingRepair||amaneVisitActions?.viewingExcavation||coastObservation?.open)&&characterShadow?.visible;
     if(lookingThroughHero)character.visible=false;
     if(shadowVisible)characterShadow.visible=false;
     try{renderWorldFrame(delta);}finally{
@@ -29675,7 +30161,8 @@ function updateWorldFrame() {
   }
   if(coastPlay?.watchingWhale){coastPlay.beforeWalk(0);state.moving=state.fastWalking=false;updateCharacterWalkAnimation(0,false);updateCamera();renderWorldFrame();requestAnimationFrame(frame);return;}
   // The brief crab scene uses elapsed time; slower drawing must not prolong the input lock.
-  coastSnorkel?.update(delta);coastPebbles?.update(Math.min(.25,frameDelta));coastFruits?.update(Math.min(.25,frameDelta));
+  coastSnorkel?.update(delta);
+  coastPebbles?.update(Math.min(.25,frameDelta));coastFruits?.update(Math.min(.25,frameDelta));
   document.getElementById('constructionJumpButton').hidden ||= !!coastSnorkel?.active;
   els.resetButton.disabled=!!mapMenuUnavailableReason();
   updateBuildPlacementControls();
@@ -29747,6 +30234,13 @@ async function enterSelectedConstructionVehicle(id){
  try{
   // The picker closes before the controller acquires input. Wait for a
   // checkpoint already queued while it was open before checking ownership.
+  // The terrain worker can still be preparing the write before flush can see a queue entry.
+  const deadline=performance.now()+15000;
+  while(worldSaveService.preparingTransportSave&&!worldSaveService.blocked){
+    if(state.map!=='construction'||worldPlayerUI?.open||worldMapMenu?.paused)return;
+    if(performance.now()>=deadline){showToast('地形を保存しています。完了したら乗車できます。');return;}
+    await new Promise(resolve=>setTimeout(resolve,40));
+  }
   await worldSaveService.flush();
   const controller=nativeDoorController(id);
   if(!nativeDoorWalkAllowed()||!controller?.enterFromOverview){showToast('地面で作業を終えてから、車を選んでください。');return;}
@@ -30008,8 +30502,34 @@ function wireUI() {
   // Engine start and ground takeoff happen after earlier player actions. Prime
   // both supplied sounds on the first real gesture so delayed playback remains
   // reliable on mobile and desktop browsers.
+  setCabOpeningSound(()=>{
+    if(state.map==='construction'&&!document.hidden)playFieldSound(cabSoundFile,.48);
+  });
+  setupOarComparison();
   window.addEventListener("pointerdown", primeUfoAudioFromGesture, { capture: true });
   window.addEventListener("keydown", primeUfoAudioFromGesture, { capture: true });
+  for(const type of ['keydown','pointerdown','pointerup','touchend']){
+    window.addEventListener(type,event=>{
+      if(event.isTrusted&&state.map==='mars'&&!document.hidden)resumeWorldMapAudio();
+    },{capture:true,passive:true});
+    window.addEventListener(type,enableConstructionSandAudio,{capture:true,passive:true});
+    window.addEventListener(type,enableWorldFootstepAudio,{capture:true,passive:true});
+    window.addEventListener(type,enableCoastAmbience,{capture:true,passive:true});
+  }
+  document.addEventListener('visibilitychange',()=>{updateCoastAmbience();updateAmaneBrook();});
+  const stopBrook=()=>{stopFieldVoice(brookVoice,.07);brookVoice=null;brookLevel=0;};
+  window.addEventListener('blur',stopBrook);window.addEventListener('pagehide',stopBrook);
+  window.addEventListener('pagehide',stopCoastWaves);
+  window.addEventListener('pagehide',releaseCoastOarSound);
+  window.addEventListener('blur',releaseCoastOarSound);
+  window.addEventListener('storage',event=>{
+    if(event.key==='lifeQuestWalkV1'||event.key===null){
+      worldFootstepVolume=readWorldFootstepVolume();
+      if(worldFieldMix)worldFieldMix.gain.value=worldFootstepVolume===0?0:1;
+      if(coastAmbience)coastAmbience.nextMix=0;
+      updateCoastAmbience();
+    }
+  });
   window.addEventListener("storage", event => {
     if (event.key !== UFO_WORKSHOP_MATERIAL_STORE_KEY || !isUfoEquipmentWorkshopMenuOpen()) return;
     renderUfoEquipmentWorkshopMenu();
@@ -30084,13 +30604,13 @@ function wireUI() {
       return;
     }
     if (state.ufoEngineMode === "ready"
-      && (key === " " || key === 'j' || event.code === 'KeyJ' || event.code === 'Space')
+      && (key === " " || event.code === 'Space' || (!ufoDoorControls[0]?.spaceForwardScroll?.manualPilot && (key === 'j' || event.code === 'KeyJ')))
       && state.map === "space"
       && isUfoForwardScrollActive()) {
       // Both keys own one shooting action; OS repeats never add manual shots.
       const shootKey = event.code === 'KeyJ' ? 'j' : key;
       if (event.repeat && !keys.has(shootKey)) { event.preventDefault(); return; }
-      const isFreshSpacePress = !keys.has(' ') && !keys.has('j');
+      const isFreshSpacePress = !keys.has(' ') && (ufoDoorControls[0].spaceForwardScroll.manualPilot || !keys.has('j'));
       keys.add(shootKey);
       if (isFreshSpacePress) requestUfoForwardScrollManualShot();
       event.preventDefault();
@@ -30268,6 +30788,8 @@ function wireUI() {
       !state.jumpY&&!state.jumpVelocity&&worldInputAvailable(),
     clearInput:clearMarsShopDialogInput,walk:updateCharacterWalkAnimation,notify:showToast,
     ticketPreview:document.getElementById('skyStationTicket'),
+    prepareGateSound:()=>{prepareFieldSample(gateSoundFile);prepareFieldSample(gateDoorFile);},
+    onTicketAccepted:()=>playFieldSound(gateSoundFile,.60),onGateOpening:()=>playFieldSound(gateDoorFile,.44),
     trainAvailable:canBoardTownTrainFromSky,boardTrain:boardTownTrainFromSky,
     isClear(target){
       const steps=Math.max(1,Math.ceil(Math.hypot(target.x-state.position.x,target.z-state.position.z)/2));
@@ -30316,6 +30838,7 @@ async function startSavedWorld() {
   if(archiveSceneId!==null){
     const scenes={cave:'coastSkyDiagramRead','wind-baseline':'rainSkyV1',wind:'rainSkyV1',baltia:'skyMarsObservatoryClue',rescue:'rainStoryV1',
       'amane-family':'rainAmaneV1','amane-tank':'rainAmaneV1','sky-first-return':'rainAmaneV1','sky-first-departure':'rainAmaneV1',
+      'sky-first-message':'skyMarsObservatoryClue',
       'water-loading':'rainDeliveryV1','amane-unload':'rainDeliveryV1','amane-farewell':'rainDeliveryV1',
       'amane-source':'rainDeliveryV1','sky-second-return':'rainDeliveryV1','sky-driver-handoff':'rainDeliveryV1',
       'sky-works-briefing':'rainStoryV1','amane-intake-survey':'rainRepairV1','amane-repair':'rainRepairV1'};
@@ -30326,6 +30849,7 @@ async function startSavedWorld() {
     const seen=archiveSceneId==='wind-baseline'?skyObservationProgress().baseline:
       archiveSceneId==='wind'?skyObservationProgress().observed:
       archiveSceneId==='rescue'?archiveWorldRecord?.rainStoryV1?.includes('cloud-rescue-complete'):
+      archiveSceneId==='sky-first-message'?archiveWorldRecord?.skyMarsObservatoryClue===true&&skyFirstMessageSeen():
       archiveSceneId==='sky-first-departure'?rainFirstDepartureSeen(archiveWorldRecord,localStorage):
       archiveSceneId==='sky-first-return'?archiveWorldRecord?.rainAmaneV1==='baltia-reported':
       archiveSceneId==='water-loading'?!!archiveWorldRecord?.rainDeliveryV1:
@@ -30365,7 +30889,7 @@ async function startSavedWorld() {
   }
   // Preview modes keep their own storage boundary. Live excavation uses the
   // normal world authority only after native acquisition at the construction site.
-  const mode=chapter15Preview||coastControlsPreview?'live':archiveSceneId!==null?'readonly':CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||CONSTRUCTION_TRANSPORT_SCENE_PREVIEW?'live':CONSTRUCTION_CONCRETE_PREVIEW?'integration':CONSTRUCTION_EXCAVATION_AUTHORITY_PREVIEW?'integration':CONSTRUCTION_EXCAVATION_PREVIEW?'readonly':worldSaveMode(location.search,location.hostname);
+  const mode=chapter15Preview||coastControlsPreview?'live':(archiveSceneId!==null||localAmanePreview?.get('amaneBrookPreview')==='1')?'readonly':CONSTRUCTION_TRANSPORT_PLAY_PREVIEW||CONSTRUCTION_TRANSPORT_SCENE_PREVIEW?'live':CONSTRUCTION_CONCRETE_PREVIEW?'integration':CONSTRUCTION_EXCAVATION_AUTHORITY_PREVIEW?'integration':CONSTRUCTION_EXCAVATION_PREVIEW?'readonly':worldSaveMode(location.search,location.hostname);
   worldSaveErrorUI=createWorldSaveErrorUI({retry:async()=>{
     if(worldExcavationController?.saveNeedsRetry)await worldExcavationController.retrySave();
     else if(transportPlaySession?.intent)await transportPlaySession.retry();
@@ -30400,6 +30924,7 @@ async function startSavedWorld() {
       constructionDeliveryMenu?.refresh();
       // The archive reads its own copy of the committed save on notification.
       const world=s.ledger?.world;
+      if(world?.skyMarsObservatoryClue===true)skyMarsObservatoryClue=true;
       finishSavedTownArrival();
       if(archiveUpdates&&world){
         const progress=[world.rainStoryV1?.at(-1),world.rainSkyV1,world.rainAmaneV1,world.rainDeliveryV1,
@@ -30510,6 +31035,7 @@ function transportSeatAtStartup(saved,arrival){
 
 async function activateSavedWorld(saved) {
   if(worldBooted)return;
+  if(saved.map==='construction')warmArrivalScoop(worldSaveService.ledger?.world?.constructionTransport?.work);
   const mode=worldSaveService.mode;
   const search=new URLSearchParams(location.search);
   const arrival=search.get('arrival');
@@ -30546,7 +31072,7 @@ async function activateSavedWorld(saved) {
     onPause:clearMarsShopDialogInput,onResume:clearMarsShopDialogInput,onChange:syncWorldMapMenuPause});
   setupNativeDoorWalk();setupParkingMigrationCheck();
   worldPlayerUI=createWorldPlayerUI({clearInput:clearMarsShopDialogInput,getMap:()=>state.map,onReturnTown:returnToTownFromConstruction,canWalkVehicle:nativeDoorWalkReason,onWalkVehicle:enterSelectedConstructionVehicle,onEarthBuild:enterConstructionEarthBuild,
-    videoCapture:{canvas:els.canvas,canStart:()=>worldBooted&&!worldGraphicsLost&&worldSaveService?.mode==='live'&&archiveSceneId===null,redraw:()=>renderWorldFrame()},
+    videoCapture:{canvas:els.canvas,getFieldAudio:fieldAudioForMapOutput,canStart:()=>worldBooted&&!worldGraphicsLost&&worldSaveService?.mode==='live'&&archiveSceneId===null,redraw:()=>renderWorldFrame()},
   });
   constructionBridgeUI=createConstructionBridgeUI({host:els.canvas.parentElement,clearInput:clearMarsShopDialogInput,returnTown:returnToTownFromConstruction,
     context:()=>({map:state.map,x:state.position.x,z:state.position.z,airborne:state.jumpY>.001||state.jumpVelocity!==0||state.groundY>6,
@@ -30611,14 +31137,28 @@ async function activateSavedWorld(saved) {
   });
   coastRumors = createCoastRumorScene({
     host: els.canvas.parentElement, canvas: els.canvas, clearInput: clearMarsShopDialogInput,
-    context: () => ({...coastStoryContext(),residents:coastWorld?.residents??[]})
+    context: () => ({...coastStoryContext(),residents:coastWorld?.residents??[],
+      knowsDiagram:state.map==='coast'&&knowsCaveDiagram(),waveTime:coastPlay?.waveTime,
+      pauseResidents:!worldBooted||worldSaveService?.blocked||mapResetPending||worldPlayerUI?.open||
+        worldMapMenu?.paused||coastUI?.open||worldShopOverlay?.open||coastRigUI?.open||coastPlay?.modalOpen
+    })
   });
   coastSkyDiagramRead=saved.coastSkyDiagramRead===true;
   skyMarsObservatoryClue=saved.skyMarsObservatoryClue===true;
+  const caveLine='rain-ch03-cave-b1f1c45e.wav';
   coastObservation=createTideCaveObservation({
     host:els.canvas.parentElement,view:()=>coastWorld?.cave?.skyDiagram,
     context:coastStoryContext,clearInput:clearMarsShopDialogInput,
     known:knowsCaveDiagram,nextHint:coastCaveNextHint,
+    speech:{
+      prepare:()=>prepareFieldSample(caveLine),
+      unlock:resumeWorldMapAudio,
+      play:offset=>{
+        const buffer=fieldSamples.get(caveLine)?.buffer;
+        if(buffer&&offset<buffer.duration)return playWorldMapAudio(buffer,.72,1,offset);
+      },
+      stop:voice=>stopFieldVoice(voice,.025),
+    },
     onRead:()=>{coastSkyDiagramRead=true;void persistWorldSnapshot();}
   });
   skyWindObservation=createSkyWindObservation({
@@ -30627,6 +31167,7 @@ async function activateSavedWorld(saved) {
       blocked:state.ufoBoarded||ufoSkyReturnLandingPending||!!state.skyStationActivities?.reading||worldSaveService?.mode!=='live'||!worldInputAvailable()}),
     clearInput:clearMarsShopDialogInput,knowsDiagram:knowsCaveDiagram,diagram:createCaveDiagramCanvas,
     progress:skyObservationProgress,
+    startBaseline:save=>playStationChapter('baseline',false,save),
     record:stage=>worldSaveService.recordRainSkyStage(stage,worldStateSnapshot()),onError:reportWorldSaveError
   });
   amaneVisitActions=createAmaneVisitActions({
@@ -30704,7 +31245,7 @@ async function activateSavedWorld(saved) {
     const branches=scene.children;
     if(state.map==='mars')scene.children=branches.filter(group=>
       group.visible||(group!==physicsMeshGroup&&group!==physicsDebugGroup));
-    try{renderer.compile(scene,camera);}finally{scene.children=branches;}
+    try{if(state.map!=='space')renderer.compile(scene,camera);}finally{scene.children=branches;}
     if(state.map==='construction'){
       // Three links programs during compile, then looks up their uniforms
       // on first draw. Finish reflection before the first uphill camera turn.
@@ -30738,6 +31279,7 @@ async function activateSavedWorld(saved) {
     }
     if(archiveSceneId==='rescue')playing=await startRainRescue(true);
     if(archiveSceneId==='baltia')playing=startSkyStationMeeting(true);
+    if(archiveSceneId==='sky-first-message')playing=playStationChapter('departure',true);
     if(archiveSceneId==='sky-first-departure')playing=replaySkyFirstDeparture();
     if(archiveSceneId==='sky-first-return')playing=startSkyFirstReturn(true);
     if(archiveSceneId==='sky-second-return')playing=startSkySecondReturn(true);
@@ -30745,7 +31287,8 @@ async function activateSavedWorld(saved) {
     if(archiveSceneId==='sky-works-briefing')playing=startSkyWorksBriefing(true);
     if(archiveSceneId==='water-loading')playing=startSkyWaterLoading(true);
     const close=()=>{if(window.parent!==window)window.parent.postMessage({type:'imasora-archive-close'},location.origin);};
-    if(archiveSceneId==='wind'||archiveSceneId==='wind-baseline')playing=skyWindObservation.showReplay(close,archiveSceneId==='wind');
+    if(archiveSceneId==='wind-baseline')playing=playStationChapter('baseline',true);
+    if(archiveSceneId==='wind')playing=skyWindObservation.showReplay(close,true);
     if(archiveSceneId==='amane-intake-survey')playing=amaneRepairActions.replaySurvey(close);
     if(archiveSceneId==='amane-repair')playing=amaneRepairActions.replay(close);
     if(['amane-family','amane-tank','amane-source'].includes(archiveSceneId)){
@@ -30798,7 +31341,15 @@ async function prepareCoastControlsPreview(activity){
   const {WORLD_LEDGER:L}=await import('./assets/imasora-world-live-ledger.js?v=121u0-vehicle-storeys');
   const world={...worldStateSnapshot(),map:'coast',builtByMap:{}};
   let heading=0;
-  if(activity==='raft'){
+  const beachView={shore:[-258,201,innerWidth<innerHeight?1.97:1.19],sailor:[154,279,-2.86],elder:[195,228,1.49]}[activity];
+  if(beachView){
+    const [x,z,yaw]=beachView;
+    world.position={x,y:0,z};heading=yaw;
+  }else if(activity==='cave'){
+    const {UNCHARTED_ISLAND:site}=await import('./assets/imasora-coast-geography.mjs?v=120mx');
+    const x=site.x,z=site.landingZ+137;
+    world.position={x,y:coastWalkingHeight(x,z),z};
+  }else if(activity==='raft'){
     // Start on the pier so boarding and launch use the regular game controls.
     world.position={x:340,y:0,z:570};
   }else{
@@ -30831,6 +31382,7 @@ async function prepareRainWorksPreview(){
         work.frame.dump.groundY=nativeDumpSupport(work.frame).y;
         world.rainWorksV1={step:0,dumpArrival:true,quarryArrival:true};
       }
+      warmArrivalScoop(world.constructionTransport.work);
       return rainWorksMemoryStore(L.packWorldPurchaseLedger(seed));
     }
     return rainWorksMemoryStore(prepared);

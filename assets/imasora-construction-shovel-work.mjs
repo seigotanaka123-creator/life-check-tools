@@ -262,7 +262,7 @@ function shovelReachStructures(s,hand){
 }
 export function shovelDigTargets(s){
  if(s.job||s.soil.containers.shovel.amount||s.soil.pending)return[];
- const hand=shovelHand(s.player),area=transportArea(s),limit=s.soil.schema===3?2560:640;
+ const hand=shovelHand(s.player),area=transportArea(s);
  const reach=SHOVEL_REACH+10,min=hand.map(n=>Math.ceil((n-reach-4)/8)),max=hand.map(n=>Math.floor((n+reach-4)/8));
  const nearby=[];
  const phases=s.decks?soilBlockPhases(s.soil.blocks):[0];
@@ -274,31 +274,54 @@ export function shovelDigTargets(s){
   }
  }
  let blockOrder,fixedObstacles;
- const voxelInside=p=>p[0]>=-limit&&p[0]<limit&&p[2]>=-limit&&p[2]<limit&&p[1]>=-80&&p[1]<=(s.decks?NATIVE_SOIL_MAX_ROW:255)&&(s.soil.schema!==3||p[0]*2>=area.minX&&p[0]*2+2<=area.maxX&&p[2]*2>=area.minZ&&p[2]*2+2<=area.maxZ);
+ const native=s.soil.schema===3;
+ const voxelInside=p=>p[1]>=-80&&p[1]<=(s.decks?NATIVE_SOIL_MAX_ROW:255)&&(native
+  ?p[0]*2>=area.minX&&p[0]*2+2<=area.maxX&&p[2]*2>=area.minZ&&p[2]*2+2<=area.maxZ
+  :p[0]>=-640&&p[0]<640&&p[2]>=-640&&p[2]<640);
  // Keep existing targets first. A deposited pile need not start on the old
  // four-unit grid: if that grid offers no clear stroke, try each voxel origin,
  // including cubes that cross a storage-block boundary. The scoop is still
  // real voxels of one material, with the same collision sweep. Thin deposits
  // can provide a four-voxel surface scoop; never invent a full eight-voxel cube.
- for(const pass of [0,1,2]){
-  const shifted=pass>0,flat=pass===2,targets=[],step=shifted?1:2;
+ for(const pass of [0,1,2,3]){
+  const shifted=pass>0,flat=pass>=2,partial=pass===3,targets=[],step=shifted?1:2;
   const scoopPositions=base=>flat?[[0,0,0],[1,0,0],[0,0,1],[1,0,1]].map(p=>p.map((v,j)=>v+base[j])):cubePositions(base);
+  const seen=partial?new Set():null;
+  function addTarget(source,positions,target,occupied,offset){
+   if(!partial){
+    if(positions.every(occupied))targets.push({...source,positions,target});
+    return;
+   }
+   const present=positions.filter(occupied);
+   if(!present.length||present.length===4)return;
+   // A blade can lift an L-shaped remnant. Diagonally separated grains
+   // are two separate targets; the tip must reach the one actually taken.
+   const diagonal=present.length===2&&present[0][0]!==present[1][0]&&present[0][2]!==present[1][2];
+   for(const grains of diagonal?present.map(p=>[p]):[present]){
+    const key=(source.looseId??'terrain')+'|'+grains.map(String).join('|');
+    if(seen.has(key))continue;
+    seen.add(key);
+    const centre=[0,1,2].map(i=>grains.reduce((sum,p)=>sum+p[i]*2+1,0)/grains.length+(offset?.[i]??0));
+    if(near(s,centre))targets.push({...source,positions:grains,target:centre});
+   }
+  }
   for(const[k,b]of Object.entries(s.soil.loose)){
    if(Math.hypot(...b.position.map((v,j)=>v-hand[j]))>SHOVEL_REACH+7)continue;
-   for(let x=0;x<=2;x+=step)for(let y=0;y<=(flat?3:2);y+=step)for(let z=0;z<=2;z+=step){
+   for(let x=0;x<=(partial?3:2);x+=step)for(let y=0;y<=(flat?3:2);y+=step)for(let z=0;z<=(partial?3:2);z+=step){
     if(pass===1&&x%2===0&&y%2===0&&z%2===0)continue;
-    const target=[x,y,z].map((n,j)=>b.position[j]-4+n*2+(flat&&j===1?1:2));if(!near(s,target))continue;
-    const positions=scoopPositions([x,y,z]);if(positions.every(p=>soilLooseVoxel(s.soil,k,p)))targets.push({from:'loose',looseId:k,positions,materialId:b.materialId,target});
+    const target=[x,y,z].map((n,j)=>b.position[j]-4+n*2+(flat&&j===1?1:2));if(!partial&&!near(s,target))continue;
+    addTarget({from:'loose',looseId:k,materialId:b.materialId},scoopPositions([x,y,z]),target,p=>p[0]<4&&p[2]<4&&soilLooseVoxel(s.soil,k,p),partial?b.position.map(n=>n-4):null);
    }
   }
   for(const [k,b,c] of nearby){
    for(let x=0;x<4;x+=step)for(let y=0;y<4;y+=step)for(let z=0;z<4;z+=step){
     if(pass===1&&x%2===0&&y%2===0&&z%2===0)continue;
-    const base=[x,y,z].map((v,j)=>c[j]*4+v),target=base.map((n,j)=>n*2+(flat&&j===1?1:2));if(!near(s,target))continue;
-    const positions=scoopPositions(base);if(positions.every(p=>voxelInside(p)&&!transportDigProtection(s,p[0]*2+1,p[2]*2+1)&&soilVoxel(s.soil,p)===b.materialId))targets.push({from:'terrain',parent:k,positions,materialId:b.materialId,target});
+    const base=[x,y,z].map((v,j)=>c[j]*4+v),target=base.map((n,j)=>n*2+(flat&&j===1?1:2));if(!partial&&!near(s,target))continue;
+    addTarget({from:'terrain',parent:k,materialId:b.materialId},scoopPositions(base),target,p=>voxelInside(p)&&!transportDigProtection(s,p[0]*2+1,p[2]*2+1)&&soilVoxel(s.soil,p)===b.materialId);
    }
   }
   targets.sort((a,b)=>{
+   if(partial&&a.positions.length!==b.positions.length)return b.positions.length-a.positions.length;
    const distance=Math.hypot(...a.target.map((v,j)=>v-hand[j]))-Math.hypot(...b.target.map((v,j)=>v-hand[j]));
    if(distance||a.parent===b.parent)return distance;
    if(!a.parent||!b.parent)return a.parent?1:-1;

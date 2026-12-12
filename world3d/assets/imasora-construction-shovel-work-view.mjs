@@ -9,6 +9,7 @@ import {DUMP_CAB,dumpDriverLocal} from './imasora-construction-dump-cab.mjs?v=12
 import {createExcavator,updateExcavatorModel} from './imasora-construction-excavator-model.js?v=121e7';
 import {unpackExcavation} from './imasora-construction-excavator-save.js?v=120ov';
 import {shovelSoilBoxes,shovelDropFlight,shovelToolPose,shovelVisibleSource,shovelMachines,shovelSegmentHits,shovelDumpObstacles,shovelDumpPoint,shovelMachineState,SHOVEL_STROKE} from './imasora-construction-shovel-work.mjs?v=120pv';
+import {bedCargoShape} from './imasora-construction-bucket-dump.mjs?v=120pv';
 import {nativeDumpPose,nativeDumpPoint,nativeDumpWheelOffsets,nativeDumpDoorPoint} from './imasora-construction-native-dump-pose.mjs?v=120pv';
 import {nativeDumpHeightAt} from './imasora-construction-native-dump-support.mjs?v=120pv';
 import {LOADER,localToWorld} from './imasora-construction-loader-physics.js?v=120ov';
@@ -178,19 +179,19 @@ export function createShovelWorkView(canvas,initial,host=null){
  let digRef=null,digSoil=null,digDecks=null,digCentre=null,digTone='';
  function drawDigPreview(s,boxes,guide=null){
   const kind=guide?.kind??'scoop',exact=guide?.exact!==false,scoop=kind==='scoop',show=!!boxes?.length&&guide?.validSurface!==false;
-  digLabel.visible=show;digPreview.visible=digOutline.visible=show&&!scoop;
+  digLabel.visible=show&&(!scoop||exact);digPreview.visible=digOutline.visible=show&&!scoop;
   for(const part of scoopParts)part.visible=show&&scoop;
-  scoopPin.visible=show&&scoop;
+  scoopPin.visible=show&&scoop&&exact;
   if(!show){digCentre=null;return;}
-  const mode=document.documentElement.dataset.controlDisplay,tone=[kind,exact,mode,!!guide?.basin].join('|');
+  const mode=document.documentElement.dataset.controlDisplay,tone=[kind,exact,!!guide?.pending,mode,!!guide?.basin].join('|');
   if(tone!==digTone){
    digTone=tone;
    digPreview.material.color.set(exact?(kind==='scoop'?0x23dfff:0xffd47b):0xd6e4e6);
    digPreview.material.opacity=exact?.65:.24;
    digOutline.material.color.set(exact?0xfffde0:0xe5f0f2);
-   scoopPatch.material.color.set(0x32dbc5);
-   scoopPatch.material.opacity=.61;
-   scoopBorder.material.color.set(0xe0fff5);
+   scoopPatch.material.color.set(exact?0x39d9ff:guide?.pending?0xb9c9ca:0xff4246);
+   scoopPatch.material.opacity=exact?.72:.57;
+   scoopBorder.material.color.set(exact?0xc3f5ff:guide?.pending?0xe3eaea:0xff9c98);
    scoopPin.material.color.copy(scoopBorder.material.color);
    const suffix=scoop&&mode!=='touch'?keySuffix:'';
    const label=scoop?(guide?.basin?'ここに穴を掘る':'ここをすくう'):'土を下ろす場所';
@@ -202,7 +203,15 @@ export function createShovelWorkView(canvas,initial,host=null){
    const marker=scoopSurfaceMarker(boxes,height,!scoop);
    if(scoop&&marker.centre){
     const [cx,,cz]=marker.centre,distance=c=>(c.x-cx)**2+(c.z-cz)**2;
-    const anchor=marker.cells.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+    let candidates=marker.cells;
+    if(exact&&!guide?.basin&&s.machineArm){
+     // Point at the far lip of the real cut. Keep the pin over soil even
+     // when the middle of the footprint is empty after a previous scoop.
+     const heading=armPose(shovelMachineState(s)).heading,dx=Math.sin(heading),dz=Math.cos(heading);
+     const reach=c=>c.x*dx+c.z*dz,front=Math.max(...candidates.map(reach));
+     candidates=candidates.filter(c=>front-reach(c)<=c.size);
+    }
+    const anchor=candidates.reduce((a,b)=>distance(a)<=distance(b)?a:b);
     marker.anchor=[anchor.x,anchor.y+.5,anchor.z];
     const {fill,trim,outline}=scoopOverlay(marker.cells.slice(0,scoopCellLimit),height);
     for(const [part,vertices] of [[scoopPatch,fill],[scoopTrim,trim],[scoopBorder,outline]]){
@@ -215,7 +224,7 @@ export function createShovelWorkView(canvas,initial,host=null){
     marker.cells.slice(0,1024).forEach((c,i)=>{matrix.compose(new THREE.Vector3(c.x,c.y,c.z),q,new THREE.Vector3(c.size-.04,.08,c.size-.04));digPreview.setMatrixAt(i,matrix);});digPreview.instanceMatrix.needsUpdate=true;digPreview.computeBoundingSphere();
     digOutline.geometry.dispose();digOutline.geometry=new THREE.BufferGeometry();digOutline.geometry.setAttribute('position',new THREE.Float32BufferAttribute(marker.edges.flat(2),3));digOutline.geometry.computeBoundingSphere();
    }
-   digPreview.userData.marker=marker;digPreview.userData.guideKind=kind;digPreview.userData.guideExact=exact;digPreview.userData.guideValid=true;
+   digPreview.userData.marker=marker;digPreview.userData.guideKind=kind;digPreview.userData.guideExact=exact;digPreview.userData.guideValid=exact;
    const extremes=marker.cells.length?[marker.cells.reduce((a,b)=>a.x<b.x?a:b),marker.cells.reduce((a,b)=>a.x>b.x?a:b),marker.cells.reduce((a,b)=>a.z<b.z?a:b),marker.cells.reduce((a,b)=>a.z>b.z?a:b)]:[];
    marker.sightPoints=marker.centre?[marker.centre,...extremes.map(c=>[c.x,c.y+.1,c.z])]:[];
   }
@@ -277,7 +286,7 @@ export function createShovelWorkView(canvas,initial,host=null){
    include(.5+clipPoint.x/clipPoint.w*.5,.5-clipPoint.y/clipPoint.w*.5,
     width*e[0]/clipPoint.w*.25,height*e[5]/clipPoint.w*.25);
   }
-  if(digLabel.visible){
+  if(digCentre){
    for(const edge of digPreview.userData.marker.sightPoints)includeLocal(...edge,8,8);
    for(const sprite of [digLabel,scoopPin])if(sprite.visible)
     includeLocal(sprite.position.x,sprite.position.y,sprite.position.z,sprite.scale.x,sprite.scale.y);
@@ -297,18 +306,21 @@ export function createShovelWorkView(canvas,initial,host=null){
  const tool=shovelToolPose(s),h=new THREE.Vector3(...tool.hand),tip=new THREE.Vector3(...tool.tip),axis=tip.clone().sub(h);shaft.position.copy(h).add(tip).multiplyScalar(.5);shaft.scale.y=axis.length();shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());blade.position.copy(tip);blade.rotation.y=s.job?.kind==='load'?Math.PI/2+s.dump.heading:p.heading;grip.position.copy(h);grip.rotation.y=p.heading;held.visible=tool.soil>0;held.scale.set(4,tool.soil/2,4);held.position.copy(tip).add(new THREE.Vector3(0,.35+tool.soil/4,0));
  // Both actual hands meet the same handle instead of floating beside it.
  if(!options.accessLink&&(options.driving||options.aboardExcavator||options.toolOwned!==false))hands.forEach((hand,i)=>{const live=options.aboardExcavator?shovelMachineState(s):null,cab=live?{...live.loader.vehicle,heading:live.loader.vehicle.heading+live.arm.slew}:null,gripPoint=cab?localToWorld(cab,-14+(i?3.8:-3.8),8):null;const point=cab?new THREE.Vector3(gripPoint.x,31,gripPoint.z):options.driving?new THREE.Vector3(...shovelDumpPoint(s,DUMP_CAB.driverX+(i?3.8:-3.8),DUMP_CAB.gripY,DUMP_CAB.gripZ)):h.clone().lerp(tip,i?.15:.02);hand.p.parent.updateMatrixWorld(true);if(cab&&live.groundPose){const g=live.groundPose,v=live.loader.vehicle,c=Math.cos(v.heading),sn=Math.sin(v.heading),dx=point.x-v.x,dz=point.z-v.z;point.fromArray(groundPoint(g,c*dx-sn*dz,point.y,sn*dx+c*dz));}if(host)scene.localToWorld(point);hand.p.position.copy(hand.p.parent.worldToLocal(point));});
- actor.updateMatrixWorld(true);shaft.visible=blade.visible=grip.visible=options.toolOwned!==false&&!options.driving&&!options.aboardExcavator&&!options.accessLink;held.visible=options.toolOwned!==false&&!options.driving&&!options.aboardExcavator&&!options.accessLink&&tool.soil>0;const v={...s.dump,speed:0,steering:options.steering??0,wheelTravel:options.wheelTravel??0};updateDumpModel(dump,{rig:{vehicle:v,mode:options.driving?'driving':'foot'},bed:options.bed??0,load:0},{supportPose:nativeDumpPose(s),wheelOffsets:nativeDumpWheelOffsets(s)});doors.forEach((d,i)=>{const p=nativeDumpDoorPoint(s,i?1:-1);d.visible=!!p&&!!options.doorMarks&&!options.driving;if(p){let y=p[1];for(const dx of[-8,8])for(const dz of[-9,9])y=Math.max(y,nativeDumpHeightAt(s,p[0]+dx,p[2]+dz,p[1])??y);d.position.set(p[0],y+.14,p[2]);d.rotation.set(-Math.PI/2,0,s.dump.heading);}});const amount=options.cargo??s.soil.containers.dump.amount;cargo.visible=amount>0;if(amount){const vol=amount*8,w=Math.min(48,Math.max(4,Math.sqrt(vol/4))),d=Math.min(29,Math.max(4,vol/(w*4))),height=vol/(w*d);cargo.scale.set(w,height,d);cargo.position.set(-24+w/2,1+height/2,18);}
+ actor.updateMatrixWorld(true);shaft.visible=blade.visible=grip.visible=options.toolOwned!==false&&!options.driving&&!options.aboardExcavator&&!options.accessLink;held.visible=options.toolOwned!==false&&!options.driving&&!options.aboardExcavator&&!options.accessLink&&tool.soil>0;const v={...s.dump,speed:0,steering:options.steering??0,wheelTravel:options.wheelTravel??0};updateDumpModel(dump,{rig:{vehicle:v,mode:options.driving?'driving':'foot'},bed:options.bed??0,load:0},{supportPose:nativeDumpPose(s),wheelOffsets:nativeDumpWheelOffsets(s)});doors.forEach((d,i)=>{const p=nativeDumpDoorPoint(s,i?1:-1);d.visible=!!p&&!!options.doorMarks&&!options.driving;if(p){let y=p[1];for(const dx of[-8,8])for(const dz of[-9,9])y=Math.max(y,nativeDumpHeightAt(s,p[0]+dx,p[2]+dz,p[1])??y);d.position.set(p[0],y+.14,p[2]);d.rotation.set(-Math.PI/2,0,s.dump.heading);}});const amount=options.cargo??s.soil.containers.dump.amount;cargo.visible=amount>0;if(amount){const {width,depth,height,x}=bedCargoShape(amount);cargo.scale.set(width,height,depth);cargo.position.set(x,1+height/2,18);}
  arriving.visible=!!s.job&&!['dig','take'].includes(s.job.kind)&&s.job.elapsed/SHOVEL_STROKE>=.55;if(arriving.visible){const pending=s.soil.pending,land=s.job.kind==='load'?new THREE.Vector3(...shovelDumpPoint(s,-22,19,-22)):new THREE.Vector3(...s.job.target).add(new THREE.Vector3(0,s.job.kind==='store'?-.3:0,0)),u=Math.min(1,(s.job.elapsed/SHOVEL_STROKE-.55)/.25),centre=new THREE.Vector3(...s.job.target).lerp(land,u);arriving.children.forEach((bit,i)=>{bit.visible=i<pending.amount;if(s.job.kind==='drop'){bit.position.set(...shovelDropFlight(s,s.job.cast?Math.min(1,(s.job.elapsed/SHOVEL_STROKE-.55)/.45):u,i%pending.positions.length));}else bit.position.copy(centre).add(new THREE.Vector3((i%2)*2-1,(Math.floor(i/2)%2)*2-1,Math.floor(i/4)*2-1));});}
  const plan=options.preview??null;if(previewRef!==plan){previewRef=plan;unloadPreview.visible=!!plan?.length;if(plan?.length){const bounds=[0,1,2].map(i=>[Math.min(...plan.map(p=>p[i]*2)),Math.max(...plan.map(p=>p[i]*2+2))]);unloadPreview.scale.set(...bounds.map(b=>b[1]-b[0]+.15));unloadPreview.position.set(...bounds.map(b=>(b[0]+b[1])/2));}}
- const liveBucket=options.aboardExcavator?armPose(shovelMachineState(s)).bucket:null,liveTarget=liveBucket?[liveBucket.x,nativeDumpHeightAt(s,liveBucket.x,liveBucket.z,s.machineVehicle?.groundY??0)??0,liveBucket.z]:null,workCentre=(scoopPin.visible&&!options.scooping?liveTarget:digCentre)??(options.aboardExcavator&&unloadPreview.visible?unloadPreview.position.toArray():liveTarget);
+ const liveBucket=options.aboardExcavator?armPose(shovelMachineState(s)).bucket:null,liveTarget=liveBucket?[liveBucket.x,nativeDumpHeightAt(s,liveBucket.x,liveBucket.z,s.machineVehicle?.groundY??0)??0,liveBucket.z]:null,workCentre=(options.workGuide?.kind==='scoop'&&!options.scooping?liveTarget:digCentre)??(options.aboardExcavator&&unloadPreview.visible?unloadPreview.position.toArray():liveTarget);
  const bin=nativeStorageBin(s);
  if(bin!==lastBin){lastBin=bin;host?.group.userData.stockBin?.position.set(bin.x,0,bin.z);storageSurface.position.set(bin.x,3.92,bin.z);}
  flowing.visible=!!options.unload&&options.portion>0&&options.portion<1;if(flowing.visible){const j=options.unload,ps=s.soil.pending.positions,outlet=shovelDumpPoint(s,0,17,-42);for(let i=0;i<24;i++){const u=(options.portion*3+i/24)%1;let pos;if(j.destination==='storage')pos=new THREE.Vector3(...dumpStorageFlowPoint(s,j.target,i,u));else pos=new THREE.Vector3(...groundDumpFlowPoint(outlet,ps[Math.floor(i*ps.length/24)],u));matrix.compose(pos,q,new THREE.Vector3(2,2,2));flowing.setMatrixAt(i,matrix);}flowing.instanceMatrix.needsUpdate=true;flowing.computeBoundingSphere();}
  const groundParticles=options.bucketGroundParticles;
- bucketFlow.visible=Array.isArray(groundParticles)?!!groundParticles?.length:!!options.bucketMouth&&options.bucketPortion>0&&options.bucketPortion<1;
+ bucketFlow.visible=!!groundParticles?.length;
  if(bucketFlow.visible){
-  if(Array.isArray(groundParticles)){bucketFlow.count=Math.min(24,groundParticles.length);for(let i=0;i<bucketFlow.count;i++){const pos=new THREE.Vector3(...groundParticles[Math.floor(i*groundParticles.length/bucketFlow.count)]);matrix.compose(pos,q,new THREE.Vector3(2,2,2));bucketFlow.setMatrixAt(i,matrix);}}
-  else{bucketFlow.count=24;const start=new THREE.Vector3(...options.bucketMouth),vol=options.bucketDestinationAmount*8,w=Math.min(48,Math.max(4,Math.sqrt(vol/4))),d=Math.min(29,Math.max(4,vol/(w*4))),height=vol/(w*d);for(let i=0;i<24;i++){const u=(options.bucketPortion*3+i/24)%1,dest=new THREE.Vector3(...shovelDumpPoint(s,-24+w*(.2+.6*(i%4)/3),17+height/2,-22+d*(-.3+.6*Math.floor(i/4)/5))),pos=start.clone().lerp(dest,u);matrix.compose(pos,q,new THREE.Vector3(2,2,2));bucketFlow.setMatrixAt(i,matrix);}}
+  bucketFlow.count=Math.min(24,groundParticles.length);
+  for(let i=0;i<bucketFlow.count;i++){
+   const pos=new THREE.Vector3(...groundParticles[Math.floor(i*groundParticles.length/bucketFlow.count)]);
+   matrix.compose(pos,q,new THREE.Vector3(2,2,2));bucketFlow.setMatrixAt(i,matrix);
+  }
   bucketFlow.instanceMatrix.needsUpdate=true;bucketFlow.computeBoundingSphere();
  }
 
@@ -345,7 +357,7 @@ export function createShovelWorkView(canvas,initial,host=null){
   actor.visible=true;const distance=framing?.distance??(mode==='high'?110:90),height=(framing?.height??(mode==='high'?130:carryCamera?90:73))+lookPitch*90,aim=new THREE.Vector3(follow.x,follow.y+(framing?.aimHeight??(carryCamera?10:18)),follow.z).addScaledVector(f,framing?.lookAhead??(carryCamera?18:8)),desired=new THREE.Vector3(follow.x,follow.y+height,follow.z).addScaledVector(f,-distance);
   const shoulder=options.aboardExcavator?70:options.handEarth?70:0;desired.addScaledVector(right,shoulder);if(workCentre&&options.aboardExcavator)aim.lerp(new THREE.Vector3(workCentre[0],follow.y+28,workCentre[2]),.5);
   const carryPoints=carryCamera?[held.position.toArray(),...(target&&options.placementValid!==false?[target]:[])]:[],guardKey=[effectiveMode,Math.round(camera.aspect*1000),distance,height,shoulder,workCentre?.[0],workCentre?.[2],Math.floor(follow.x/2),Math.floor(follow.z/2),follow.y,Math.round(cameraYaw/.04),lookPitch,s.soil.revision,s.dump.x,s.dump.z,s.dump.heading,s.machineVehicle?.x,s.machineVehicle?.z,s.machineVehicle?.heading,!!options.driving,!!options.aboardExcavator,s.machineArm?Math.round(s.machineArm.slew/.04):0,...carryPoints.flat()].join(',');
-  if(guardKey!==cameraGuardKey){const nonSoil=[...(options.aboardExcavator?shovelMachines(s).slice(1):shovelMachines(s)),...(options.driving?[]:shovelDumpObstacles(s)),...(host&&transportFences(s)?EXCAVATION_FENCES.map(b=>({position:[b.x,20,b.z],half:[b.w/2,20,b.d/2]})):[])];dump.updateMatrixWorld(true);excavator.updateMatrixWorld(true);const focusPoints=carryCamera?carryPoints:[...feet.map(f=>{const v=f.p.getWorldPosition(new THREE.Vector3());return(host?scene.worldToLocal(v):v).toArray();}),[cameraPlayer.x,cameraPlayer.y+22,cameraPlayer.z],options.driving?nativeDumpPoint(s,DUMP_CAB.driverX,DUMP_CAB.gripY,DUMP_CAB.gripZ):tool.hand];const obstacles=[...soilCameraCandidates(s.soil,desired.toArray(),focusPoints),...nonSoil];for(let k=0;k<(carryCamera&&mode!=='high'?4:16);k++){const sceneBlocked=obstacles.some(b=>focusPoints.some(focus=>shovelSegmentHits(focus,desired.toArray(),b,1)))||focusPoints.some(focus=>hiddenByVehicle(desired,focus,!!options.aboardExcavator,!!options.driving));const digBlocked=digCentre&&options.aboardExcavator&&(scoopPin.visible&&!options.scooping?[workCentre]:digPreview.userData.marker.sightPoints).every(point=>point&&hiddenByVehicle(desired,point,false,false));if(!sceneBlocked&&!digBlocked)break;desired.y+=12;}cameraGuardKey=guardKey;cameraGuardHeight=desired.y-follow.y+(carryCamera?0:4);cameraGuardSide=shoulder;cameraGuardBack=desired.clone().sub(new THREE.Vector3(follow.x,desired.y,follow.z)).dot(f);}
+  if(guardKey!==cameraGuardKey){const nonSoil=[...(options.aboardExcavator?shovelMachines(s).slice(1):shovelMachines(s)),...(options.driving?[]:shovelDumpObstacles(s)),...(host&&transportFences(s)?EXCAVATION_FENCES.map(b=>({position:[b.x,20,b.z],half:[b.w/2,20,b.d/2]})):[])];dump.updateMatrixWorld(true);excavator.updateMatrixWorld(true);const focusPoints=carryCamera?carryPoints:[...feet.map(f=>{const v=f.p.getWorldPosition(new THREE.Vector3());return(host?scene.worldToLocal(v):v).toArray();}),[cameraPlayer.x,cameraPlayer.y+22,cameraPlayer.z],options.driving?nativeDumpPoint(s,DUMP_CAB.driverX,DUMP_CAB.gripY,DUMP_CAB.gripZ):tool.hand];const obstacles=[...soilCameraCandidates(s.soil,desired.toArray(),focusPoints),...nonSoil];for(let k=0;k<(carryCamera&&mode!=='high'?4:16);k++){const sceneBlocked=obstacles.some(b=>focusPoints.some(focus=>shovelSegmentHits(focus,desired.toArray(),b,1)))||focusPoints.some(focus=>hiddenByVehicle(desired,focus,!!options.aboardExcavator,!!options.driving));const digBlocked=digCentre&&options.aboardExcavator&&(options.workGuide?.kind==='scoop'&&!options.scooping?[workCentre]:digPreview.userData.marker.sightPoints).every(point=>point&&hiddenByVehicle(desired,point,false,false));if(!sceneBlocked&&!digBlocked)break;desired.y+=12;}cameraGuardKey=guardKey;cameraGuardHeight=desired.y-follow.y+(carryCamera?0:4);cameraGuardSide=shoulder;cameraGuardBack=desired.clone().sub(new THREE.Vector3(follow.x,desired.y,follow.z)).dot(f);}
   desired.copy(new THREE.Vector3(follow.x,follow.y+cameraGuardHeight,follow.z).addScaledVector(f,cameraGuardBack).addScaledVector(right,cameraGuardSide));if(!cameraReady){camera.position.copy(desired);cameraReady=true;}else{camera.position.lerp(desired,.15);camera.position.x=desired.x;camera.position.z=desired.z;}camera.lookAt(aim);
   if(fitRear)rearPose={position:desired,target:aim};
  }

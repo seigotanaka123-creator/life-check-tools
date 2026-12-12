@@ -1,7 +1,7 @@
 import {transportArea,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
 import {nativeDeckBoxes} from './imasora-construction-native-decks.mjs?v=120ps';
 import {excavatorGroundFrame,excavatorGroundHeight,excavatorWorkSupported,groundPoint,groundLocal} from './imasora-construction-native-excavator-ground.mjs?v=120pv';
-import {nativeDumpBox,nativeDumpLocal,boxAxes,boxLocal,boxExtent,boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
+import {nativeDumpPose,nativeDumpBox,nativeDumpLocal,boxAxes,boxLocal,boxExtent,boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
 import {transportExcavatorPositionSafe} from './imasora-construction-transport-drive.mjs?v=120pv';
 import {transportPoseKey} from './imasora-construction-transport-field.mjs?v=120ov';
 import {canonical} from './imasora-construction-state.js';
@@ -34,7 +34,7 @@ const idle=s=>check(!s.link&&!s.unload&&!s.frame.job&&!s.frame.soil.pending,'今
 const next=(s,frame,extra={})=>({...s,revision:s.revision+1,frame:{...frame,revision:s.frame.revision+1},...extra});
 const poseWork=(frame,arm=frame.machineArm)=>({...shovelMachineState(frame),arm,terrain:{},spoil:[],falling:[],load:frame.soil.containers.bucket.amount/64});
 export function linkedExcavatorSeat(frame){const w=poseWork(frame),v={...w.loader.vehicle,heading:w.loader.vehicle.heading+frame.machineArm.slew},p=localToWorld(v,LOADER.seatX,LOADER.seatZ);const g=w.groundPose;if(g){const c=Math.cos(w.loader.vehicle.heading),sn=Math.sin(w.loader.vehicle.heading),dx=p.x-w.loader.vehicle.x,dz=p.z-w.loader.vehicle.z,q=groundPoint(g,c*dx-sn*dz,EX_ACCESS.floor,sn*dx+c*dz);return{...frame.player,x:q[0],y:q[1],z:q[2],heading:heading(v.heading)};}return{...frame.player,x:p.x,y:EX_ACCESS.floor,z:p.z,heading:Math.atan2(Math.sin(v.heading),Math.cos(v.heading))};}
-function armValid(a){exact(a,axes);check(finite(a.boom,EX.boomMin,EX.boomMax)&&finite(a.stick,-2.55,-Math.PI/6+1e-8)&&finite(a.curl,-1.25,1.1)&&finite(a.slew,-EX.slewLimit,EX.slewLimit),'アームの範囲が不正です。');}
+function armValid(a){exact(a,axes);check(finite(a.boom,EX.boomMin,EX.boomMax)&&finite(a.stick,-2.55,-Math.PI/6+1e-8)&&finite(a.curl,-1.25,1.1)&&finite(a.slew,-Math.PI,Math.PI),'アームの範囲が不正です。');}
 function boxBoundsOverlap(bounds,box,extent){
  const [x,y,z]=box.position,[hx,hy,hz]=extent;
  return bounds.min[0]<=x+hx&&bounds.max[0]>=x-hx&&
@@ -49,7 +49,16 @@ function boxContact(prism,box,prepared=null){
  const basis=boxAxes(box),turn=v=>basis.map(a=>a.reduce((sum,n,i)=>sum+n*v[i],0)),vertices=prism.vertices.map(v=>boxLocal(v,box)),aa=prism.axes.map(turn),ranges=aa.map(a=>{const ds=vertices.map(v=>v.reduce((n,x,i)=>n+x*a[i],0));return[Math.min(...ds),Math.max(...ds)];});
  return prismTouchesBox({vertices,axes:aa,ranges,min:[0,1,2].map(i=>Math.min(...vertices.map(v=>v[i]))),max:[0,1,2].map(i=>Math.max(...vertices.map(v=>v[i])))},half.map(v=>-v),half);
 }
-function cargoBox(f){const amount=f.soil.containers.dump.amount;if(!amount)return null;const vol=amount*8,w=Math.min(48,Math.max(4,Math.sqrt(vol/4))),d=Math.min(29,Math.max(4,vol/(w*4))),height=vol/(w*d);return nativeDumpBox(f,[-24+w/2,17+height/2,-22],[w/2,height/2,d/2]);}
+export function bedCargoShape(amount){
+ const volume=amount*8,width=Math.min(48,Math.max(4,Math.sqrt(volume/4)));
+ const depth=Math.min(29,Math.max(4,volume/(width*4)));
+ return {width,depth,height:volume/(width*depth),x:-24+width/2,z:-22};
+}
+function cargoBox(f){
+ const amount=f.soil.containers.dump.amount;if(!amount)return null;
+ const {width,depth,height,x,z}=bedCargoShape(amount);
+ return nativeDumpBox(f,[x,17+height/2,z],[width/2,height/2,depth/2]);
+}
 function rockHitsArm(rock,joints,geometry,min,max,readColumn){
  rock=rock?.surface??rock;
  if(!rock||rock.upperBound(min[0],max[0],min[2],max[2])<=min[1])return false;
@@ -128,7 +137,7 @@ export function linkedArmClear(frame,arm=frame.machineArm,{ignoreEarth=false}={}
 }
 // One fixed support frame for a sweep. Each arm pose gets the same hard
 // contact checks; the soil cutter then reuses those exact tested bounds.
-export function createLinkedArmSweepProbe(frame){
+export function createLinkedArmSweepProbe(frame,{ignoreEarth=true}={}){
  const work=poseWork(frame),rock=quarryRock(frame.soil),surface=rock?.surface??rock,dumpKey=canonical(frame.dump);
  // Arm samples revisit the same two-unit rock columns. Keep their exact
  // heights on a local grid so the contact loop can reuse them directly.
@@ -161,12 +170,16 @@ export function createLinkedArmSweepProbe(frame){
  };
  return arm=>{
   const w={...work,arm};
-  return linkedArmContact(frame,w,armPose(w),true,rock,readColumn,dumpKey);
+  return linkedArmContact(frame,w,armPose(w),ignoreEarth,rock,readColumn,dumpKey);
  };
 }
 // Only classify an already detected soil contact; real support and every hard
 // obstacle remain. Authoritative movement still uses linkedArmClear normally.
 export const linkedArmHardClear=(frame,arm=frame.machineArm)=>linkedArmClear(frame,arm,{ignoreEarth:true});
+function swingTarget(from,to,circular){
+ if(!circular||Math.abs(to.slew-from.slew)<=Math.PI)return to;
+ return {...to,slew:from.slew+heading(to.slew-from.slew)};
+}
 const interpolate=(a,b,u)=>Object.fromEntries(axes.map(k=>[k,a[k]+(b[k]-a[k])*u]));
 function segmentClear(f,a,b){const n=Math.max(1,...axes.map(k=>Math.ceil(Math.abs(b[k]-a[k])/.006)));check(n<=1100,'予定の移動が長すぎます。');for(let i=0;i<=n;i++)if(!linkedArmClear(f,interpolate(a,b,i/n)))return false;return true;}
 function localDump(f,p){return nativeDumpLocal(f,p);}
@@ -183,6 +196,57 @@ const DIRECT_DUMP_PLAN='direct-dump-v1';
 const stage=(kind,from,to,duration)=>({kind,from:{...from},to:{...to},duration:duration??Math.max(.15,...axes.map(k=>Math.abs(to[k]-from[k])/speed[k]))});
 function planKey(s){return canonical([s.frame.dump,s.frame.machineArm,s.frame.machineVehicle??null,s.frame.decks??null,s.mode]);}
 function* segmentSteps(f,a,b){const n=Math.max(1,...axes.map(k=>Math.ceil(Math.abs(b[k]-a[k])/.006)));check(n<=1100,'予定の移動が長すぎます。');for(let i=0;i<=n;i++){if(!linkedArmClear(f,interpolate(a,b,i/n)))return false;yield;}return true;}
+const BED_FOLLOW_PLAN='bed-follow-v2',previousBedPlan='bed-follow-v1',FALL_GRAVITY=170;
+// Solve for the teeth rather than the bucket centre, with the bed at its
+// actual suspension height and pitch. The cutting lip stays over the load.
+function aimMouth(f,w,point,curl){
+ const g=w.groundPose,v=w.loader.vehicle;
+ const [x,h,z]=g?g.axes.map(a=>a.reduce((sum,n,i)=>sum+n*(point[i]-g.position[i]),0)):
+  [point[0]-v.x,point[1],point[2]-v.z];
+ const radius2=x*x+z*z-EX.shoulder.x**2;if(radius2<=0)return null;
+ const radius=Math.sqrt(radius2),slew=heading(Math.atan2(x,z)-Math.atan2(EX.shoulder.x,radius)-(g?0:v.heading));
+ const forward=radius-EX.shoulder.z,up=h-EX.shoulder.y;
+ const offset=bucketPoint({...w,arm:{...w.arm,curl,boom:0,stick:0}},{x:0,y:-10,z:-17});
+ const length=Math.hypot(offset.y,EX.stickLength+offset.z),beta=Math.atan2(offset.y,EX.stickLength+offset.z);
+ const cosine=(up*up+forward*forward-EX.boomLength**2-length**2)/(2*EX.boomLength*length);
+ if(Math.abs(cosine)>1)return null;
+ const joint=-Math.acos(cosine),stick=joint-beta;
+ const boom=Math.atan2(up,forward)-Math.atan2(length*Math.sin(joint),EX.boomLength+length*Math.cos(joint));
+ if(boom<EX.boomMin||boom>EX.boomMax||stick< -2.55||stick>READY.stick||Math.abs(slew)>Math.PI)return null;
+ return {boom,stick,slew,curl};
+}
+function* bedFollowPlan(s,amount){
+ const f=s.frame,load=f.soil.containers.dump.amount,w=poseWork(f),start=f.machineArm;
+ const pile=bedCargoShape(load||amount);
+ const finishCurl=amount<f.soil.containers.bucket.amount?start.curl:READY.curl;
+ for(const offset of [12,8,4,0,18])for(const x of [pile.x,Math.min(0,pile.x+pile.width*.24),0])for(const z of [pile.z,pile.z+4,pile.z-4]){
+  const point=shovelDumpPoint(f,x,34+(load?pile.height:0)+offset,z);
+  const open=aimMouth(f,w,point,READY.curl);
+  if(!open||!mouthFits(f,open))continue;
+  // Keep the bowl over one spot as it tips. Its closed lip is
+  // naturally higher; the stick follows the wrist through the opening.
+  const at=solveBucketPose(w,armPose({...w,arm:open}).bucket,start.curl,Math.PI);
+  if(!at||at.stick>READY.stick||Math.abs(at.slew-open.slew)>.015)continue;
+  const travelBoom=Math.max(start.boom,Math.min(READY.boom,Math.max(at.boom+.20,open.boom+.14)));
+  const raised={...start,boom:travelBoom},reach={...raised,stick:Math.min(READY.stick,at.stick+.18)};
+  const above={...reach,slew:at.slew},lift={...open,boom:travelBoom,curl:finishCurl};
+  const end={...READY,slew:open.slew,curl:finishCurl};
+  const points=[start,raised,reach,above,at,open,open,lift,end];
+  const kinds=['raise','clear','swing','lower','open','pour','lift','ready'];
+  const path=[];let safe=true;
+  for(let i=0;i<kinds.length;i++){
+   const start=points[i],end=points[i+1],through=swingTarget(start,end,true);
+   if(!(yield* segmentSteps(f,start,through))){safe=false;break;}
+   path.push({...stage(kinds[i],start,through,i===5?LINK_POUR_SECONDS:undefined),to:{...end}});
+  }
+  if(!safe)continue;
+  const duration=path.reduce((sum,p)=>sum+p.duration,0);
+  if(duration>45)continue;
+  const flowStart=path.slice(0,5).reduce((sum,p)=>sum+p.duration,0);
+  return {kind:BED_FOLLOW_PLAN,amount,path,duration,flowStart,flowEnd:flowStart+LINK_POUR_SECONDS};
+ }
+ return null;
+}
 function* planSteps(s,destination='dump'){
  const f=s.frame;
  if(s.mode!=='excavating'||s.link||s.unload||f.job||f.soil.pending||!f.soil.containers.bucket.amount)return null;
@@ -193,6 +257,7 @@ function* planSteps(s,destination='dump'){
  if(amount<=0||container.amount&&container.materialId!==bucket.materialId)return null;
  const w=poseWork(f),closed=f.machineArm.curl;
  if(!inBin&&!dumpPositionSafe({...f,soil:{...f.soil,containers:{...f.soil.containers,dump:{...container,amount:container.amount+amount}}}}))return null;
+ if(!inBin&&f.version===2){const fitted=yield* bedFollowPlan(s,amount);if(fitted)return fitted;}
  if(!inBin){
   const current=f.machineArm,open={...current,curl:READY.curl},finish=amount<bucket.amount?current:open;
   if(mouthFits(f,open)&&(yield* segmentSteps(f,current,open))){
@@ -205,7 +270,7 @@ function* planSteps(s,destination='dump'){
   [60,56,52,48,64].flatMap(y=>[-22,-27,-17].map(z=>shovelDumpPoint(f,0,y,z)));
  // Bounded candidates. The bowl remains over the same receiving mouth while opening.
  for(const [x,y,z] of targets){
-  const target={x,y,z},at=solveBucketPose(w,target,closed),open=solveBucketPose(w,target,-1.25);
+  const target={x,y,z},at=solveBucketPose(w,target,closed,Math.PI),open=solveBucketPose(w,target,-1.25,Math.PI);
   if(!at||!open||at.stick>-Math.PI/6||open.stick>-Math.PI/6||!(inBin?storageMouthFits:mouthFits)(f,open))continue;
   const raised={...f.machineArm,boom:READY.boom},reach={...raised,stick:READY.stick},above={...reach,slew:at.slew};
   const remaining=f.soil.containers.bucket.amount-amount,end={...READY,slew:at.slew,curl:remaining?closed:READY.curl},lift={...open,boom:READY.boom,curl:remaining?closed:open.curl};
@@ -338,7 +403,7 @@ function* storagePlanSteps(s){
  const xs=bin.clustered?[0,2,-2,6,-6]:[0,2,6],zs=bin.clustered?[0,-6,6,-10,10]:[-10,-6,0];
  for(const dx of xs)for(const dz of zs){
   const x=bin.x+dx,z=bin.z+dz;
-  const open=solveBucketPose(w,{x,y:16,z},-1.25),cut=solveBucketPose(w,{x,y:12,z},-.5),high=solveBucketPose(w,{x,y:40,z},-1.25),highCut=solveBucketPose(w,{x,y:30,z},-.5);
+  const open=solveBucketPose(w,{x,y:16,z},-1.25,Math.PI),cut=solveBucketPose(w,{x,y:12,z},-.5,Math.PI),high=solveBucketPose(w,{x,y:40,z},-1.25,Math.PI),highCut=solveBucketPose(w,{x,y:30,z},-.5,Math.PI);
   if([open,cut,high,highCut].some(a=>!a||a.stick>-Math.PI/6))continue;
   const teeth=bucketContactGeometry({...w,arm:cut},armPose({...w,arm:cut})).teeth;
   if(!teeth.some(p=>prismTouchesBox(p,left,right)))continue;
@@ -376,7 +441,11 @@ function validateStorageLink(s,j){
  }
 }
 
-export function bucketPlanPose(plan,time){let t=time;for(const p of plan.path){if(t<=p.duration)return interpolate(p.from,p.to,Math.max(0,Math.min(1,t/p.duration)));t-=p.duration;}return{...plan.path.at(-1).to};}
+export function bucketPlanPose(plan,time){let t=time;for(const p of plan.path){if(t<=p.duration){const u=Math.max(0,Math.min(1,t/p.duration));const circular=plan.kind===BED_FOLLOW_PLAN,eased=circular||plan.kind===previousBedPlan;
+ if(circular&&(u===0||u===1))return {...(u===0?p.from:p.to)};
+ const arm=interpolate(p.from,swingTarget(p.from,p.to,circular),eased?u*u*(3-2*u):u);
+ if(circular)arm.slew=wrapSlew(arm.slew);
+ return arm;}t-=p.duration;}return{...plan.path.at(-1).to};}
 export function bucketAccessPathClear(path,boxes){
  const r=WALKER.radius,h=WALKER.height,min=[Math.min(...path.map(p=>p.x))-r,Math.min(...path.map(p=>p.y)),Math.min(...path.map(p=>p.z))-r],max=[Math.max(...path.map(p=>p.x))+r,Math.max(...path.map(p=>p.y))+h,Math.max(...path.map(p=>p.z))+r];
  const nearby=boxes.filter(b=>{const e=boxExtent(b);return e.every((n,i)=>b.position[i]+n>min[i]+.05&&b.position[i]-n<max[i]-.05);});
@@ -442,6 +511,33 @@ function startBucketContainerPour(s,operationId,destination){
 }
 export const startBucketPour=(s,operationId)=>startBucketContainerPour(s,operationId,'dump');
 export const startBucketStorageDeposit=(s,operationId)=>startBucketContainerPour(s,operationId,'storage');
+const bedFlights=new WeakMap();
+function bedFlight(s){
+ const {frame:f,link:j}=s,amount=f.soil.containers.dump.amount;
+ let flight=bedFlights.get(j.plan);
+ const support=nativeDumpPose(f);
+ if(flight?.support===support&&flight.amount===amount)return flight;
+ const lip=j.plan.path.find(p=>p.kind==='pour').from,pile=bedCargoShape(amount);
+ const up=support.axes[1],grains=[];
+ for(let i=0;i<24;i++){
+  const from=bucketPourMouth(f,lip,(i===0?0:((i*7)%23-11)/11)*6);
+  const local=nativeDumpLocal(f,from);
+  // Gravity is vertical in world space, including when the truck is tilted.
+  const distanceTo=h=>Math.max(0,(local[1]-h)/up[1]);
+  const sandDistance=distanceTo(18+pile.height);
+  const sandX=local[0]-support.axes[0][1]*sandDistance,sandZ=local[2]-support.axes[2][1]*sandDistance;
+  const sand=amount>0&&Math.abs(sandX-pile.x)<=pile.width/2&&Math.abs(sandZ-pile.z)<=pile.depth/2;
+  const distance=sand?sandDistance:distanceTo(18);
+  grains.push({from,fall:Math.sqrt(2*distance/FALL_GRAVITY),surface:sand?'sand':'bed'});
+ }
+ const longest=Math.max(...grains.map(g=>g.fall)),emit=Math.max(.06,LINK_POUR_SECONDS-longest);
+ for(let i=0;i<grains.length;i++){
+  const g=grains[i];g.release=emit*i/(grains.length-1);
+  g.arrive=g.release+g.fall;
+ }
+ flight={support,amount,grains,first:grains.reduce((a,b)=>a.arrive<=b.arrive?a:b)};
+ bedFlights.set(j.plan,flight);return flight;
+}
 export function linkedPourVisual(s){
  const j=s.link;if(j?.kind!=='pour')return{portion:0,bucket:s.frame.soil.containers.bucket.amount,cargo:s.frame.soil.containers.dump.amount,mouth:null,progress:0};
  const amt=s.frame.soil.pending.amount,elapsed=j.elapsed-j.plan.flowStart,emitted=Math.max(0,Math.min(1,elapsed/LINK_POUR_SECONDS));
@@ -464,7 +560,20 @@ export function linkedPourVisual(s){
   const emitted=Math.max(0,Math.min(1,elapsed/emitUntil));
   return{portion:emitted,bucket:s.frame.soil.containers.bucket.amount+amt*(1-emitted),cargo:s.frame.soil.containers.dump.amount,mouth,progress:j.elapsed/j.plan.duration,groundParticles:particles};
  }
- return{portion:emitted,bucket:s.frame.soil.containers.bucket.amount+amt*(1-emitted),cargo:s.frame.soil.containers.dump.amount+amt*emitted,mouth:bucketPourMouth(s.frame),progress:j.elapsed/j.plan.duration};
+ const flight=bedFlight(s),particles=[];let released=0,landed=0;
+ for(const grain of flight.grains){
+  const age=elapsed-grain.release;
+  if(age<0)continue;
+  released++;
+  if(elapsed>=grain.arrive){landed++;continue;}
+  const [x,y,z]=grain.from;particles.push([x,y-.5*FALL_GRAVITY*age*age,z]);
+ }
+ const fraction=released/flight.grains.length;
+ return {portion:fraction,bucket:s.frame.soil.containers.bucket.amount+amt*(1-fraction),
+  cargo:s.frame.soil.containers.dump.amount+amt*landed/flight.grains.length,
+  mouth:elapsed<0?null:flight.grains[0].from,progress:j.elapsed/j.plan.duration,groundParticles:particles,
+  bedLanded:landed,bedImpact:landed?flight.first.surface:null};
+
 }
 export function progressBucketLink(s,dt){check(s.link&&finite(dt,0,.05),'進行時間が不正です。');const j=s.link,duration=['pour','storage'].includes(j.kind)?j.plan.duration:j.duration,elapsed=j.returning?Math.max(0,j.elapsed-dt):Math.min(duration,j.elapsed+dt),link={...j,elapsed};let f=s.frame;
  if(['pour','storage'].includes(j.kind)){f={...f,machineArm:bucketPlanPose(j.plan,elapsed)};f.player=linkedExcavatorSeat(f);}else f={...f,player:pathAt(accessPath(s,j),elapsed/duration,j.gradualTurn)};
@@ -486,8 +595,9 @@ export function finishBucketLink(s){check(bucketLinkReady(s),'動作の終了を
   }
   f={...f,soil};
  }else mode=j.kind==='board'?'excavating':'foot';return next(s,f,{mode,link:null});}
-export const bucketSlewAngle=(slew,axis,dt)=>Math.max(-EX.slewLimit,Math.min(EX.slewLimit,slew-axis*.62*dt));
-export function slewBucketWork(s,axis,dt){idle(s);check(s.mode==='excavating'&&finite(axis,-1,1)&&finite(dt,Number.EPSILON,.05),'旋回の入力が不正です。');if(!axis)return s;const a=s.frame.machineArm,h=bucketSlewAngle(a.slew,axis,dt),arm={...a,slew:h};if(!segmentClear(s.frame,a,arm))return s;let f={...s.frame,machineArm:arm};f.player=linkedExcavatorSeat(f);return next(s,f);}
+export const wrapSlew=angle=>Math.abs(angle)<=Math.PI?angle:heading(angle);
+export const bucketSlewAngle=(slew,axis,dt)=>wrapSlew(slew-axis*.62*dt);
+export function slewBucketWork(s,axis,dt){idle(s);check(s.mode==='excavating'&&finite(axis,-1,1)&&finite(dt,Number.EPSILON,.05),'旋回の入力が不正です。');if(!axis)return s;const a=s.frame.machineArm,h=bucketSlewAngle(a.slew,axis,dt),arm={...a,slew:h};if(!segmentClear(s.frame,a,{...a,slew:a.slew-axis*.62*dt}))return s;let f={...s.frame,machineArm:arm};f.player=linkedExcavatorSeat(f);return next(s,f);}
 export function adjustBucketArmWork(s,joint,axis,dt){
  idle(s);
  check(s.mode==='excavating'&&s.frame.version===2&&['boom','stick'].includes(joint)&&finite(axis,-1,1)&&finite(dt,Number.EPSILON,.05),'アーム操作を確認してください。');
@@ -506,8 +616,8 @@ export function validateBucketDumpWork(s){
  validateDumpWork(legacy(s),{liveArm:true,aboardExcavator:s.mode==='excavating',bucketTransfer:s.link?.kind==='pour'?(s.link.plan.kind==='ground-pour-v1'?'ground':inBin?'storage':true):false,storageTransfer:s.link?.kind==='storage'});check(linkedArmClear(s.frame),'アーム・バケットの通り道がふさがっています。');if(s.frame.version===2)check(transportExcavatorPositionSafe(s.frame),'ショベルの車体や足元がふさがっています。');
  if(s.mode==='excavating'){check(!s.unload&&!s.frame.job,'乗車中の手作業はできません。');if(!s.link||['pour','storage'].includes(s.link.kind)){const p=linkedExcavatorSeat(s.frame);check(['x','y','z','heading'].every(k=>Math.abs(p[k]-s.frame.player[k])<1e-8),'人物がショベルの運転席にいません。');}}
  if(s.link){const j=s.link;check(s.mode==='excavating'&&!s.unload&&!s.frame.job&&typeof j.returning==='boolean','別の動作と重なっています。');if(j.kind==='storage'){validateStorageLink(s,j);}else if(j.kind==='pour'&&j.plan?.kind==='ground-pour-v1'){validateGroundLink(s,j);}else if(j.kind==='pour'){
-   const direct=j.plan.kind===DIRECT_DUMP_PLAN;
-   exact(j,['kind','id','plan','elapsed','returning']);exact(j.plan,['amount','path','duration','flowStart','flowEnd',...(inBin||direct?['kind']:[])]);const p=s.frame.soil.pending;
+   const direct=j.plan.kind===DIRECT_DUMP_PLAN,fitted=j.plan.kind===BED_FOLLOW_PLAN||j.plan.kind===previousBedPlan;
+   exact(j,['kind','id','plan','elapsed','returning']);exact(j.plan,['amount','path','duration','flowStart','flowEnd',...(inBin||direct||fitted?['kind']:[])]);const p=s.frame.soil.pending;
    check(id(j.id)&&p?.id===j.id&&p.from==='bucket'&&p.to===destination&&p.phase==='reserved'&&j.plan.amount===p.amount&&finite(j.elapsed,0,j.plan.duration)&&(!j.returning||j.elapsed<j.plan.flowStart),'予約と動きが一致しません。');
    const r=s.frame.soil.journal.at(-1);check(r.type==='reserve'&&r.id===j.id+'_reserve'&&r.transferId===j.id&&r.from==='bucket'&&r.to===destination&&r.amount===j.plan.amount,'予約の履歴が不正です。');
    const kinds=direct?['open','pour','ready']:['raise','clear','swing','lower','open','pour','lift','ready'];
@@ -517,9 +627,9 @@ export function validateBucketDumpWork(s){
    const path=j.plan.path,near=(a,b)=>Math.abs(a-b)<1e-8,hold=(n,ks)=>ks.every(k=>near(path[n].from[k],path[n].to[k]));
    if(direct){
     check([0,2].every(i=>hold(i,['boom','stick','slew']))&&near(path[0].to.curl,READY.curl)&&near(path[2].to.curl,s.frame.soil.containers.bucket.amount?path[0].from.curl:READY.curl),'荷台の上でバケットを開く姿勢が不正です。');
-   }else check(hold(0,['stick','curl','slew'])&&near(path[0].to.boom,READY.boom)&&hold(1,['boom','curl','slew'])&&near(path[1].to.stick,READY.stick)&&hold(2,['boom','stick','curl'])&&hold(3,['slew','curl'])&&hold(4,['slew'])&&near(path[4].to.curl,READY.curl)&&hold(6,['stick','slew'])&&hold(7,['boom','curl','slew'])&&near(path[7].to.boom,READY.boom)&&near(path[7].to.stick,READY.stick)&&near(path[7].to.curl,s.frame.soil.containers.bucket.amount?path[0].from.curl:READY.curl),'一連の積込みの姿勢が不正です。');
+   }else check(hold(0,['stick','curl','slew'])&&(fitted||near(path[0].to.boom,READY.boom))&&hold(1,['boom','curl','slew'])&&(fitted||near(path[1].to.stick,READY.stick))&&hold(2,['boom','stick','curl'])&&hold(3,['slew','curl'])&&(fitted?Math.abs(path[4].from.slew-path[4].to.slew)<=.015:hold(4,['slew']))&&near(path[4].to.curl,READY.curl)&&hold(6,['stick','slew'])&&(fitted?hold(7,['curl','slew']):hold(7,['boom','curl','slew']))&&near(path[7].to.boom,READY.boom)&&near(path[7].to.stick,READY.stick)&&near(path[7].to.curl,s.frame.soil.containers.bucket.amount?path[0].from.curl:READY.curl),'一連の積込みの姿勢が不正です。');
    check(Math.abs(t-j.plan.duration)<1e-8&&Math.abs(j.plan.flowStart-j.plan.path.slice(0,pourIndex).reduce((n,p)=>n+p.duration,0))<1e-8&&j.plan.flowEnd===j.plan.flowStart+LINK_POUR_SECONDS,'動作の時刻が不正です。');check(same(s.frame.machineArm,bucketPlanPose(j.plan,j.elapsed)),'現在のアームと保存した途中が一致しません。');
-   const key=canonical([s.frame.dump,s.frame.machineVehicle??null]),signature=canonical(j.plan),cached=planChecks.get(j.plan);if(!cached||cached.soil!==s.frame.soil||cached.dump!==key||cached.signature!==signature){check(j.plan.path.every(seg=>segmentClear(s.frame,seg.from,seg.to)),'保存した積込経路がふさがっています。');planChecks.set(j.plan,{soil:s.frame.soil,dump:key,signature});}
+   const key=canonical([s.frame.dump,s.frame.machineVehicle??null]),signature=canonical(j.plan),cached=planChecks.get(j.plan);if(!cached||cached.soil!==s.frame.soil||cached.dump!==key||cached.signature!==signature){check(j.plan.path.every(seg=>segmentClear(s.frame,seg.from,swingTarget(seg.from,seg.to,j.plan.kind===BED_FOLLOW_PLAN))),'保存した積込経路がふさがっています。');planChecks.set(j.plan,{soil:s.frame.soil,dump:key,signature});}
   }else{
    const gradual=Object.hasOwn(j,'gradualTurn');
    exact(j,['kind','side','fromPlayer','elapsed','duration','returning',...(gradual?['gradualTurn']:[])]);

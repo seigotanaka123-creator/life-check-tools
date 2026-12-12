@@ -1,3 +1,4 @@
+import {driveFactor} from '../imasora-construction-travel-input.mjs?v=121cw';
 import {constructionVehicleLock} from '../imasora-construction-shared-field.mjs?v=120ey';
 import {createParkingReturn} from '../imasora-construction-parking-view.mjs?v=121cx';
 import {createConstructionAutoSaveGate} from '../imasora-construction-autosave-key.mjs?v=120es';
@@ -81,7 +82,7 @@ export function createFreeBuildController({service,state,scene,camera,character,
  const setText=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
  const writeText=(selector,value)=>setText(q(selector),value);
  let travelBoost=null,dashControl=null,driving=false,progressSaving=false,autoSaveOnFoot=false,automaticPlatformSave=false,groundPreview=false,workWatching=false;
- const footAcceleration=createTravelAcceleration(),driveAcceleration=createTravelAcceleration({fastFactor:2});
+ const footAcceleration=createTravelAcceleration(),driveAcceleration=createTravelAcceleration({fastFactor:driveFactor({fast:true})});
  let driveDirection=0,driveRate=1;
  const WORKSITE_TRAVEL_RATE=1.75;
  function resetAcceleration(){footAcceleration.reset();driveAcceleration.reset();}

@@ -2,7 +2,7 @@ import {createHeldDashButton,holdDashButtonTemplate} from './imasora-hold-dash.m
 import {createTravelAcceleration} from './imasora-construction-locomotion.mjs?v=121d1';
 export const DOUBLE_TAP_MS=380;
 export const walkFactor=input=>input?.fast===true?2.5:1;
-export const driveFactor=input=>input?.fast===true?2:1;
+export const driveFactor=input=>input?.fast===true?1.1:1;
 const aliases={KeyW:'north',ArrowUp:'north',w:'north',arrowup:'north',forward:'north',accelerate:'north',north:'north',KeyS:'south',ArrowDown:'south',s:'south',arrowdown:'south',back:'south',reverse:'south',south:'south',KeyA:'west',ArrowLeft:'west',a:'west',arrowleft:'west',left:'west',west:'west',KeyD:'east',ArrowRight:'east',d:'east',arrowright:'east',right:'east',east:'east'};
 export const travelDirection=value=>aliases[value]??null;
 export function createTravelTap(){
@@ -32,7 +32,7 @@ export function bindTravelBoost({panel,enabled,context,selector='[data-hold]',at
  const badge=show?document.createElement('span'):null;
  if(badge){badge.setAttribute('role','status');badge.setAttribute('aria-label','移動速度');badge.hidden=true;(panel.querySelector('header')??panel).append(badge);}
  function sync(){const next=context(),allowed=enabled()&&['foot','driving','truck','pump'].includes(next);if(!allowed||mode!==next){tap.reset();dashKeys.clear();dash.cancel();footAcceleration.reset();}mode=next;return allowed;}
- function render(fast=tap.fast){if(badge){badge.hidden=!fast;badge.textContent=fast?(mode==='foot'?'走る 2.5倍':'高速走行 2倍'):'';}}
+ function render(fast=tap.fast){if(badge){badge.hidden=!fast;badge.textContent=fast?(mode==='foot'?'走る 2.5倍':'加速 1.1倍'):'';}}
  function reset(){tap.reset();dashKeys.clear();dash.cancel();footAcceleration.reset();if(button)button.hidden=true;render();}
  const textEntry=e=>e.target?.closest?.('input,select,textarea,[contenteditable="true"]');
  const keyDown=e=>{if(!sync()||textEntry(e)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const dir=travelDirection(e.code||e.key);if(dir)tap.press(dir,'key:'+(e.code||e.key),performance.now(),{repeat:e.repeat});else if(dashKey(e)){if(mode==='foot'||dashKey(e)==='KeyK'){if(!e.repeat)dashKeys.add(dashKey(e));}}render();};

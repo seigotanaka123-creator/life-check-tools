@@ -9,6 +9,25 @@
   <script type="importmap">
 {
   "imports": {
+    "./assets/imasora-construction-boarding.js": "./assets/imasora-construction-boarding.js?v=121yu-cab",
+    "./assets/imasora-construction-concrete/free-contact-motion.mjs?v=121d1": "./assets/imasora-construction-concrete/free-contact-motion.mjs?v=121yu-cab",
+    "./assets/imasora-construction-shovel-work.mjs?v=120pv": "./assets/imasora-construction-shovel-work.mjs?v=121yt-field-audio",
+    "./assets/imasora-construction-bucket-dump.mjs?v=121yq-bucket-lift": "./assets/imasora-construction-bucket-dump.mjs?v=121yr-smooth-scoop",
+    "./assets/imasora-construction-soil-instances.mjs?v=121ez": "./assets/imasora-construction-soil-instances.mjs?v=121yr-smooth-scoop",
+    "./assets/imasora-construction-loader-physics.js?v=120ov": "./assets/imasora-construction-loader-physics.js?v=120ov-lift",
+    "./assets/imasora-construction-concrete/free-build-controller.mjs?v=121uz-map-output": "./assets/imasora-construction-concrete/free-build-controller.mjs?v=121uz-map-output-lift",
+    "./assets/imasora-construction-shared-field.mjs?v=120ey": "./assets/imasora-construction-shared-field.mjs?v=120ey-lift",
+    "./assets/imasora-construction-dump-work.mjs?v=121ud-concrete-soil": "./assets/imasora-construction-dump-work.mjs?v=121ud-concrete-soil-lift",
+    "./assets/imasora-construction-dump-work.mjs?v=120pv": "./assets/imasora-construction-dump-work.mjs?v=120pv-lift",
+    "./assets/imasora-construction-dump-work.mjs?v=121gf": "./assets/imasora-construction-dump-work.mjs?v=121gf-lift",
+    "./assets/imasora-construction-transport-drive.mjs?v=121gf": "./assets/imasora-construction-transport-drive.mjs?v=121yq-bucket-lift",
+    "./assets/imasora-construction-excavator.js?v=120ov": "./assets/imasora-construction-excavator.js?v=121yq-bucket-lift",
+    "./assets/imasora-construction-travel-input.mjs?v=121cw": "./assets/imasora-construction-travel-input.mjs?v=121yq-bucket-lift",
+    "./assets/imasora-construction-travel-input.mjs?v=120lb": "./assets/imasora-construction-travel-input.mjs?v=121yq-bucket-lift",
+    "./assets/imasora-construction-bucket-dump.mjs?v=120pv": "./assets/imasora-construction-bucket-dump.mjs?v=121yr-smooth-scoop",
+    "./assets/imasora-construction-guide-data.mjs?v=121n3": "./assets/imasora-construction-guide-data.mjs?v=121yq-bucket-lift",
+    "./assets/imasora-construction-guide-data.mjs?v=121sf-summit-approach": "./assets/imasora-construction-guide-data.mjs?v=121yq-bucket-lift",
+    "./assets/imasora-construction-fragment-scoop.mjs?v=120pv": "./assets/imasora-construction-fragment-scoop.mjs?v=121yr-smooth-scoop",
     "./assets/imasora-character-360.js": "./assets/imasora-character-360.js?v=121s8-shared-colors",
     "./assets/imasora-character-360.js?v=121mv-story-palms": "./assets/imasora-character-360.js?v=121s8-shared-colors",
     "./assets/imasora-character-360.js?v=121h1": "./assets/imasora-character-360.js?v=121s8-shared-colors",
@@ -19,7 +38,7 @@
   }
 }
   </script>
-  <link rel="modulepreload" href="./imasora-world-3d-dev.js?v=121y9">
+  <link rel="modulepreload" href="./imasora-world-3d-dev.js?v=121zk-sky-story">
   <!-- 機体の装備モデルから書き出した、装備倉庫用の WebP プレビュー。 -->
   <script type="application/octet-stream" id="ufoWorkshopPart-energy-absorption-tank-1">
 UklGRh4fAABXRUJQVlA4WAoAAAAwAAAAfwEA3wAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAA
@@ -1024,7 +1043,7 @@ H4sIAAAAAAAACuy9/4+k2XXe968E9XP16n6/9+3fKIoMiYiQwKWoHziEUdtdM1Oanq5WdfXsjhYD7AwT
 <link rel="stylesheet" href="./assets/imasora-construction-player-menu.css?v=121fy">
 <link rel="stylesheet" href="./assets/imasora-game-pastel.css?v=121ip-ufo">
 <link rel="stylesheet" href="./assets/imasora-construction-high-live.css?v=121rg">
-  <link rel="stylesheet" href="./assets/imasora-coast.css?v=121jc">
+  <link rel="stylesheet" href="./assets/imasora-coast.css?v=121zg-site">
 <link rel="stylesheet" href="./assets/imasora-coast-forage.css?v=120nw">
 <link rel="stylesheet" href="./assets/imasora-world-save-notice.css?v=120pw">
 <link rel="stylesheet" href="./assets/imasora-coast-physics.css?v=120mz">
@@ -1255,6 +1274,18 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
     #townArrivalGuide a:is(:hover,:focus-visible) { outline:2px solid #fff9ed; outline-offset:4px; }
   </style>
   <link rel="stylesheet" href="./assets/imasora-pop-menu.css?v=121ra">
+<style>
+.main-story-goal{box-sizing:border-box;display:flex;align-items:center;gap:.7em;margin:0;padding:7px 14px;border-bottom:2px solid #edbd61;background:linear-gradient(105deg,#203b48,#17303e);color:#fff9e9;font:650 clamp(13px,1.1vw,16px)/1.4 system-ui,sans-serif;letter-spacing:.015em;pointer-events:none}
+.main-story-goal[hidden]{display:none}
+.main-story-goal strong{flex:none;border-inline-start:4px solid #ffca69;padding-inline-start:.6em;color:#ffda8d;font-weight:850}
+.main-story-goal span{min-width:0;text-wrap:pretty}
+</style>
+<style>
+#mainStoryGoal{position:fixed;z-index:64;inset:0 0 auto;padding-top:max(6px,env(safe-area-inset-top));padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+body.world-player-game[data-main-story] #viewport{position:fixed!important;top:var(--main-story-height,36px)!important;bottom:0!important;height:calc(100dvh - var(--main-story-height,36px))!important}
+body.world-player-game[data-main-story] .world-shell>.world-header{top:calc(var(--main-story-height,36px) + 8px)!important}
+</style>
+  <link rel="stylesheet" href="./assets/imasora-space-cockpit.css?v=121yx">
 </head>
 <body class="world-player-game">
   <main id="townArrivalGuide" aria-labelledby="townArrivalGuideTitle" hidden>
@@ -1262,6 +1293,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
     <p></p>
     <a href="../life-quest-walk.html">街・記録へ戻る</a>
   </main>
+  <aside id="mainStoryGoal" class="main-story-goal" aria-label="メインストーリー" hidden><strong>メインストーリー</strong><span></span></aside>
   <main class="world-shell">
     <header class="world-header">
       <div>
@@ -1386,7 +1418,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
             <div class="rain-rescue-matte top"></div><div class="rain-rescue-matte bottom"></div>
             <p id="rainRescueCaption" role="status" hidden></p>
           </div>
-          <button type="button" class="sky-wind-action" id="rainStationDriverAction" aria-keyshortcuts="F" hidden>運転士に行き先を伝える</button>
+          <button type="button" class="sky-wind-action" id="rainStationDriverAction" aria-keyshortcuts="F" hidden>点検路へ行くと伝える</button>
           <dialog class="sky-wind-dialog" id="rainStationDriverDialog" aria-labelledby="rainStationDriverTitle">
             <h2 id="rainStationDriverTitle">空駅の運転士</h2>
             <p>運転士「点検路へは、正面の坂の右手から回れるよ」</p>
@@ -1430,8 +1462,27 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
           </section>
           <div class="camera-reticle" id="cameraReticle" aria-hidden="true"></div>
           <div class="look-pad" id="lookPad" aria-hidden="true"><span>視点</span></div>
+          <div class="space-readouts">
+          <div class="ufo-space-life" id="ufoSpaceLife" hidden aria-live="polite">
+            <div class="ufo-space-life-heading"><span id="ufoSpaceLifeLabel">救助ユニット</span><strong id="ufoSpaceLifeValue">100</strong></div>
+            <div class="ufo-space-life-track" aria-hidden="true"><i id="ufoSpaceLifeFill"></i></div>
+            <details class="space-guide"><summary>航行ガイド</summary><p data-flight-guide-text></p></details>
+            <small id="ufoSpaceLifeNote">開拓ユニットを安全に牽引します</small>
+          </div>
+          <div class="ufo-space-combat" id="ufoSpaceCombat" hidden aria-live="polite">
+            <div class="ufo-space-combat-heading"><span id="ufoSpaceModeTitle">アマネ星突入航路</span><strong id="ufoSpaceWave">待機</strong></div>
+            <div class="ufo-space-combat-stats"><span><i id="ufoSpaceStatOneLabel">接続</i> <b id="ufoSpaceDustDestroyed">0</b></span><span><i id="ufoSpaceStatTwoLabel">安定</i> <b id="ufoSpaceDeflectionCount">0</b></span><span><i id="ufoSpaceStatThreeLabel">距離</i> <b id="ufoSpaceThreatCount">--</b></span></div>
+            <div class="ufo-space-wave-track" aria-hidden="true"><i id="ufoSpaceWaveFill"></i></div>
+            <button type="button" id="ufoSpaceStartButton" aria-label="アマネ星突入航路を開始">アマネ星突入航路を開始</button>
+            <button type="button" id="ufoSpaceReturnButton" hidden aria-label="出発元の安全地点へ戻る">出発元に戻る</button>
+            <button type="button" id="ufoSpaceFireButton" aria-label="開拓ユニットへ牽引索を接続">牽引索を接続</button>
+            <small id="ufoSpaceCombatNote">任務を開始すると、回転中の開拓ユニットが出現します。</small>
+          </div>
+            <div class="space-notifications">
           <div class="toast" id="toast" role="status"></div>
           <div class="ufo-forward-scroll-reward-feed" id="ufoForwardScrollRewardFeed" aria-live="polite" aria-label="獲得アイテム"></div>
+            </div>
+          </div>
           <div class="ufo-engine-overlay" id="ufoEngineOverlay" aria-live="polite">
             <span>ENGINE START MODE</span>
             <strong id="ufoEnginePhase">着座位置を固定</strong>
@@ -1495,20 +1546,6 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
               <p class="ufo-equipment-workshop-status" id="ufoEquipmentWorkshopStatus" role="status"></p>
             </div>
           </dialog>
-          <div class="ufo-space-life" id="ufoSpaceLife" hidden aria-live="polite">
-            <div class="ufo-space-life-heading"><span id="ufoSpaceLifeLabel">救助ユニット</span><strong id="ufoSpaceLifeValue">100</strong></div>
-            <div class="ufo-space-life-track" aria-hidden="true"><i id="ufoSpaceLifeFill"></i></div>
-            <small id="ufoSpaceLifeNote">開拓ユニットを安全に牽引します</small>
-          </div>
-          <div class="ufo-space-combat" id="ufoSpaceCombat" hidden aria-live="polite">
-            <div class="ufo-space-combat-heading"><span id="ufoSpaceModeTitle">アマネ星突入航路</span><strong id="ufoSpaceWave">待機</strong></div>
-            <div class="ufo-space-combat-stats"><span><i id="ufoSpaceStatOneLabel">接続</i> <b id="ufoSpaceDustDestroyed">0</b></span><span><i id="ufoSpaceStatTwoLabel">安定</i> <b id="ufoSpaceDeflectionCount">0</b></span><span><i id="ufoSpaceStatThreeLabel">距離</i> <b id="ufoSpaceThreatCount">--</b></span></div>
-            <div class="ufo-space-wave-track" aria-hidden="true"><i id="ufoSpaceWaveFill"></i></div>
-            <button type="button" id="ufoSpaceStartButton" aria-label="アマネ星突入航路を開始">アマネ星突入航路を開始</button>
-            <button type="button" id="ufoSpaceReturnButton" hidden aria-label="出発元の安全地点へ戻る">出発元に戻る</button>
-            <button type="button" id="ufoSpaceFireButton" aria-label="開拓ユニットへ牽引索を接続">牽引索を接続</button>
-            <small id="ufoSpaceCombatNote">任務を開始すると、回転中の開拓ユニットが出現します。</small>
-          </div>
           <div class="ufo-space-reticle" id="ufoSpaceReticle" hidden aria-hidden="true"><i></i></div>
           <button type="button" id="cameraDistanceButton" class="camera-distance-control">距離：標準</button>
           <button type="button" id="emergencyEscapeButton" class="emergency-escape-control" title="安全な場所へ戻ります">緊急帰還</button>
@@ -1618,7 +1655,7 @@ body.world-player-game .world-map-menu :is(.wmm-header,.wmm-footer){position:rel
     </footer>
   </main>
   <script type="module">
-    import('./imasora-world-3d-dev.js?v=121y9').catch(error => {
+    import('./imasora-world-3d-dev.js?v=121zk-sky-story').catch(error => {
       delete window.rainWorksOpeningPending;
       document.getElementById('rainWorksOpening')?.remove();
       console.error('マップの読み込みに失敗しました。', error);

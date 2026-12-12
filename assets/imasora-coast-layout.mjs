@@ -17,6 +17,25 @@ export const COAST_PLACES = Object.freeze([
 ]);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 export function coastShore(x){return 325+28*Math.cos(x/235)+16*Math.sin(x/120);}
+// 第3章で海辺の住民が指す、浜の西から折れ曲がって赤い灯標へ続く防波堤。
+// 海底、潮位、桟橋の積み下ろし判定はそのまま。堤の天端だけを歩ける床として扱う。
+function breakwaterSpan(x1,z1,x2,z2){
+ const length=Math.hypot(x2-x1,z2-z1),rotation=Math.atan2(x2-x1,z2-z1);
+ return Object.freeze({x:(x1+x2)/2,z:(z1+z2)/2,rotation,cos:Math.cos(rotation),sin:Math.sin(rotation),length});
+}
+export const COAST_BREAKWATER=Object.freeze({
+ spans:Object.freeze([breakwaterSpan(-674,coastShore(-674)-9,-674,810),breakwaterSpan(-674,810,-548,1072)]),
+ light:Object.freeze({x:-548,z:1072}),width:24,capWidth:25,baseY:-79.5,shoulderY:9.5,topY:12.5,
+});
+export function coastBreakwaterContains(x,z){
+ if(x< -687||x> -535||z<297||z>1079)return false;
+ for(const span of COAST_BREAKWATER.spans){
+  const dx=x-span.x,dz=z-span.z;
+  if(Math.abs(span.cos*dx-span.sin*dz)<=COAST_BREAKWATER.capWidth/2 &&
+     Math.abs(span.sin*dx+span.cos*dz)<=span.length/2+.5)return true;
+ }
+ return false;
+}
 export function coastMainlandHeight(x,z){
  const shore=coastShore(x),t=smooth(175,shore,z);
  const beach=-4.5*t;
@@ -32,9 +51,9 @@ export function coastPierContains(x,z,margin=0){
  return (Math.abs(x-340)<=25-margin&&z>=185+margin&&z<=582-margin)
    ||(Math.abs(x-340)<=64-margin&&z>=500+margin&&z<=602-margin);
 }
-export function coastCanWade(x,z){
+export function coastCanWade(x,z,breakwater=true){
  const b=COAST_TOWN_CANAL,bridge=Math.abs(x-b.x)<=25&&Math.abs(z-b.z)<=130;
- return bridge||coastPierContains(x,z,8)||coastWalkingHeight(x,z)>=COAST_WATER_Y-COAST_WADE_DEPTH;
+ return bridge||coastPierContains(x,z,8)||(breakwater&&coastBreakwaterContains(x,z))||coastWalkingHeight(x,z)>=COAST_WATER_Y-COAST_WADE_DEPTH;
 }
 // Same local-clock boundaries as the home and town, including midnight.
 export function coastTime(date=new Date()){

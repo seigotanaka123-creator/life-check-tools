@@ -6,7 +6,8 @@ import {CONSTRUCTION_STEERING_FACTOR,steerVehicleClearOfContact} from './imasora
 import {atDriverDoor} from './imasora-construction-boarding.js';
 export const LOADER = Object.freeze({width:60,length:86,floor:9.12,seatZ:-8,seatX:-14,wheelbase:49,wheelRadius:8.9,maxSpeed:180,reverseSpeed:86.4,acceleration:125,coast:70,brake:305,steering:.47});
 const SITE_DRIVE=Object.freeze({maxSpeed:248,reverseSpeed:117,acceleration:195,coast:101,brake:430});
-export const loaderDriveSpeedLimit=vehicle=>driveFactor({fast:true})*(vehicle?.field?SITE_DRIVE:LOADER).maxSpeed;
+// Previously saved vehicles could be travelling at twice the normal speed.
+export const loaderDriveSpeedLimit=vehicle=>2*(vehicle?.field?SITE_DRIVE:LOADER).maxSpeed;
 export const loaderCab=v=>v?.waterTruck?{floor:20,seatZ:20,seatX:-14}:LOADER;
 export const WALKER = Object.freeze({radius:15.6,height:26.6,speed:SKY_WALK_SPEED});
 export const SITE = LEGACY_WORK_AREA;

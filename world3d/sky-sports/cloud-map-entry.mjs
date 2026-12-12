@@ -15,4 +15,10 @@ export function sharingRulesUrl(){
   return home.href;
 }
 
-export const backToCloud = () => destination('../imasora-world-3d-dev.html?race-return=sky&v=121xs');
+export function backToCloud(){
+  const here=new URL(location.href);
+  if(['127.0.0.1','localhost'].includes(here.hostname)&&here.port==='8877'&&here.searchParams.get('returnWorld')==='8765'){
+    return 'http://'+here.hostname+':8765/world3d/imasora-world-3d-dev.html?race-return=sky&v=121z1';
+  }
+  return destination('../imasora-world-3d-dev.html?race-return=sky&v=121z1');
+}

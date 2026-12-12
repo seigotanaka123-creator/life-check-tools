@@ -241,7 +241,15 @@ export function createRainStoryWaterQueue({reducedMotion=false}={}) {
   return createRainStoryEnding({reducedMotion, waterQueue:true});
 }
 
-export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=false, stationWaiting=false, waterQueue=false}) {
+export function createRainStoryStreetMessage({reducedMotion=false}={}) {
+  return createRainStoryEnding({reducedMotion,waterQueue:true,message:true});
+}
+
+export function createRainStoryStreetLetter({reducedMotion=false}={}) {
+  return createRainStoryEnding({reducedMotion,waterQueue:true,letter:true});
+}
+
+export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=false, stationWaiting=false, waterQueue=false, message=false, letter=false, reunion=false}) {
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(39,1,.05,280);
   const ambient=new T.HemisphereLight(0xdbe9f3,0x796654,2.17);
@@ -355,10 +363,18 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
         }else box(g,m.trim,0,y,d*.5,w+.04,.038,.055);
       }
       for(const side of [-1,1]){
-        box(g,m.trim,w*side*.28,h*.68,d*.5+.04,1.03,1.39,.16);
-        box(g,m.lit,w*side*.28,h*.68,d*.5+.13,.82,1.16,.07);
-        box(g,m.wood,w*side*.28,h*.68,d*.5+.19,.04,1.2,.06);
-        box(g,m.wood,w*side*.28,h*.68,d*.5+.19,.88,.048,.06);
+        // Build on the outside face of the wall, with separate jambs and a seated pane.
+        const wx=interior ? (side<0 ? (-w*.5+left)*.5 : (right+w*.5)*.5) : w*side*.28;
+        const wz=d*.5+(interior?.12:0), wy=h*.68;
+        const ww=Math.min(1.03,interior?(side<0?left+w*.5:w*.5-right)-.18:1.03);
+        box(g,m.window,wx,wy,wz+.036,ww,1.39,.066);
+        box(g,m.lit,wx,wy,wz+.081,ww-.15,1.21,.018);
+        for(const sign of [-1,1]){
+          box(g,m.wood,wx+sign*(ww-.075)*.5,wy,wz+.091,.075,1.39,.09);
+          box(g,m.wood,wx,wy+sign*.65,wz+.091,ww-.15,.09,.09);
+        }
+        box(g,m.wood,wx,wy,wz+.112,.043,1.20,.052);
+        for(const sign of [-1,1])box(g,m.wood,wx+sign*(ww-.11)*.25,wy,wz+.112,(ww-.20)*.5,.045,.052);
       }
     }
     const opening=group(g,-.65,0,d*.5+.08);
@@ -486,7 +502,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     }
     box(axle,m.wood,0,0,0,1.40,.54,.062);
     const cardGeometry=new T.PlaneGeometry(1.31,.45),signTextures=[];
-    const notices=waterQueue?['夕方','17:00〜17:15']:['給水中','次は夕方'];
+    const notices=waterQueue?['給水中','本日終了']:['給水中','次は夕方'];
     for(const [index,text] of notices.entries()){
       const canvas=document.createElement('canvas');
       canvas.width=512;canvas.height=176;
@@ -515,83 +531,142 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     }
 
     if(waterQueue){
+      const child=actor(town,'star-hero-young-seed-sky-walk-cute-comet',1.37);
+      const friend=actor(town,'star-hero-young-seed-city-walk-cute-forest',1.40);
+      const hero=actor(town,WHITE_MICHI_ROAD_SABER_REN_ID,2.65);
+      child.base.name='青い戸の子';friend.base.name='小石を弾く友達';
+      const facing=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);
+      function compose(renderer,eye,look,t){
+        camera.aspect=renderer.domElement.width/Math.max(1,renderer.domElement.height);
+        camera.fov=camera.aspect<1?50:38;
+        camera.position.fromArray(eye);
+        const target=new T.Vector3().fromArray(look);
+        if(camera.aspect<1.5)camera.position.lerp(target,1-1.5/camera.aspect);
+        camera.lookAt(target);camera.updateProjectionMatrix();
+        sky.position.copy(camera.position);seaInk.uniforms.uTime.value=t;
+        renderer.render(scene,camera);
+      }
+      skyInk.uniforms.light.value=.61;seaInk.uniforms.light.value=.61;
+      const pebble=ball(town,m.warm,0,0,0,.13,.052,.11);
+      pebble.name='遊びに残した平たい小石';
+      if(letter){
+        const father=actor(town,'star-hero-young-seed-sky-walk-cool-b-forest',2.33);
+        const signed=group(town,-6.22,1.61,4.97);
+        const paper=new T.PlaneGeometry(1.74,1.12);
+        const page=(lines)=>{
+          const canvas=document.createElement('canvas');canvas.width=800;canvas.height=512;
+          const ink=canvas.getContext('2d');ink.fillStyle='#f3e6c9';ink.fillRect(0,0,800,512);
+          ink.fillStyle='#382d24';ink.font='bold 49px serif';
+          lines.forEach((line,i)=>ink.fillText(line,50,89+i*93,705));
+          const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+          signTextures.push(texture);return texture;
+        };
+        const writing=page(['街のみなさんへ','雨を海へそらしたのは僕です。','水を二箱、両親の家へ送りました。','バルティア']);
+        const report=page(['水の便り','集落の貯水槽　　まだ','山道の奥の家　　まだ','空駅からの知らせを待っています']);
+        const ink=mat(0xffffff,{map:writing});const note=new T.Mesh(paper,ink);signed.add(note);
+        box(signed,m.wood,0,0,-.04,1.85,1.22,.07);
+        pebble.visible=false;
+        return {dispose(){paper.dispose();disposeStreet();},render(renderer,t){
+          const later=t>=17.65;
+          ink.map=later?report:writing;
+          const approach=ease(0,2.8,t),reread=ease(18,21.75,t);
+          const x=later?mix(-2.0,-5.03,reread):mix(-3.13,-5.03,approach),z=later?mix(9.15,6.08,reread):mix(8.15,6.08,approach);
+          const glance=ease(5.9,7.2,t)-ease(9.2,10.7,t);
+          pose(father,x,z,facing(x,z,-6.22,4.97)+.67*glance,{walk:later?storyWalk(reread,-3.03,-3.07):storyWalk(approach,-1.90,-2.07),pitch:.12*ease(19.7,21.7,t)});
+          pose(child,-4.1,7.92,facing(-4.1,7.92,x,z));pose(friend,-2.60,7.15,-2.1);pose(hero,-7.48,6.92,1.75);
+          child.base.visible=friend.base.visible=hero.base.visible=!later;
+          if(t>2.8&&t<6.2||t>20.8)compose(renderer,[-6.18,1.79,7.53],[-6.22,1.61,4.97],t);
+          else compose(renderer,[-10.40,3.02,12.60],[-5.5,1.31,6.48],t);
+          const line=t>=6.65&&t<8.95?'父「あの日だったのか」':
+            t>=9.4&&t<12?'セハルネ「水を運んだのは私です」':
+            t>=12.35&&t<17.1?'父「できなかった日も、そのまま書いてくれよ」':'';
+          return {line,curtain:Math.max(1-ease(0,.4,t),ease(17.15,17.65,t)-ease(17.65,18.25,t),ease(23.8,24.6,t)),finished:t>=24.6};
+        }};
+      }
+      if(message){
+        // The familiar courtyard now seen from the house, on the way back to the station.
+        pebble.position.set(-21.50,.057,9.0);
+        return {dispose:disposeStreet,render(renderer,t){
+          const approach=ease(0,3.3,t),leave=ease(10.9,14.2,t);
+          const x=mix(-15.5,-18.5,approach)+2.5*leave,z=mix(11.8,9.6,approach)+1.8*leave;
+          const glance=ease(1.2,2.8,t),nod=ease(8.7,9.05,t)-ease(9.05,9.55,t);
+          pose(hero,x,z,facing(x,z,-21.1,8.7),{pitch:.16*nod,walk:storyWalk(approach,-3,-2.2)??storyWalk(leave,2.5,1.8)});
+          pose(child,-20.6,8.2,mix(-.65,facing(-20.6,8.2,x,z),glance),{pitch:.16*(1-glance)});
+          pose(friend,-22.5,8.9,mix(1.5,facing(-22.5,8.9,x,z),glance),{reach:.26*(ease(5.6,6.3,t)-ease(7.8,8.4,t))});
+          compose(renderer,[-20.7,3.15,16.4],[-20.35,1.12,9.1],t);
+          const line=t>=2.3&&t<5.6?'子「空駅、行くの？　帰りはバルティアも一緒がいい」':
+            t>=5.85&&t<8.4?'友達「ここで待ってるって、言っといて」':
+            t>=8.75&&t<10.65?'セハルネ「うん。伝える」':'';
+          return {line,curtain:1-ease(0,.45,t)+ease(13.6,14.4,t),finished:t>=14.4};
+        }};
+      }
       const baltia=actor(town,'star-hero-young-seed-walk-walk-cool-a-comet',2.46);
       if(baltia.model.userData.soraDama)baltia.model.userData.soraDama.visible=false;
       const attendant=actor(town,'star-hero-young-seed-leaf-walk-cute-crown',1.45);
-      const waiting=[
-        {id:'star-hero-young-seed-leaf-sky-cool-b-forest',x:-4.38,z:6.14,height:2.11},
-        {id:RAIN_WATER_ORIGIN_RESIDENT_ID,x:-2.35,z:7.05,height:1.95},
-        {id:'star-hero-young-seed-city-walk-cute-forest',x:-.12,z:8.22,height:1.90},
-        {id:'star-hero-young-seed-luck-walk-cool-a-forest',x:2.12,z:9.28,height:2.17},
-      ].map((person,i)=>({...person,actor:actor(town,person.id,person.height),
-        can:i===3?emptyWaterVessel(town,0,0):vessel(town,0,0,0)}));
-      const empty=waiting.at(-1).can;
-      const flask=vessel(town,0,0,0);flask.scale.setScalar(.62);
-      const focus=new T.Vector3(),palm=new T.Vector3(),target=new T.Vector3();
-      const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
-      const pointHand=(a,hand,point,weight=1)=>{
-        if(!hand)return;
-        hand.part.position.lerp(a.model.worldToLocal(target.copy(point)),weight);
-        keepStoryPalmClose(a.model,hand.part);
-      };
-      function render(renderer,t){
-        const turn=smooth(2.0,3.15,t),write=smooth(1.30,1.94,t)*(1-smooth(3.11,3.65,t));
-        axle.rotation.x=Math.PI*turn;
-        pose(attendant,-7.42,5.13,1.54,{pitch:.10,reach:.30});
-        pointHand(attendant,attendant.hands[1],palm.set(-6.88,1.48,5.00),write);
-        const walk=smooth(3.65,8.82,t),wait=smooth(9.1,10.02,t),noticeCan=smooth(9.55,10.6,t);
-        const wantToAsk=smooth(11.23,12.26,t),letGo=smooth(13.2,14.09,t);
-        const bx=mix(7.2,3.62,walk)-1.38*smooth(14.1,15.88,t),bz=mix(14.64,13.91,walk);
-        const pace=reducedMotion?0:Math.sin(t*11)*.23*(smooth(3.5,4.2,t)-smooth(8.2,8.82,t)+smooth(14.1,14.55,t)-smooth(15.35,15.9,t));
-        const lookAtLine=wantToAsk*(1-letGo);
-        pose(baltia,bx,bz,mix(mix(-1.82,-.87,wait),-2.22,lookAtLine),{
-          pitch:.036+.15*noticeCan*(1-wantToAsk),eyes:1-.13*noticeCan,steps:pace,
-          walk:storyWalk(walk,-3.58,-.73)??storyWalk(smooth(14.1,15.88,t),-1.38,0),
-          bob:Math.abs(pace)*.12,reach:.12*lookAtLine,
-        });
-        const grip=baltia.hands[1]?.part;
-        if(grip){
-          grip.getWorldPosition(palm);
-          const yaw=baltia.model.rotation.y;
-          const body=baltia.model.userData.body;
-          body.geometry.boundingBox??=new T.Box3().setFromBufferAttribute(body.geometry.attributes.position);
-          const box=body.geometry.boundingBox;
-          body.localToWorld(box.getCenter(target));
-          const radius=(box.max.x-box.min.x)*.5*body.scale.x*baltia.model.scale.x;
-          const flank=radius+.43;
-          flask.position.set(target.x+flank*Math.cos(yaw),palm.y-.79,target.z-flank*Math.sin(yaw));
-          flask.rotation.z=.042+pace*.15;
-          pointHand(baltia,baltia.hands[1],palm.copy(flask.position).add(target.set(0,.79,0)));
-        }
-        const lineStep=smooth(12.0,13.72,t);
-        for(const [i,person] of waiting.entries()){
-          const move=lineStep*(i===3?.59:1),x=person.x-.78*move,z=person.z-.41*move;
-          const step=reducedMotion?0:Math.sin(t*11+i)*.24*(smooth(12+i*.09,12.35+i*.09,t)-smooth(13.42,13.72,t));
-          const lowering=i===3?smooth(8.25,9.33,t):1;
-          pose(person.actor,x,z,-2.03,{pitch:.1+(i===3?.11*(smooth(8.15,9,t)-smooth(9.6,10.3,t)):0),steps:step,
-            bob:Math.abs(step)*.09,walk:storyWalk(move,-.78,-.41)});
-          person.can.position.set(x+(i===3?1.63:-.63),.43*(1-lowering),z+(i===3?.96:1.64));
-          if(i===3){
-            const carrying=1-smooth(9.13,9.48,t),hand=person.actor.hands[1];
-            pointHand(person.actor,hand,palm.copy(person.can.position).add(target.set(-.18,1.16,0)),carrying);
-            empty.worldToLocal(hand.part.getWorldPosition(palm));
-            poseHandle(empty.children.slice(1),target.set(-.30,.78,0),
-              new T.Vector3(-.18,1.04,0).lerp(palm,carrying),
-              new T.Vector3(.18,1.04,0).lerp(palm,carrying*.74),new T.Vector3(.30,.78,0));
-          }
-        }
-        if(t<4.45){camera.position.set(-7.55,2.14,8.7);focus.set(-6.56,1.34,4.83);}
-        else if(t<8.2){camera.position.set(5.7,3.23,18.3);focus.set(1.38,1.22,9.35);}
-        else if(t<9.89){camera.position.set(-1.56,1.43,11.52);focus.set(.68,.59,10.38);}
-        else {camera.position.set(-2.55,2.45,12.96);focus.set(2.12,1.18,11.0);}
-        camera.lookAt(focus);
-        camera.aspect=renderer.domElement.width/Math.max(1,renderer.domElement.height);
-        camera.updateProjectionMatrix();
-        sky.position.copy(camera.position);seaInk.uniforms.uTime.value=t;
-        renderer.render(scene,camera);
-        return {tap:t>=9.33,curtain:Math.max(1-smooth(0,.42,t),smooth(15.25,16.15,t)),finished:t>=16.15};
+      const resident=actor(town,RAIN_WATER_ORIGIN_RESIDENT_ID,1.93);
+      const can=emptyWaterVessel(town,-1.95,7.65);
+      const otherCan=emptyWaterVessel(town,-4.78,6.0);
+      const bx=-3.74,bz=8.85,yaw=-2.94;
+      const flickPose={pitch:.18,crouch:.17,reach:.24};
+      const palmWorld=new T.Vector3(),palmBounds=new T.Box3();
+      function shooter(x,z,angle,amount,walk=null){
+        pose(baltia,x,z,angle,{pitch:flickPose.pitch*amount,crouch:flickPose.crouch*amount,reach:flickPose.reach*amount,walk,faceTravel:0});
+        const palm=baltia.hands[0].part;
+        palm.position.y-=3.2*amount;keepStoryPalmClose(baltia.model,palm);
+        return palm;
       }
-      skyInk.uniforms.light.value=.61;seaInk.uniforms.light.value=.61;
+      const striker=shooter(bx,bz,yaw,1);
+      striker.getWorldPosition(palmWorld);palmBounds.setFromObject(striker,true);
+      const startX=palmBounds.max.x+.125, stoneY=palmWorld.y,stoneZ=palmWorld.z;
+      const top=stoneY-.052,slide=1.10,endX=startX+slide,backZ=stoneZ-.39;
+      const board=group(town);board.name='小石遊びの石台';
+      const left=startX-.13,right=endX+.14,far=stoneZ-.70,near=stoneZ+.18;
+      box(board,m.grout,(left+right)/2,top/2,(far+near)/2,right-left,top,near-far);
+      const cup=emptyWaterVessel(town,endX-.03,backZ);
+      cup.position.y=top;cup.scale.setScalar(.33);
+      const otherPalm=friend.hands[0].part;
+      const returnYaw=.06;
+      function returnPose(x,z,amount){
+        pose(friend,x,z,returnYaw,{pitch:.12*amount,reach:.23*amount});
+        otherPalm.getWorldPosition(palmWorld);palmWorld.y=stoneY;
+        otherPalm.position.lerp(friend.model.worldToLocal(palmWorld),amount);
+        keepStoryPalmClose(friend.model,otherPalm);
+      }
+      returnPose(0,0,1);palmBounds.setFromObject(otherPalm,true);otherPalm.getWorldPosition(palmWorld);
+      const fx=endX+.128-palmBounds.min.x,fz=stoneZ-.11-palmWorld.z;
+      function render(renderer,t){
+        const first=ease(2.25,2.58,t),reset=ease(12.65,13.40,t),second=ease(22.58,22.97,t);
+        const draw=ease(1.58,1.93,t)-ease(1.94,2.25,t)+ease(21.88,22.20,t)-ease(22.21,22.58,t);
+        const stepOut=ease(8.4,10.7,t),back=ease(16.4,19.9,t);
+        const shift=stepOut-back,x=bx-1.75*shift-.155*draw,z=bz+1.42*shift;
+        const prepare=1-ease(2.66,4.05,t)+ease(20.2,22.0,t);
+        shooter(x,z,mix(yaw,-2.66,shift),prepare,storyWalk(stepOut,-1.75,1.42)??storyWalk(back,1.75,-1.42));
+        const strike=ease(2.25,2.58,t)-ease(2.58,2.90,t);
+        pebble.position.set(startX+slide*first*(1-reset)+.34*second,stoneY,stoneZ-.11*first*(1-reset)-.10*strike-.07*second);
+        cup.rotation.z=.036*(ease(2.56,2.68,t)-ease(2.68,2.95,t));
+        const approach=ease(11.84,12.65,t),retreat=ease(12.70,13.65,t);
+        const close=approach-retreat;
+        returnPose(fx+.46*(1-close),fz,close);
+        const childX=startX-.45,childZ=far-1.25;
+        const waiting=ease(9.1,12,t)-ease(19.4,21,t);
+        pose(child,childX,childZ,facing(childX,childZ,x,z),{pitch:.15*(1-waiting)});
+        pose(hero,1.9,9.15,facing(1.9,9.15,x,z),{pitch:.065});
+        pose(attendant,-7.3,5.1,1.48,{reach:.3*(ease(10.1,11.2,t)-ease(12.1,12.8,t))});
+        axle.rotation.x=Math.PI*ease(10.9,12.1,t);
+        const collect=ease(8.3,10.2,t),depart=ease(13.2,16.5,t);
+        const rx=-4.48-.86*collect-3.3*depart,rz=6.94-.78*collect+.8*depart;
+        pose(resident,rx,rz,-1.5,{walk:storyWalk(collect,-.86,-.78)??storyWalk(depart,-3.3,.8)});
+        otherCan.position.set(rx-.3,.21*(1-ease(10,10.5,t)+ease(12.8,13.3,t)),rz-1);
+        const holding=ease(8.2,9.0,t)-ease(19.6,20.35,t);
+        const carry=baltia.hands[1].part.getWorldPosition(palmWorld);
+        can.position.set(mix(bx-1.57,carry.x,holding),Math.max(0,(carry.y-1.08)*holding),mix(bz+.50,carry.z,holding));
+        if(t<2.86||t>=21.8)compose(renderer,[startX+.95,top+2.02,near+2.33],[startX+.31,top+.19,stoneZ-.12],t);
+        else if(t<8.4||t>=12.18&&t<14.08)compose(renderer,[startX+.38,2.76,near+3.90],[startX+.39,1.05,stoneZ-.14],t);
+        else compose(renderer,[-3.12,3.72,15.4],[-3.55,1.17,7.36],t);
+        const line=t>=3.05&&t<4.75?'友達「次、ちょっと弱く」':t>=4.9&&t<6.6?'バルティア「それ、前にも聞いた」':
+          t>=6.7&&t<8.4?'子「前も強かったもん」':t>=16.4&&t<19.6?'子「今の、やり直す？」':'';
+        return {tap:t>=2.58,line,curtain:1-ease(0,.42,t)+ease(24.6,25.4,t),finished:t>=25.4};
+      }
       return {render,dispose:disposeStreet};
     }
     const child=actor(town,'star-hero-young-seed-sky-walk-cute-comet',1.37);
@@ -692,8 +767,9 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       [10.2,14.6,'あの青い戸の所。お父さんが台所で待ってる'],
       [21.54,25.61,'あ、お父さん！持って帰れたけど途中で持ってもらった'],
       [25.9,29.55,'おかえり、あとはお父さんが持つよ。ほら、入ろう'],
-      [30.57,34.02,'ありがとう、セハルネ。重かっただろう'],
-      [34.44,37.81,'ねえ、お父さん。ふたはちゃんと押さえたよ'],
+      [30.57,34.02,'ありがとう、セハルネ。お茶、飲んでって'],
+      [36.75,38.65,'父「なんで外なの」'],
+      [39.10,43.10,'子「ここがいちばんいい音する。雨の日にまた来て」'],
     ];
     const shots=[
       {end:10.2,from:[-10.2,2.67,16.9],to:[-10.5,2.43,16.5],focus:[-10.85,1.1,11.03]},
@@ -703,9 +779,19 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       {end:25.72,from:[-18.7,3.03,15.0],to:[-18.57,2.94,14.89],focus:[-20.5,1.25,9.4]},
       {end:29.54,from:[-24.26,2.97,13.40],to:[-24.02,2.80,13.02],focus:[-20.61,1.10,10.15]},
       {end:34.4,from:[-18.57,2.94,14.89],to:[-18.5,2.78,14.65],focus:[-20.5,1.25,9.4]},
-      {end:40.2,from:[-16.0,3.6,14.7],to:[-14.5,4.6,16.3],focus:[-17.9,1.2,9.4]},
+      {end:44.65,from:[-20.78,2.43,16.7],to:[-20.58,2.37,16.4],focus:[-20.65,1.33,9.55]},
     ];
-    const end=40.2, focus=new T.Vector3();
+    const end=44.65, focus=new T.Vector3();
+    const tea=group(town,-21.12,0,10.12);
+    box(tea,m.wood,0,1.07,0,1.63,.12,.92);
+    for(const x of [-.65,.65])for(const z of [-.33,.33])box(tea,m.wood,x,.51,z,.09,1.02,.09);
+    for(const [x,z] of [[-.51,-.11],[.49,-.15],[.12,.24]]){
+      cylinder(tea,m.cream,x,1.24,z,.12,.22);
+      cylinder(tea,m.wood,x,1.351,z,.098,.008);
+    }
+    // The shade over this table is the same one the family returns to in chapter 18.
+    box(tea,m.roofCool,.12,3,-1.12,7.35,.11,4.0).rotation.x=.045;
+    for(const x of [-3.38,3.62])box(tea,m.wood,x,1.5,.75,.10,3,.10);
     const frontStepY=z=>.18*(1-ease(9.12,9.48,z))-.02*(1-ease(7.60,7.90,z));
     let openingPoseAt=-1;
     function render(renderer,seconds){
@@ -777,7 +863,12 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       if(parent.hands[1]){
         const stepsOut=ease(20.91,21.09,time)*(1-ease(21.40,21.61,time));
         const stepsIn=ease(35.43,35.63,time)*(1-ease(36.02,36.36,time));
-        parent.hands[1].part.position.x*=1-.26*Math.max(stepsOut,stepsIn);
+        const tuck=Math.max(stepsOut,stepsIn);
+        if(tuck>0){
+          const palm=parent.hands[1].part;
+          palm.position.x*=1-.26*tuck;
+          keepStoryPalmClose(parent.model,palm);
+        }
       }
       const lift=ease(13.4,15.6,time),extend=ease(25.52,27.04,time);
       const accept=ease(28.51,29.64,time),release=ease(28.18,28.75,time);
@@ -818,9 +909,17 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       poseHandle(jug.children.slice(3,6),new T.Vector3(-.29,.83,0),left,right,new T.Vector3(.29,.83,0));
       jug.visible=!establishing;
       lid.position.x=.11*ease(13.7,14.4,time)*(1-ease(14.7,15.45,time));
+      const teaTime=!establishing&&time>=34.4;
+      tea.visible=teaTime;
+      if(teaTime){
+        jug.visible=false;
+        pose(parent,-22.62,9.36,1.14,{pitch:.07});
+        pose(child,-20.42,8.97,.44,{pitch:-.27*ease(38.79,40.24,time)});
+        pose(hero,-19.74,10.23,-1.92,{pitch:.11*(1-ease(40.3,41.55,time))-.15*ease(40.3,41.55,time)});
+      }
       renderer.render(scene,camera);
       const line=establishing?'':dialogue.find(([from,to])=>time>=from&&time<to)?.[2]??'';
-      return {line,curtain:Math.max(1-ease(0,.62,seconds),ease(39.15,end,time)),finished:time>=end};
+      return {line,curtain:Math.max(1-ease(0,.62,seconds),ease(34.05,34.4,time)-ease(34.4,35.08,time),ease(43.65,end,time)),finished:time>=end};
     }
     return {render,dispose(){
       clothGeometry.dispose();grip.geometry.dispose();
@@ -832,6 +931,8 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
   const brimInk=stationWaiting?mat(0xf0b63b,{roughness:.29,metalness:.48}):m.trim;
   const sillInk=stationWaiting?mat(0x782272,{roughness:.46,metalness:.25}):m.trim;
   const windowInk=stationWaiting?mat(0x389bb1,{roughness:.22,metalness:.18}):m.window;
+  const trainDoors=[];
+  if(!reunion){
   box(train,m.rail,0,.58,0,35,.55,3.5);
   box(train,bodyInk,0,4,0,35,.48,3.6);
   box(train,sillInk,0,1.12,0,35,.45,3.6);
@@ -857,13 +958,14 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     const wheel=cylinder(train,m.rail,x,.51,1.76,.49,.18);wheel.rotation.x=Math.PI/2;
     const hub=cylinder(train,stationWaiting?brimInk:m.chrome,x,.51,1.86,.24,.07);hub.rotation.x=Math.PI/2;
   }
-  const trainDoors=[-1,1].map(side=>{
+  for(const side of [-1,1]){
     const door=group(train,side*.65,0,1.82);
     box(door,bodyInk,0,2.57,0,1.26,2.42,.12);
     box(door,stationWaiting?windowInk:m.lit,0,3.08,.078,.77,.83,.038);
     box(door,m.chrome,-side*.46,2.28,.081,.035,.42,.044);
-    return door;
-  });
+    trainDoors.push(door);
+  }
+  }
 
   const childId='star-hero-young-seed-sky-walk-cute-comet';
   const parentId='star-hero-young-seed-sky-walk-cool-b-forest';
@@ -953,6 +1055,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
   scene.fog=new T.FogExp2(grayFog,.013);
   const look=new T.Vector3(),camA=new T.Vector3(),camB=new T.Vector3(),size=new T.Vector2();
   if(stationWaiting){
+    if(!reunion){
     const roof=mesh(train,new T.CylinderGeometry(1.82,1.82,35,28,1,true,0,Math.PI),bodyInk,0,4.22,0,.39,1,1);
     roof.rotation.z=Math.PI/2;
     const ribGeo=new T.TorusGeometry(1.83,.04,7,24,Math.PI);
@@ -961,7 +1064,100 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     }
     for(const [z,y] of [[2.01,.98],[2.49,.53],[2.97,.19]])
       box(train,m.steel,0,y-.075,z,1.61,.15,.54);
+    }
+    if(reunion){
+      const scale=.34, deck=10.6*scale,trainDoorZ=-8.50;
+      const stock=createStationRollingStock({openCabin:true});
+      stock.group.rotation.y=-Math.PI/2;stock.group.scale.setScalar(scale);
+      stock.group.position.set((30-48*.11)*scale,0,trainDoorZ-train.position.z-12*scale);
+      train.add(stock.group);
+      // One level from the carriage floor across the platform. The platform never travels with the train.
+      const platform=group(town,0,0,0);platform.name='駅の乗降ホーム';
+      const edge=trainDoorZ+.38,back=5.8;
+      box(platform,m.grout,0,(deck-.14)/2,(edge+back)/2,54,deck-.14,back-edge);
+      box(platform,m.pale,0,deck-.07,(edge+back)/2,54,.14,back-edge);
+      box(platform,brimInk,0,deck+.007,edge+.37,53.9,.014,.095);
+      const bridge=box(train,m.rail,0,deck-.065,trainDoorZ+.17-train.position.z,4.15,.13,.49);
+      bridge.name='乗降口の渡り板';
+      const friend=actor(town,'star-hero-young-seed-city-walk-cute-forest',1.40);
+      const parcel=group(town);
+      box(parcel,m.cream,0,0,0,.58,.16,.36);
+      box(parcel,m.wood,.06,.003,0,.025,.169,.37);
+      const held=new T.Vector3();
+      const roof=group(town,-21,3.00,9.0);
+      box(roof,m.roofCool,0,0,0,7.35,.11,4.0).rotation.x=.045;
+      for(const x of [-3.5,3.5])box(roof,m.wood,x,-1.50,1.87,.10,3.0,.10);
+      amane.visible=cloudStation.visible=neighbor.base.visible=jug.visible=false;
+      if(baltia.model.userData.soraDama)baltia.model.userData.soraDama.visible=false;
+      const stepHeight=()=>deck;
+      const face=(x,z,toX,toZ)=>Math.atan2(toX-x,toZ-z);
+      return {dispose,render(renderer,t){
+        const underRoof=t>=29.35,arrive=ease(0,2.5,t),open=ease(2.55,3.32,t);
+        const trainX=mix(-46,0,arrive);
+        train.position.x=trainX;
+        stock.setDoorOpening(open);bridge.visible=open>.98;
+        hero.base.visible=baltia.base.visible=true;
+        const off=ease(3.34,6.62,t),z=mix(-10.45,-3.20,off),sx=trainX-.78*ease(5.3,6.62,t);
+        const run=ease(4.6,7.5,t),embrace=ease(6.98,7.75,t),release=ease(12.6,14.4,t);
+        const cx=mix(5.18,.62,run)+.96*release,cz=mix(.74,-2.88,run)+.49*release;
+        pose(hero,sx,z,mix(.07,1.12,embrace),{walk:storyWalk(off,-.78,5.38),y:stepHeight(z),crouch:.17*embrace*(1-release),
+          pitch:.18*embrace*(1-release),reach:.72*embrace*(1-release),embrace:embrace*(1-release)});
+        pose(child,cx,cz,face(cx,cz,sx,z),{y:deck,walk:storyWalk(run,-4.56,-3.62,{running:true})??storyWalk(release,.96,.49),
+          reach:.45*embrace*(1-release),pitch:.13*embrace*(1-release)});
+        if(smile)smile.visible=t>=7.2;
+        const aisle=ease(8.15,9.85,t),down=ease(9.86,14.4,t),towardFather=ease(15,17.15,t);
+        const bz=mix(-13.82,-10.38,aisle)+8.48*down+.79*towardFather,bx=trainX+.48*ease(11.88,14.4,t)+1.72*towardFather;
+        const px=4.53,pz=-.73;
+        const byaw=mix(.06,face(bx,bz,px,pz),towardFather);
+        pose(baltia,bx,bz,byaw,{walk:storyWalk(aisle,0,3.44)??storyWalk(down,.48,8.48)??storyWalk(towardFather,1.72,.79),y:stepHeight(bz),
+          pitch:.17*ease(22.7,24.6,t),eyes:1-.21*ease(22.9,24.1,t),reach:.11});
+        pose(parent,px,pz,face(px,pz,bx,bz),{y:deck,pitch:.06*(ease(17.4,18.4,t)-ease(19.7,20.5,t))});
+        const approach=ease(12.8,15,t),fx=-2.94+.78*approach,fz=-2.19+1.66*approach;
+        const initialFace=face(fx,fz,0,-8.5),turn=ease(11.12,12.24,t);
+        const finalFace=face(fx,fz,sx,z);
+        pose(friend,fx,fz,initialFace+Math.atan2(Math.sin(finalFace-initialFace),Math.cos(finalFace-initialFace))*turn,
+          {y:deck,walk:storyWalk(approach,.78,1.66),pitch:.06*turn});
+        if(underRoof){
+          // Cut on the child's invitation, after the family has walked home.
+          pose(hero,-20.92,10.01,.18,{pitch:-.12});
+          pose(child,-19.35,9.66,-.22,{pitch:-.24});
+          pose(parent,-23.30,8.80,.44,{pitch:-.08});
+          pose(friend,-19.48,8.18,-.40,{pitch:-.14});
+          pose(baltia,-22.84,10.43,.10,{pitch:-.08,reach:.12});
+        }
+        const grip=baltia.hands[1]?.part;
+        parcel.visible=baltia.base.visible;
+        if(grip){grip.getWorldPosition(held);parcel.position.copy(held);parcel.position.y+=.12;parcel.rotation.y=baltia.model.rotation.y;}
+        tear.visible=t>=23.90&&t<25.55;
+        if(tear.visible&&baltia.eyes[1]){baltia.eyes[1].part.getWorldPosition(eyePoint);tear.position.copy(eyePoint);tear.position.x+=.066*Math.sin(byaw);tear.position.z+=.066*Math.cos(byaw);tear.position.y-=ease(23.9,25.55,t)*.34;}
+        const rainClock=firstDropAt+(t-26.1);
+        weather.update({t:rainClock,shot:{key:'station'},rain:ease(26.1,30,t),rainbow:0,sun:0});
+        weather.rain.position.y=underRoof?0:deck;
+        platform.visible=!underRoof;
+        seaInk.uniforms.uTime.value=t;skyInk.uniforms.earth.value=1;skyInk.uniforms.mars.value=0;
+        skyInk.uniforms.light.value=.20;seaInk.uniforms.light.value=.20;scene.fog.density=.008;
+        let eye,aim;
+        if(t<3.60){eye=[13.7,5.32,14.4];aim=[7.5,1.8,-8.0];}
+        else if(t<8.15){eye=[1.65,2.48,2.73];aim=[-.05,1.20,-3.5];}
+        else if(t<11.55){eye=[-2.4,2.65,-.68];aim=[0,1.35,-8.7];}
+        else if(t<13.8){eye=[-.95,2.1,-5.95];aim=[-2.76,.94,-2.17];}
+        else if(t<17.1){eye=[-4.22,2.55,4.8];aim=[.42,1.27,-1.85];}
+        else if(t<22.65){eye=[3.35,2.05,3.25];aim=[3.38,1.28,-.98];}
+        else if(t<26.0){eye=[3.78,2.18,3.24];aim=[2.17,1.43,-1.08];}
+        else if(t<29.35){eye=[2.1,2.6,4.6];aim=[.70,1.15,-2.05];}
+        else {eye=[-21,2.48,18.55];aim=[-21.2,1.44,9.35];}
+        renderer.getSize(size);camera.aspect=size.x/Math.max(1,size.y);camera.fov=39;
+        if(!underRoof){eye[1]+=deck;aim[1]+=deck;}
+        look.fromArray(aim);camera.position.fromArray(eye);camera.lookAt(look);camera.updateProjectionMatrix();sky.position.copy(camera.position);
+        renderer.render(scene,camera);
+        return {line:t>=11.55&&t<14.1?'友達「ちゃんと、二人だ」':t>=17.35&&t<21.30?'父「あんたのお父さんとお母さんも、今日は水が飲めたかい」':
+          t>=21.48&&t<23.68?'バルティア「……はい。家まで、ちゃんと」':t>=23.75&&t<25.9?'父「そうか。よかった」':
+          t>=26.9&&t<29.15?'子「早く。降りはじめ、終わっちゃう！」':''};
+      }};
+    }
     const railDriver=actor(town,'star-hero-young-seed-leaf-walk-cool-b-forest',2.05);
+    const playmate=actor(town,'star-hero-young-seed-city-walk-cute-forest',1.40);
+    playmate.base.name='青い戸の子と帰りを待つ友達';
     const attendant=actor(town,'star-hero-young-seed-leaf-walk-cool-a-crown',2.12);
     const waiting=actor(town,RAIN_WATER_ORIGIN_RESIDENT_ID,1.95);
     waiting.base.name='荷札を見た海辺の住民';
@@ -974,7 +1170,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
     familyCan.name='親子の空の容器';
     for(const [id,x,z,height] of [
       ['star-hero-young-seed-leaf-sky-cool-b-forest',-6.55,6.04,2.11],
-      ['star-hero-young-seed-city-walk-cute-forest',-8.60,7.27,1.90],
+      ['star-hero-young-seed-leaf-walk-cute-crown',-8.60,7.27,1.90],
       ['star-hero-young-seed-luck-walk-cool-a-forest',-10.62,8.52,2.17],
     ]){
       const person=actor(town,id,height);
@@ -1032,6 +1228,10 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
         bob:reducedMotion?0:.017*skyward*Math.sin(t*4.1),
       });
       const watchChild=report?worry:ease(16.01,16.81,t);
+      const join=report?1:ease(12.2,16.0,t),fx=-1.65+.98*join,fz=2.15-1.44*join;
+      const listenFriend=heading(fx,fz,dx,dz);
+      pose(playmate,fx,fz,turnToward(listenFriend,heading(fx,fz,childX,childZ),report?.30:skyward*.78),
+        {walk:report?null:storyWalk(join,.98,-1.44),pitch:.06*worry});
       const parentListen=report?heading(3.21,.45,1.2,-1.9):heading(3.21,.45,dx,dz);
       pose(parent,3.21,.45,turnToward(parentListen,heading(3.21,.45,childX,childZ),watchChild),
         {pitch:(report?.06:.08)*watchChild,eyes:.96});
@@ -1053,7 +1253,7 @@ export function createRainStoryEnding({baltiaId, reducedMotion=false, prologue=f
       }else if(!report&&t>=16.52){
         const closer=ease(16.53,19.8,t);
         camera.position.set(mix(1.85,1.55,closer),mix(2.46,1.88,closer),mix(portrait?7.28:5.78,portrait?6.70:5.14,closer));
-        camera.lookAt(mix(1.75,1.42,closer),.99,.50);
+        camera.lookAt(mix(.75,.42,closer),.99,.50);
       }else{
         const push=report?ease(1.8,6.4,t):ease(10.1,17,t);
         camera.position.set(mix(-5.65,.12,push)-2.35*establishQueue,
@@ -1478,4 +1678,303 @@ export function createRainStoryEndingSound({effects,music,part='ending'}) {
     resume:()=>{if(context.state==='suspended')void context.resume().catch(()=>{});},
     dispose:()=>{source.stop();void context.close().catch(()=>{});},
   };
+}
+
+import * as THREE from './three.module.min.js';
+function physicalMaterial(colorValue, roughness = .68, metalness = .04, emissive = 0x000000, emissiveIntensity = 0) {
+  return new THREE.MeshStandardMaterial({ color: colorValue, roughness, metalness, emissive, emissiveIntensity });
+}
+
+function addBox(parent, size, position, material, rotationY = 0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material);
+  mesh.position.set(position[0], position[1], position[2]);
+  mesh.rotation.y = rotationY;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+
+function makeBarrelRoofGeometry(width, depth, rise, segments = 28) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  for (let index = 0; index <= segments; index += 1) {
+    const t = index / segments;
+    const x = -width / 2 + width * t;
+    const y = Math.sin(t * Math.PI) * rise;
+    positions.push(x, y, -depth / 2, x, y, depth / 2);
+    uvs.push(t, 0, t, 1);
+  }
+  for (let index = 0; index < segments; index += 1) {
+    const a = index * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    // 上面から見た時に表面になる頂点順。逆順だと屋根が透明に欠け、
+    // 駅全体が平らな箱に見えてしまう。
+    indices.push(a, b, c, b, d, c);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addBarrelRoofGrid(group, centerX, centerY, centerZ, width, depth, rise, material) {
+  const makeArc = z => {
+    const points = [];
+    for (let index = 0; index <= 24; index += 1) {
+      const t = index / 24;
+      points.push(new THREE.Vector3(
+        centerX - width / 2 + width * t,
+        centerY + Math.sin(t * Math.PI) * rise + .45,
+        z,
+      ));
+    }
+    const rib = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 40, .65, 8, false),
+      material,
+    );
+    rib.castShadow = true;
+    group.add(rib);
+  };
+  [-.5, -.25, 0, .25, .5].forEach(rate => makeArc(centerZ + depth * rate));
+  [-.36, -.18, 0, .18, .36].forEach(rate => {
+    const x = centerX + width * rate;
+    const t = rate + .5;
+    const y = centerY + Math.sin(t * Math.PI) * rise + .45;
+    addBox(group, [1.1, 1.1, depth], [x, y, centerZ], material);
+  });
+}
+
+
+function addStationFinial(group, x, y, z, stone, gold, height = 13) {
+  addBox(group, [5.5, 3, 5.5], [x, y + 1.5, z], stone);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 2.3, height * .58, 12), gold);
+  stem.position.set(x, y + 3 + height * .29, z);
+  stem.castShadow = true;
+  group.add(stem);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(2.25, 14, 10), gold);
+  orb.position.set(x, y + height * .72, z);
+  orb.castShadow = true;
+  group.add(orb);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(1.5, height * .28, 10), gold);
+  tip.position.set(x, y + height * .91, z);
+  tip.castShadow = true;
+  group.add(tip);
+}
+
+
+export function createStationRollingStock({openCabin=false}={}) {
+  const group=new THREE.Group(),doors=[];
+  const blue = physicalMaterial(0x0d63bd, .24, .54, 0x052d63, .18);
+  const blueLight = physicalMaterial(0x247fd1, .24, .48, 0x07386f, .16);
+  const blueDark = physicalMaterial(0x082f6d, .34, .5, 0x031633, .1);
+  const gold = physicalMaterial(0xf0b63b, .2, .8, 0x704000, .14);
+  const goldBright = physicalMaterial(0xffd45d, .18, .78, 0x8a4f00, .16);
+  const silver = physicalMaterial(0xd7d5cb, .27, .7);
+  const purple = physicalMaterial(0x782272, .3, .5, 0x2e082b, .08);
+  const dark = physicalMaterial(0x17202c, .38, .62);
+  const glass = physicalMaterial(0x38b9bd, .13, .3, 0x0d5f68, .58);
+  const wood = physicalMaterial(0x694625, .9, .02);
+
+  const addWheel = (x, z, radius = 4) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 2, 24), dark);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, radius + 1.3, z);
+    wheel.castShadow = true;
+    group.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * .52, radius * .52, 2.35, 20), blueDark);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(x + Math.sign(x) * .18, radius + 1.3, z);
+    group.add(hub);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius * .64, .5, 9, 24), gold);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.set(x + Math.sign(x) * 1.05, radius + 1.3, z);
+    group.add(rim);
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(radius * .15, radius * .15, 2.7, 14), goldBright);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(x + Math.sign(x) * 1.18, radius + 1.3, z);
+    group.add(axle);
+  };
+  const addTrainWindow = (x, y, z, width = 7.2, height = 7.2) => {
+    const outward = Math.sign(x) || 1;
+    addBox(group, [1, height + 2.2, width + 2.2], [x, y, z], blueDark);
+    addBox(group, [1.16, height, width], [x + outward * .18, y, z], glass);
+    [-1, 1].forEach(side => {
+      addBox(group, [1.35, height + 1.2, .65], [x + outward * .34, y, z + side * width / 2], gold);
+    });
+    addBox(group, [1.35, .65, width + 1.25], [x + outward * .34, y + height / 2, z], gold);
+    addBox(group, [1.35, .65, width + 1.25], [x + outward * .34, y - height / 2, z], gold);
+    addBox(group, [1.42, .5, width - .5], [x + outward * .42, y, z], silver);
+  };
+  const addSideCrest = (x, y, z, scale = 1) => {
+    const outward = Math.sign(x) || 1;
+    const crestX = x + outward * .74;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2 * scale, .5 * scale, 9, 28), goldBright);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(crestX, y, z);
+    group.add(ring);
+    const stem = addBox(group, [.8 * scale, 6.7 * scale, .7 * scale], [crestX + outward * .08, y - .25 * scale, z], goldBright);
+    stem.rotation.x = -.03;
+    [-1, 1].forEach(side => {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1.45 * scale, 14, 9), goldBright);
+      leaf.scale.set(.5, 1.15, .7);
+      leaf.position.set(crestX + outward * .12, y + .8 * scale, z + side * 2.05 * scale);
+      leaf.rotation.x = side * .72;
+      group.add(leaf);
+    });
+    const crownLeaf = new THREE.Mesh(new THREE.SphereGeometry(1.55 * scale, 14, 9), goldBright);
+    crownLeaf.scale.set(.5, 1.35, .7);
+    crownLeaf.position.set(crestX + outward * .12, y + 2.25 * scale, z);
+    group.add(crownLeaf);
+  };
+  const addCar = (z, length, rearCar = false) => {
+    // 青い車体、濃紺の腰板、金の骨組み、銀縁の丸屋根を原画どおり積層。
+    const boarding = openCabin && !rearCar;
+    const center = z - length * .11;
+    const half = 6.18, innerFace = 11.98, floorY = 10.6, headY = 23.36;
+    function panel(width, bottom, top, material, extra = 0) {
+      const start = z - (length + extra) / 2, end = z + (length + extra) / 2;
+      const left = center - half, right = center + half;
+      addBox(group,[width,top-bottom,left-start],[0,(bottom+top)/2,(start+left)/2],material);
+      addBox(group,[width,top-bottom,end-right],[0,(bottom+top)/2,(right+end)/2],material);
+    }
+    if (boarding) {
+      panel(24,6,24,blue);
+      addBox(group,[24,24-headY,2*half],[0,(24+headY)/2,center],blue);
+      addBox(group,[24,.38,2*half],[0,floorY-.19,center],wood);
+      addBox(group,[.25,headY-floorY,2*half],[-innerFace,(headY+floorY)/2,center],blueDark);
+      for(const side of [-1,1]){
+        const leaf=new THREE.Group(); leaf.name='station-passenger-door';group.add(leaf);
+        leaf.position.set(innerFace-.38,0,center+side*half/2); doors.push({leaf,side,center,half});
+        addBox(leaf,[.26,headY-floorY,half],[0,(headY+floorY)/2,0],blue);
+        addBox(leaf,[.32,4.9,half-.9],[.13,18.8,0],gold);
+        addBox(leaf,[.35,4.25,half-1.55],[.18,18.8,0],glass);
+      }
+    } else addBox(group, [24, 18, length], [0, 15, z], blue);
+    if(boarding) {
+      panel(24.8,6.85,12.15,blueDark,.5);
+      addBox(group,[24.8,3.75,2*half],[0,8.725,center],blueDark);
+    } else addBox(group, [24.8, 5.3, length + .5], [0, 9.5, z], blueDark);
+    addBox(group, [25.7, 1.9, length + 1.2], [0, 7, z], purple);
+    addBox(group, [25.9, 1.05, length + 1.5], [0, 8.25, z], gold);
+    addBox(group, [25.4, .8, length + 1], [0, 23.9, z], silver);
+    const roof = new THREE.Mesh(makeBarrelRoofGeometry(26, length + 2, 8), blueLight);
+    roof.position.set(0, 24, z);
+    roof.castShadow = true;
+    group.add(roof);
+    addBarrelRoofGrid(group, 0, 24, z, 26, length + 2, 8, gold);
+    [-12.35, 12.35].forEach(x => {
+      [-length * .34, -length * .11, length * .12].forEach(dz => { if(!boarding || x < 0 || dz !== -length*.11) addTrainWindow(x, 17, z + dz); });
+      addBox(group, [1.2, 15.8, 1.35], [x + Math.sign(x) * .16, 15, z - length * .47], gold);
+      addBox(group, [1.2, 15.8, 1.35], [x + Math.sign(x) * .16, 15, z + length * .47], gold);
+      if (boarding && x>0) {
+        for(const [a,b] of [[z-length/2+.9,center-half],[center+half,z+length/2-.9]])
+          addBox(group,[1.25,.9,b-a],[x+.18,11.2,(a+b)/2],gold);
+      } else addBox(group,[1.25,.9,length-1.8],[x+Math.sign(x)*.18,11.2,z],gold);
+      addSideCrest(x, 16.3, z + length * .34, rearCar ? .92 : .78);
+    });
+    [-length * .31, length * .31].forEach(dz => {
+      addWheel(-12.2, z + dz, 3.8);
+      addWheel(12.2, z + dz, 3.8);
+    });
+    if (rearCar) {
+      [-10.5, 10.5].forEach(x => [-length / 2 + 2, length / 2 - 2].forEach(dz => addStationFinial(group, x, 31, z + dz, purple, goldBright, 10)));
+      [-10.5, 10.5].forEach(x => addBox(group, [1, 3.2, length - 5], [x, 34.3, z], purple));
+      addBox(group, [22, 1.1, 1.1], [0, 35.6, z + length / 2 - 2], goldBright);
+    }
+  };
+
+  // 後方2客車と連結蛇腹。
+  addCar(30, 48, false);
+  addCar(82, 48, true);
+  [5, 56].forEach(z => {
+    addBox(group, [20, 17, 5], [0, 15, z], dark);
+    for (let y = 9; y <= 21; y += 3) addBox(group, [21, .7, 5.8], [0, y, z], silver);
+  });
+
+  // 機関室。
+  addBox(group, [24, 20, 37], [0, 16, -24], blue);
+  addBox(group, [24.8, 5, 37.5], [0, 9.5, -24], blueDark);
+  addBox(group, [25.7, 1.2, 38], [0, 7.2, -24], gold);
+  const cabRoof = new THREE.Mesh(makeBarrelRoofGeometry(26, 39, 8), blueLight);
+  cabRoof.position.set(0, 26, -24);
+  cabRoof.castShadow = true;
+  group.add(cabRoof);
+  addBarrelRoofGrid(group, 0, 26, -24, 26, 39, 8, gold);
+  [-12.35, 12.35].forEach(x => {
+    [-10, 3].forEach(dz => addTrainWindow(x, 18, -24 + dz, 8, 9));
+    addSideCrest(x, 15.3, -8.5, .55);
+    [-11, 11].forEach(dz => addWheel(x, -24 + dz, 4));
+  });
+
+  // 蒸気機関車本体。
+  const boiler = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 43, 30), blueLight);
+  boiler.rotation.x = Math.PI / 2;
+  boiler.position.set(0, 16, -62);
+  boiler.castShadow = true;
+  group.add(boiler);
+  [-76, -64, -52, -42].forEach(z => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(9.35, .75, 10, 30), gold);
+    band.position.set(0, 16, z);
+    group.add(band);
+  });
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 9.8, 3.5, 30), goldBright);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 16, -84.8);
+  group.add(nose);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(8.7, 8.7, 1.5, 30), blueDark);
+  face.rotation.x = Math.PI / 2;
+  face.position.set(0, 16, -86.9);
+  group.add(face);
+  const starShape = new THREE.Shape();
+  for (let index = 0; index < 10; index += 1) {
+    const radius = index % 2 ? 2.6 : 5.4;
+    const angle = -Math.PI / 2 + index * Math.PI / 5;
+    const sx = Math.cos(angle) * radius;
+    const sy = Math.sin(angle) * radius;
+    if (!index) starShape.moveTo(sx, sy); else starShape.lineTo(sx, sy);
+  }
+  starShape.closePath();
+  const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape), gold);
+  star.position.set(0, 16, -87.8);
+  group.add(star);
+  [-12.3, 12.3].forEach(x => [-75, -62, -49].forEach(z => addWheel(x, z, z === -62 ? 5.6 : 4.7)));
+  [-12.8, 12.8].forEach(x => addBox(group, [1.6, 1.8, 34], [x, 7, -62], gold));
+  // 原画の側面にある金の蒸気管と連結ロッド。
+  [-1, 1].forEach(side => {
+    addBox(group, [1.25, 1.25, 38], [side * 10.05, 13, -62], goldBright);
+    const rod = addBox(group, [1.35, 1.25, 31], [side * 13.25, 6.2, -62], goldBright);
+    rod.rotation.x = side * .018;
+  });
+
+  // 煙突、蒸気ドーム、前照灯、カウキャッチャー。
+  const chimneyStem = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.3, 13, 18), gold);
+  chimneyStem.position.set(0, 30, -70);
+  chimneyStem.castShadow = true;
+  group.add(chimneyStem);
+  const chimneyTop = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 3.2, 5.5, 18), goldBright);
+  chimneyTop.position.set(0, 38, -70);
+  group.add(chimneyTop);
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.7, 7, 18), gold);
+  dome.position.set(0, 29, -52);
+  group.add(dome);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(3.2, 18, 12), physicalMaterial(0xffe58d, .18, .1, 0xffb126, 2.2));
+  lamp.position.set(0, 24, -86.8);
+  group.add(lamp);
+  const catcherBase = addBox(group, [28, 2.2, 12], [0, 4.2, -94], gold);
+  catcherBase.rotation.x = -.16;
+  for (let x = -12; x <= 12; x += 4) {
+    const bar = addBox(group, [2, 1.8, 13], [x, 5.2, -95], x % 8 === 0 ? blueLight : blueDark);
+    bar.rotation.x = -.42;
+  }
+  group.name='imasora-walk-passenger-train';
+  return {group, setDoorOpening(fraction){
+    for(const {leaf,side,center,half} of doors) leaf.position.z=center+side*half*(.5+THREE.MathUtils.clamp(fraction,0,1));
+  }};
 }

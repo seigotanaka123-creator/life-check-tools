@@ -194,6 +194,8 @@ body.world-player-game[data-ufo-world-map=coast] .world-build-open{left:max(12px
 }
 .coast-rumor-dialog::backdrop {background:linear-gradient(0deg,#061d30a0,transparent 62%)}
 .coast-rumor-dialog[data-phase="view"]::backdrop {background:transparent}
+.coast-rumor-dialog[data-phase=view].reading::backdrop{background:linear-gradient(0deg,#1c1023 0%,#211326fa 35%,#29182aab 38%,transparent 41%,transparent 85%,#28182b99)}
+@media(max-aspect-ratio:1/1){.coast-rumor-dialog[data-phase=view].reading::backdrop{background:linear-gradient(0deg,#1c1023 0%,#211326 45%,#29182ade 48%,transparent 51%,transparent 76%,#28182b99)}.coast-rumor-dialog[data-phase=view].reading{bottom:max(8vh,env(safe-area-inset-bottom))}}
 body.coast-rumor-active :is(.world-player-bar,.world-camera-controls,.coast-place-clock,.coast-hud,.coast-search-compass,#buildMenuButton,#touchPad,#constructionJumpButton,#walkDashButton) {visibility:hidden!important}
 #coast-rumor-speaker {color:#ffe3a6;font-weight:800}
 .coast-rumor-dialog p {margin:7px 0 14px}
@@ -203,6 +205,19 @@ body.coast-rumor-active :is(.world-player-bar,.world-camera-controls,.coast-plac
   background:#254857;color:#fff9e9;font:700 14px system-ui,sans-serif;cursor:pointer;
 }
 .coast-rumor-dialog [data-listen] {border-color:#fff2c8;background:#ffe2a4;color:#1e3540}
+.coast-rumor-dialog[data-story]{--tint:#ffe39b;--shade:#713916;border-color:var(--tint);background:linear-gradient(112deg,#0b2339 6%,#143951);box-shadow:0 4px 0 #08192c,0 7px 28px #05141f99;max-width:94vw}
+.coast-rumor-dialog[data-story=sailor]{--tint:#83f8ee;--shade:#134160}
+.coast-rumor-dialog[data-story=elder]{--tint:#ffce8a;--shade:#633040;background:linear-gradient(108deg,#311c32,#4e3030)}
+.coast-rumor-dialog[data-story] #coast-rumor-speaker{color:var(--tint);display:flex;align-items:center;gap:7px}
+.coast-rumor-dialog[data-story] #coast-rumor-speaker:before{content:'';width:.7em;height:.7em;background:var(--tint);border-radius:6px 0;transform:rotate(28deg)}
+.coast-rumor-dialog[data-story] [data-listen]{background:linear-gradient(#fffcf0,var(--tint));box-shadow:0 3px 0 var(--shade);color:var(--shade);font-weight:900}
+.coast-rumor-dialog[data-phase=view]{width:min(696px,96vw);padding:12px 16px}
+.coast-rumor-dialog[data-phase=view] #coast-rumor-speaker{display:none}
+.coast-rumor-dialog[data-phase=view] p{margin:0}
+.coast-rumor-dialog[data-phase=view][open]{display:flex;gap:16px;align-items:center}
+.coast-rumor-dialog[data-phase=view] footer{flex-shrink:0}
+@media(max-width:590px){.coast-rumor-dialog[data-phase=view][open]{display:block}.coast-rumor-dialog[data-phase=view] p{margin-bottom:8px}.coast-rumor-dialog[data-story]{font-size:15px;padding:10px 13px}}
+@media(max-height:470px) and (min-width:591px){.coast-rumor-dialog[data-story][open]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px;width:min(700px,94vw);bottom:max(8px,env(safe-area-inset-bottom));font-size:14px}.coast-rumor-dialog[data-story] footer{grid-column:2;grid-row:1/3;max-width:180px;gap:6px}.coast-rumor-dialog[data-story] button{min-height:40px;padding:4px 9px}}
 @media(max-height:470px){.coast-rumor-dialog{padding:9px 13px;line-height:1.45}.coast-rumor-dialog p{margin:3px 0 7px}}
 .coast-observation-action {
   position:absolute;z-index:14;left:50%;bottom:max(19%,calc(env(safe-area-inset-bottom) + 48px));
@@ -218,6 +233,15 @@ body.coast-rumor-active :is(.world-player-bar,.world-camera-controls,.coast-plac
   color:#fcf1d6;background:linear-gradient(155deg,#17343e,#0b202c);
   box-shadow:0 6px 28px #07141e9e;font:550 15px/1.55 system-ui,sans-serif;
 }
+/* The story banner shortens the live canvas. Don't let aspect-ratio
+   shrink the film to the left of its centered dialogue. */
+body.world-player-game #viewport:has(.coast-observation-dialog[open]) {
+  width:100%!important;
+}
+body.world-player-game[data-main-story] #viewport:has(.coast-observation-dialog.is-revealing[open]) {
+  top:0!important;height:100dvh!important;
+}
+body:has(.coast-observation-dialog.is-revealing[open]) #mainStoryGoal,
 body:has(.coast-observation-dialog.is-revealing[open]) #viewport > :not(canvas,dialog) {
   visibility:hidden!important;pointer-events:none!important;
 }
@@ -236,6 +260,9 @@ body:has(.coast-observation-dialog.is-revealing[open]) #viewport > :not(canvas,d
   position:absolute;bottom:clamp(5px,2vh,20px);left:50%;transform:translateX(-50%);
   width:min(65vw,520px);margin:0;color:#fffaf1;text-align:center;
   text-shadow:0 2px 6px #000;font-size:clamp(15px,2.1vmin,21px);line-height:1.4;
+}
+.coast-observation-dialog.is-still .coast-observation-film-caption {
+  bottom:clamp(48px,8vh,59px);
 }
 @media(max-width:620px){
   .coast-observation-dialog.is-revealing > footer {bottom:-8px}
@@ -269,6 +296,22 @@ body:has(.coast-observation-dialog.is-revealing[open]) #viewport > :not(canvas,d
 }
 .coast-observation-dialog [data-observation-found] {
   color:#ffe4a2;border-left:2px solid #b39562;padding-left:10px;
+}
+/* Keep both marks, their discovery, and the way back on screen together. */
+@media (max-height:530px) and (min-width:540px) {
+  .coast-observation-dialog.is-reading[open] {
+    width:min(840px,calc(100% - 24px));padding:9px 12px;
+    font-size:14px;line-height:1.4;
+  }
+  .coast-observation-dialog.is-reading [data-observation-reading]:not([hidden]) {
+    display:grid;grid-template-columns:38% minmax(0,1fr);gap:5px 14px;
+    align-items:center;
+  }
+  .coast-observation-dialog.is-reading [data-observation-image] {
+    grid-column:1;grid-row:1/5;
+  }
+  .coast-observation-dialog.is-reading :is(p,.coast-observation-marks) {margin:0}
+  .coast-observation-dialog.is-reading footer {margin-top:6px}
 }
 body:has(.coast-observation-dialog[open]) :is(.world-player-bar,.world-camera-controls,.coast-place-clock,.coast-hud,.coast-search-compass,#buildMenuButton,#touchPad,#constructionJumpButton,#walkDashButton) {
   visibility:hidden!important;

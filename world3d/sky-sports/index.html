@@ -157,6 +157,7 @@
         </table>
       </template>
       <details id="finish-moves"><summary>各台で出した技と着地を見る</summary><div id="finish-move-list"></div></details>
+      <p id="slope-daily" role="status" hidden style="font-size:clamp(14px,2.2vmin,18px);font-weight:800;line-height:1.45;background:#fff3bc;color:#413017;border-radius:12px;padding:5px 10px;margin:6px auto"></p>
       <p id="pair-finish-best"></p>
       <div class="replay-entry" aria-label="演技リプレイ">
         <button type="button" id="replay-best" disabled>見せ場を再生</button><button type="button" id="replay-run" disabled>演技全体を再生</button>
@@ -245,7 +246,7 @@
   <p class="load" id="load" role="status">雲海を準備しています…</p>
   <script type="module">
     import {allowBoard} from './slope-access.mjs?v=121wr';
-    if(new URLSearchParams(location.search).get('game')!=='surf' || allowBoard())import('./trial.mjs?v=121y8').catch(error => {
+    if(new URLSearchParams(location.search).get('game')!=='surf' || allowBoard())import('./trial.mjs?v=121z1').catch(error => {
       document.getElementById('load').textContent = error.message==='slope-companion-missing' ? '今の相棒のセーブを読み込めませんでした。' : '競技場を開けませんでした。ページを開き直してください。';
       if(document.documentElement.hasAttribute('data-cloud-map')) {
         const back=document.querySelector('#intro .cloud-return');

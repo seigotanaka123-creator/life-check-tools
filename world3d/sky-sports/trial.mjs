@@ -1,6 +1,7 @@
 import { bindRaceActions, isRaceCommandEvent } from '../assets/imasora-race-controls.mjs?v=121ub-sky-keys';
 import { createView } from './scene.mjs?v=121y0';
-import { readWorldTownProfile, backToCloud, sharingRulesUrl } from './cloud-map-entry.mjs?v=121xs';
+import { readWorldTownProfile, backToCloud, sharingRulesUrl } from './cloud-map-entry.mjs?v=121z1';
+import { createSlopeDaily } from './slope-daily.mjs?v=121z1';
 import { createSlopeTape } from './slope-replay-tape.mjs?v=121xx';
 import { createSlopeReplay } from './slope-replay.mjs?v=121y6';
 import { newPetanque, nextEnd, stepPetanque, turnOwner } from './petanque.mjs?v=121v4';
@@ -205,6 +206,14 @@ if(fromCloud){
   for(const link of document.querySelectorAll('.cloud-return'))link.href=backToCloud();
   companionSave=(await readWorldTownProfile()).town ?? null;
 }
+const daily=fromCloud&&spec.paired&&companionSave?.monster?createSlopeDaily(companionSave.monster,document.getElementById('slope-daily')):null;
+function returnToCloud(){
+  if(daily?.busy)daily.flushed().then(()=>location.assign(backToCloud()));
+  else location.assign(backToCloud());
+}
+if(daily)for(const link of document.querySelectorAll('.cloud-return'))link.addEventListener('click',event=>{
+  if(daily.busy){event.preventDefault();returnToCloud();}
+});
 let view = createView(canvas,mode,mode==='surf',mode==='surf',layout,undefined,spec.boardActions,spec.paired,companionSave);
 const landingSound = mode==='surf' ? createSurfLandingSound() : null;
 const raceUi = createSlopePresentation({cue:$('race-cue'), landing:$('land-cue'), sound:landingSound});
@@ -341,6 +350,7 @@ function begin(repeat=false){
   if(running || game.layout!==layout || !spec.boardActions)game=spec.build(ride);
   if(game.paired)game.contest.partnerCanGrab=view.companionCanGrab;
   scoredRun=null;
+  daily?.reset();
   lastTouchdown=null;lastContact=null;
   if (!game.contest) spec.begin?.(game);
   fCancel=false;
@@ -442,7 +452,7 @@ window.addEventListener('keydown',event=>{
   if(broadcastPanelOpen || event.repeat || !isRaceCommandEvent(event) || replay?.open)return;
   if(fromCloud && event.code==='KeyR' && (rest.open || !running || game.phase==='finished')){
     event.preventDefault();
-    location.assign(backToCloud());
+    returnToCloud();
     return;
   }
   const guideAccessible=rest.open ? (!canCompare || event.target.closest?.('#pair-guide')) : !running && !elements.intro.hidden;
@@ -489,6 +499,7 @@ function recordFinish(game){
   scoredRun=game;
   landingSound?.signal('finish');
   const result=game.paired?game.contest.totals:game.contest.player;
+  if(game.paired)daily?.finish(game,result.total);
   const recordKey=game.paired?pairRecordKey:soloRecordKey;
   const summary=game.paired?{...result,wind:game.variant}
     :{total:result.total,time:result.time,tech:result.tech,timePoints:result.timePoints,sections:result.sections.map(s=>s.points),wind:game.variant};
@@ -1053,7 +1064,10 @@ function frame(now){
         // fixed-step result even when the camera or playback rate changes.
         spec.step(game,control,stepSize,state=>(control.pairBodyTouch=view.pairBodiesTouch(state)),view.pairBodiesTouch);
       }else spec.step(game,control,stepSize);
-      if(record)tape.record(game,control);
+      if(record){
+        if(control.push)daily?.start(game);
+        tape.record(game,control);
+      }
       jumpPressed=throwPressed=tuckPressed=false;
       trickDirection=0;
       bank-=stepSize;

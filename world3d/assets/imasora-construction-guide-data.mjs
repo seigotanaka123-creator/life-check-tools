@@ -4,13 +4,13 @@ import {nativeStorageBin} from './imasora-construction-transport-field.mjs?v=120
 import {dumpDoorFooting} from './imasora-construction-dump-work.mjs?v=120pv';
 
 export const EXCAVATOR_KEYS=Object.freeze({
- boomRaise:'U',boomLower:'P',stickExtend:'I',stickRetract:'O',scoop:'H',pourDump:'G',pour:'Y',
+ boomRaise:'U',scoop:'H',pourDump:'G',pour:'Y',
 });
 
 // Read-only lesson descriptions. No inventory, save service or game actions.
 export const LESSONS = [
  {id:'controls',stepSeconds:1.2,group:'はじめに',name:'車の乗り方',icon:'🚪',summary:'ドア横の目印から、運転席へ乗ろう。',steps:[['ドアの横へ','運転席の横にある黄色い目印まで近づこう。','丸いパッド / WASD'],['乗るボタンを押そう','目印で出てくる「運転席に乗る」を押すよ。','運転席に乗る'],['出発！','運転席に座ったら出発。作業したい所で止まろう。','丸いパッド / WASD']]},
- {id:'excavator',group:'働く車',name:'ショベルカー',icon:'🚜',summary:'山で採った土を、建築に使おう。',steps:[['土へ向けよう','上部旋回体を回し、ブームの高さとアームの伸びを合わせよう。',`J / L 旋回 · ${EXCAVATOR_KEYS.boomRaise} / ${EXCAVATOR_KEYS.boomLower} ブーム · ${EXCAVATOR_KEYS.stickExtend} / ${EXCAVATOR_KEYS.stickRetract} アーム`],['ひと押しですくう','「ここをすくう」が見えたら、バケットで土をすくおう。',EXCAVATOR_KEYS.scoop+' すくう'],['持ち上げる','バケットを閉じてからブームが上がるよ。終わるまで待とう。','すくう・自動の続き'],['採った土を預けよう','保管庫に預けると、降りて土を使える。遠い採土場では、近くに停めたダンプへ積もう。',`${EXCAVATOR_KEYS.pour} 保管庫へ預ける / ${EXCAVATOR_KEYS.pourDump} ダンプへ積む`]]},
+ {id:'excavator',group:'働く車',name:'ショベルカー',icon:'🚜',summary:'山で採った土を、建築に使おう。',steps:[['土へ向けよう','上部旋回体を回して、すくいたい土へ向こう。','J / L 上部旋回'],['ひと押しですくう','水色の範囲でひと押し。ブームとアームが土の高さに合わせて動くよ。',EXCAVATOR_KEYS.scoop+' すくう'],['持ち上げる','土を抱えたらブームとアームが自動で上がるよ。Uを長押しすると自分でもブームを上げられる。','自動で持ち上げる / U ブームを上げる'],['採った土を預けよう','保管庫に預けると、降りて土を使える。遠い採土場では、近くに停めたダンプへ積もう。',`${EXCAVATOR_KEYS.pour} 保管庫へ預ける / ${EXCAVATOR_KEYS.pourDump} ダンプへ積む`]]},
  {id:'dump',group:'働く車',name:'ダンプカー',icon:'🚚',summary:'採土場から土をまとめて、保管庫へ運ぼう。',steps:[['土を積もう','ダンプをショベルカーのアームが届く位置に停めて、ショベルカーから土を積もう。',EXCAVATOR_KEYS.pourDump+' ダンプへ積む'],['運ぼう','車に乗って走るよ。荷下ろししたい場所で停車しよう。','丸いパッド / WASD'],['荷台を寄せよう','保管庫に荷台を向け、荷下ろしできる位置まで寄せよう。','S / X 後退'],['保管庫へ下ろそう','停止して荷台を上げると、土が保管庫に入るよ。','H 保管庫へ下ろす']]},
  {id:'water',group:'働く車',name:'給水車',icon:'💧',summary:'水ブロックをつなぐ。穴を満たして池をつくる。',steps:[['水を汲もう','給水槽の近くで停車。「給水槽から汲む」で車に入れるよ。','給水槽から汲む'],['水を運ぼう','水が入ったら受け口へ。こぼさないよう停車してね。','丸いパッド / WASD'],['水の形を選ぼう','「水ブロック」は4Lで土1個の大きさ。「形に合わせて満たす」は穴の縁まで。予告の形と必要量を見て注ごう。','水ブロック / 形に合わせて満たす'],['水を回収しよう','回収槽から汲み、給水槽へ戻せるよ。水路の水も回収できるよ。','回収槽から汲む']]},
  {id:'soil',group:'働く車',name:'アマネ星土ローダー',icon:'🟣',summary:'ふしぎな土を敷いて、床をつくろう。',steps:[['アマネ星土を積もう','土の保管口へ近づいて、土を積もう。','土を積む'],['場所を決めよう','敷きたい場所へ運んで停車しよう。','丸いパッド / WASD'],['土を敷こう','「土を敷く」で足元にアマネ星土の床をつくるよ。','土を敷く'],['回収もできるよ','「土を回収」で車へ。保管口へ戻すとしまえるよ。','土を回収']]},

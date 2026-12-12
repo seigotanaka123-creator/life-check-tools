@@ -308,7 +308,7 @@ function createLookoutSheets(root,diagram){
  }};
 }
 
-export function createSkyWindObservation({host,view,actor,context,clearInput,knowsDiagram,diagram,progress,record,onError}) {
+export function createSkyWindObservation({host,view,actor,context,clearInput,knowsDiagram,diagram,progress,record,onError,startBaseline}) {
  const film=document.createElement('dialog');
  film.className='sky-wind-film';
  film.setAttribute('aria-label','雲の観測台');
@@ -405,7 +405,18 @@ export function createSkyWindObservation({host,view,actor,context,clearInput,kno
    if(c.map!=='sky'){failed=false;return;}
    if(c.blocked||c.airborne||!knowsDiagram()||saving||failed||document.hidden)return;
    const current=progress();
-   if(!current.baseline)start(false);
+   if(!current.baseline&&startBaseline){
+    // The first photo must be made by the same film the player saw. The
+    // later comparison still runs in the open map, with its own camera.
+    startBaseline(async photo=>{
+     await record('baseline');
+     try{
+      if(photo)localStorage.setItem(lookoutPhotoKey,photo);
+      else localStorage.removeItem(lookoutPhotoKey);
+     }catch{}
+    });
+   }
+   else if(!current.baseline)start(false);
    else if(current.returned&&!current.matched&&!current.restored)start(true);
   },
   cameraFrame(camera) {

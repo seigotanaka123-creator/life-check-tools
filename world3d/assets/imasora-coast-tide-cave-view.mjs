@@ -5,16 +5,31 @@ import {islandRelief} from './imasora-coast-sea-regions.mjs?v=120mu';
 import {coastSurfaceTexture} from './imasora-coast-scenery-detail.mjs?v=120mt';
 // The map, cargo label and inspection-path shot use one layout for the catchment.
 export const WATER_SOURCE_SITE=Object.freeze({
-  breakwater:[105,-244,112,2.5],
+  // Chart coordinates. The pier bends to seaward before the red light.
+  mole:Object.freeze([Object.freeze([49,-244]),Object.freeze([122,-244]),Object.freeze([158,-260])]),
+  moleWidth:2.5,
   basin:[111,-227,20,11],
-  terrace:[105,-231,126,62],
+  terrace:[105,-220.5,126,41],
   collector:[111,-219.8,43,4.2],
   channels:[0,1,2,3].map(i=>[93+i*12,-212,4,15]),
 });
 export const WATER_SOURCE_CHART_PIN=Object.freeze({x:192,y:249,width:84,height:49});
 
+export function paintBreakwater(ctx,{dark=false}={}){
+  const {mole,moleWidth}=WATER_SOURCE_SITE;
+  ctx.save();
+  ctx.lineWidth=moleWidth;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle=dark?'#ebd39f':'#654e36';
+  ctx.beginPath();ctx.moveTo(...mole[0]);
+  for(const p of mole.slice(1))ctx.lineTo(...p);
+  ctx.stroke();
+  ctx.fillStyle=dark?'#ffab86':'#b15137';
+  ctx.beginPath();ctx.arc(...mole[mole.length-1],2.29,0,2*Math.PI);ctx.fill();
+  ctx.restore();
+}
+
 export function paintWaterSourceSite(ctx,x,y,width,height,{dark=false}={}){
-  const {breakwater,basin,terrace,collector,channels}=WATER_SOURCE_SITE;
+  const {basin,terrace,collector,channels}=WATER_SOURCE_SITE;
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(width/130,height/64);
@@ -25,7 +40,8 @@ export function paintWaterSourceSite(ctx,x,y,width,height,{dark=false}={}){
   ctx.fillStyle=dark?'#1b3b46':'#c4d6cc';
   ctx.fillRect(40,-264,130,64);
   draw(terrace,dark?'#526963':'#d2c3a6');
-  draw(breakwater,dark?'#ebd39f':'#654e36');
+  ctx.fillRect(42,-264,11,24);
+  paintBreakwater(ctx,{dark});
   ctx.strokeStyle=dark?'#ebd39f':'#654e36';
   ctx.lineWidth=2.5;
   ctx.strokeRect(basin[0]-basin[2]/2-1.5,basin[1]-basin[3]/2-1.5,basin[2]+3,basin[3]+3);
@@ -60,12 +76,64 @@ export function createRainWaterTagCanvas(doc=globalThis.document){
 
 const observation = Object.freeze({x:I.x+48, y:16, z:I.landingZ+598});
 export const tideCaveObservationStand = Object.freeze({x:observation.x-39,y:observation.y,z:observation.z+7});
-const revealTime=5.6;
+// The last line of chapter 3 is one complete Alloy take. These are playback
+// seconds from its first sample, not the animation's 1.08x frame clock.
+const voiceAt=4.18;
+const revealTime=voiceAt+6.32;
+const utterances=[
+ [0,2.60,'ここ、さっき通ったところだ。'],
+ [3.60,5.855,'……この四本は、何だろう。'],
+];
+const roofSite={x:-8,y:102-observation.y-.08,z:-48,width:26,height:15};
 const filmShots=[
  {until:2.04,from:[-29,36,-63],to:[-24,31,-55],aim:[-12,15,-6]},
  {until:3.04,from:[5,25,-41],to:[7,23,-38],aim:[8,8,-6]},
- {until:revealTime,from:[22,34,-50],to:[21,31,-47],aim:[22,21,2]}
+ {until:3.86,from:[-5,52,-28],to:[-6,57,-32],aim:[-8,86,-48]}
 ];
+
+// Only the shoreline and the four narrow lines catch the reflected light.
+// The two marks belong to the board the player can examine afterwards.
+function createCeilingChart(){
+ const sheet=document.createElement('canvas');
+ sheet.width=960;sheet.height=540;
+ const g=sheet.getContext('2d');
+ g.lineCap='round';
+ g.lineJoin='round';
+ g.shadowBlur=18;
+ g.shadowColor='#53e1ea';
+ g.lineWidth=8;
+ g.strokeStyle='#a1f6ee';
+ g.beginPath();
+ g.moveTo(62,151);g.quadraticCurveTo(102,77,148,100);
+ g.quadraticCurveTo(210,137,261,55);
+ g.bezierCurveTo(303,-5,356,109,441,76);
+ g.bezierCurveTo(539,56,589,201,739,75);
+ g.quadraticCurveTo(811,19,891,97);
+ g.stroke();
+ for(const x of [130,530,643]){
+  g.lineWidth=5;g.beginPath();g.moveTo(x,50);
+  g.quadraticCurveTo(x+18,31,x+37,50);g.quadraticCurveTo(x+56,69,x+75,50);g.stroke();
+ }
+ // Trace only the grooves. The little chart on the board and the later
+ // label keep their own backgrounds. All three use the same coordinates.
+ const {basin,collector,channels}=WATER_SOURCE_SITE;
+ g.translate(480,331);g.scale(711/130,350/64);g.translate(-105,232);
+ function groove([x,z,w,d],colour){
+  const dx=w>d?w/2:0,dz=d>w?d/2:0;
+  g.strokeStyle=colour;
+  g.lineWidth=Math.min(w,d)*.45;
+  g.beginPath();g.moveTo(x-dx,z-dz);g.lineTo(x+dx,z+dz);g.stroke();
+ }
+ g.shadowColor='#fac36f';
+ paintBreakwater(g,{dark:true});
+ g.strokeStyle='#ffe5ac';
+ g.lineWidth=1.125;
+ g.strokeRect(basin[0]-basin[2]/2,basin[1]-basin[3]/2,basin[2],basin[3]);
+ g.shadowColor='#53e1ea';
+ groove(collector,'#a1e7e7');
+ for(const channel of channels)groove(channel,'#bafffc');
+ return sheet;
+}
 
 export function createCaveDiagramCanvas() {
  const canvas=globalThis.document?.createElement('canvas');
@@ -186,11 +254,14 @@ function createObservationView(root,mat,geometries,materials,diagram) {
  hinge.position.set(-18,5,-19);
  assembly.add(hinge);
  mesh(hinge,new T.CylinderGeometry(2,2,11,10),rim,0,5.5,0);
- mesh(hinge,new T.CylinderGeometry(9.5,9.5,3,24),rim,0,15,0).rotation.x=Math.PI/2;
- mesh(hinge,new T.CylinderGeometry(8.1,8.1,3.3,24),glass,0,15,0).rotation.x=Math.PI/2;
+ const mirror=new T.Group();
+ mirror.position.y=15;
+ hinge.add(mirror);
+ mesh(mirror,new T.CylinderGeometry(9.5,9.5,3,24),rim,0,0,0);
+ mesh(mirror,new T.CylinderGeometry(8.1,8.1,3.3,24),glass,0,0,0);
  const ray=new T.MeshBasicMaterial({color:0xa1ffe5,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
  materials.add(ray);
- const beam=mesh(assembly,new T.CylinderGeometry(5.2,.78,1,24,1,true),ray,0,0,0);
+ const beam=mesh(assembly,new T.CylinderGeometry(8,.78,1,24,1,true),ray,0,0,0);
  const poolGeometry=new T.CircleGeometry(1,32);
  poolGeometry.rotateX(-Math.PI/2);
  const points=poolGeometry.attributes.position;
@@ -201,42 +272,60 @@ function createObservationView(root,mat,geometries,materials,diagram) {
  }
  const pool=mesh(assembly,poolGeometry,new T.MeshStandardMaterial({
   color:0x173d49,metalness:.15,roughness:.29
- }),8,7.045,-6);
+ }),10,7.045,-6);
  pool.material.name='石にたまった水';
  materials.add(pool.material);
- pool.scale.set(7.8,1,3.9);
+ pool.scale.set(7.4,1,3.9);
  const shimmerInk=new T.MeshBasicMaterial({color:0xb2e8db,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
  materials.add(shimmerInk);
- const shimmer=mesh(assembly,poolGeometry,shimmerInk,8,7.065,-6);
+ const shimmer=mesh(assembly,poolGeometry,shimmerInk,pool.position.x,7.065,pool.position.z);
  shimmer.name='水たまりに映る光';
  shimmer.visible=false;
 
- const beamOrigin=new T.Vector3(-18,20,-18),beamEnd=new T.Vector3(22,22,1);
+ const beamOrigin=new T.Vector3(-18,20,-19),beamEnd=new T.Vector3(roofSite.x,roofSite.y,roofSite.z);
  const beamAxis=beamEnd.clone().sub(beamOrigin);
+ // Aim the reflector between the incident ray from the pool and the real
+ // underside of the last roof. The normal bisects the two directions.
+ const normal=pool.position.clone().sub(beamOrigin).normalize().add(beamAxis.clone().normalize()).normalize();
+ const flat=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(0,0,1));
+ const raised=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal);
+ const chartTexture=new T.CanvasTexture(createCeilingChart());
+ chartTexture.colorSpace=T.SRGBColorSpace;
+ const ink=new T.MeshBasicMaterial({map:chartTexture,transparent:true,depthWrite:false,toneMapped:false});
+ materials.add(ink);
+ const chart=mesh(assembly,new T.PlaneGeometry(roofSite.width,roofSite.height),ink,roofSite.x,roofSite.y,roofSite.z);
+ chart.name='反射光に浮かぶ海岸線';
+ chart.rotation.x=Math.PI/2;
  beam.position.copy(beamOrigin).lerp(beamEnd,.5);
  beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),beamAxis.clone().normalize());
  beam.scale.y=beamAxis.length();
  const faint=new T.Color(0x53636b),bright=new T.Color(0xffffff);
  function setReveal(progress,seconds=0) {
-  hinge.rotation.x=T.MathUtils.lerp(-1.38,0,T.MathUtils.smoothstep(progress,0,.52));
+  // The folded rim must clear the top of the plinth, even before it rises.
+  hinge.rotation.x=T.MathUtils.lerp(-1.24,0,T.MathUtils.smoothstep(progress,0,.52));
+  mirror.quaternion.copy(flat).slerp(raised,T.MathUtils.smoothstep(progress,.29,.64));
   const light=T.MathUtils.smoothstep(progress,.43,1);
-  beam.visible=light>0;
-  ray.opacity=light*.105;
+  const reflectedLight=T.MathUtils.smoothstep(seconds,2.43,3.83);
+  chart.visible=reflectedLight>0;
+  ink.opacity=reflectedLight;
+  beam.visible=chart.visible&&seconds<3.86;
+  ray.opacity=reflectedLight*.13;
   glyphs.color.copy(faint).lerp(bright,light);
   glass.emissiveIntensity=.5+light*1.7;
   const reflected=T.MathUtils.smoothstep(seconds,1.92,2.50);
   shimmer.visible=seconds>1.92&&seconds<3.12;
   if(shimmer.visible){
-   shimmer.position.x=8+T.MathUtils.lerp(-4.1,4.1,reflected);
+   shimmer.position.x=pool.position.x+T.MathUtils.lerp(-4.1,4.1,reflected);
    shimmer.scale.set(1.8-reflected*.85,1,.22+.34*reflected);
    shimmerInk.opacity=.78*Math.sin(Math.PI*T.MathUtils.clamp((seconds-1.92)/1.2,0,1));
   }
  }
  setReveal(0);
- return {assembly,diagram,setReveal,dispose:()=>texture.dispose()};
+ return {assembly,diagram,setReveal,get showingCeiling(){return chart.visible;},
+  dispose(){texture.dispose();chartTexture.dispose();}};
 }
 
-export function createTideCaveObservation({host,view,context,clearInput,onRead,known,nextHint=()=>''}) {
+export function createTideCaveObservation({host,view,context,clearInput,onRead,known,nextHint=()=>'',speech}) {
  const action=document.createElement('button');
  action.type='button';
  action.className='coast-observation-action';
@@ -266,7 +355,6 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
  filmCaption.className='coast-observation-film-caption';
  filmCaption.hidden=true;
  filmCaption.setAttribute('aria-live','polite');
- filmCaption.textContent='セハルネ「この海岸、さっき外で見た形だ」';
  dialog.append(filmCaption);
  const reading=dialog.querySelector('[data-observation-reading]');
  const read=dialog.querySelector('[data-observation-read]');
@@ -276,10 +364,47 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
  const found=dialog.querySelector('[data-observation-found]');
  const next=dialog.querySelector('[data-observation-next]');
  const examined=new Set();
- let reviewingArchive=false;
+ let reviewingArchive=false,still=false;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let elapsed=0,apparatus=null,cameraHome=null,restoredView=null,restoredKnown=false;
- const showCaption=visible=>{if(filmCaption.hidden===visible)filmCaption.hidden=!visible;};
+ let voice=null,voiceEpoch=0,voiceAttempted=false;
+ function showCaption(text=''){
+  if(filmCaption.textContent!==text)filmCaption.textContent=text;
+  const hidden=text.length===0;
+  if(filmCaption.hidden!==hidden)filmCaption.hidden=hidden;
+ }
+ function stopVoice(){
+  if(voice)speech.stop(voice);
+  voice=null;
+ }
+ function onVisibilityChange(){
+  if(document.hidden){
+   stopVoice();
+   voiceAttempted=false;
+  }else if(dialog.open&&elapsed<revealTime)speech?.unlock();
+ }
+ function nextTime(delta){
+  if(document.hidden)return elapsed;
+  if(!voiceAttempted&&elapsed+delta<voiceAt)return elapsed+delta;
+  if(!voiceAttempted){
+   voiceAttempted=true;
+   const offset=Math.max(0,elapsed-voiceAt);
+   voice=speech?.play(offset);
+   if(voice)voiceEpoch=voice.source.context.currentTime-offset;
+  }
+  if(!voice)return elapsed+delta;
+  const audio=voice.source.context;
+  if(audio.state!=='running'){
+   stopVoice();
+   return elapsed+delta;
+  }
+  const stamp=audio.getOutputTimestamp?.();
+  const age=(performance.now()-(stamp?.performanceTime||0))/1000;
+  const out=stamp?.performanceTime>0&&age>=-.05&&age<.25
+   ?Math.min(audio.currentTime,stamp.contextTime+age)
+   :audio.currentTime-(audio.outputLatency||0)-(audio.baseLatency||0);
+  return Math.max(elapsed,voiceAt+out-voiceEpoch);
+ }
  const available=()=>{
   const c=context();
   return c.map==='coast'&&!c.blocked&&!c.airborne&&c.z>=I.landingZ+550&&
@@ -287,9 +412,11 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
    view()?.assembly.parent?.visible&&!document.querySelector('dialog[open]');
  };
  function finishReveal() {
+  stopVoice();
+  document.removeEventListener('visibilitychange',onVisibilityChange);
   apparatus.setReveal(1);
-  dialog.classList.remove('is-revealing');
-  showCaption(false);
+  dialog.classList.remove('is-revealing','is-still');
+  showCaption();
   lead.textContent='光を受けて、すり減った線が浮かび上がった。';
   read.hidden=false;
  }
@@ -297,7 +424,10 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
   if(dialog.open||(replay?!view():!available()))return false;
   apparatus=view();
   reviewingArchive=replay;
-  elapsed=(!replay&&known())||reduced.matches ? revealTime:0;
+  still=reduced.matches;
+  // No moving camera for reduced motion. Keep the line on a still of the
+  // ceiling while leaving the original immediate access to the marks.
+  elapsed=!replay&&known()?revealTime:still?voiceAt-.30:0;
   examined.clear();
   for(const mark of marks)mark.setAttribute('aria-pressed','false');
   found.hidden=true;
@@ -305,20 +435,28 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
   clue.textContent='光ったしるしを調べよう。';
   lead.textContent='反射板が起き、光が石の上を走る。';
   lead.hidden=false;
-  read.hidden=true;
+  read.hidden=!still;
   reading.hidden=true;
   dialog.classList.remove('is-reading');
   dialog.classList.toggle('is-revealing',elapsed<revealTime);
+  dialog.classList.toggle('is-still',still&&elapsed<revealTime);
   clearInput();
   dialog.showModal();
   action.hidden=true;
   if(elapsed===revealTime)finishReveal();
-  else apparatus.setReveal(0);
+  else {
+   apparatus.setReveal(still?1:0,elapsed);
+   voiceAttempted=false;
+   speech?.prepare();
+   speech?.unlock();
+   document.addEventListener('visibilitychange',onVisibilityChange);
+  }
   close.focus();
   return true;
  }
  action.addEventListener('click',()=>show());
  read.addEventListener('click',()=>{
+  if(elapsed<revealTime){elapsed=revealTime;finishReveal();}
   const image=dialog.querySelector('[data-observation-image]');
   const copy=apparatus.diagram.cloneNode();
   copy.getContext('2d').drawImage(apparatus.diagram,0,0);
@@ -353,8 +491,10 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
    cameraHome.camera.quaternion.copy(cameraHome.rotation);
    cameraHome=null;
   }
-  dialog.classList.remove('is-revealing');
-  showCaption(false);
+  dialog.classList.remove('is-revealing','is-still');
+  stopVoice();
+  document.removeEventListener('visibilitychange',onVisibilityChange);
+  showCaption();
   apparatus?.setReveal(known()?1:0);
   apparatus=null;
   action.hidden=!available();
@@ -368,7 +508,10 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
   update(delta) {
    if(!dialog.open){
     const current=view(),recorded=known();
-    if(current&&(current!==restoredView||recorded!==restoredKnown))current.setReveal(recorded?1:0);
+    if(current&&(current!==restoredView||recorded!==restoredKnown)){
+     current.setReveal(recorded?1:0);
+     if(!recorded)speech?.prepare();
+    }
     restoredView=current;
     restoredKnown=recorded;
     action.hidden=!available();
@@ -380,9 +523,10 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
    }
    if(context().map!=='coast'||apparatus!==view()){dialog.close();return;}
    if(elapsed<revealTime){
-    elapsed=Math.min(revealTime,elapsed+delta);
+    elapsed=Math.min(revealTime,nextTime(delta));
     apparatus.setReveal(Math.min(1,elapsed/2.95),elapsed);
-    showCaption(elapsed>=3.43&&elapsed<revealTime);
+    const t=elapsed-voiceAt;
+    showCaption(utterances.find(([a,b])=>t>=a&&t<b)?.[2]);
     if(elapsed===revealTime)finishReveal();
    }
   },
@@ -390,6 +534,18 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
    if(!dialog.open)return false;
    cameraHome??={camera,position:camera.position.clone(),rotation:camera.quaternion.clone()};
    if(elapsed<revealTime){
+    if(elapsed>=filmShots.at(-1).until){
+     // The closing view settles on the four lines during the breath, before
+     // Seharune wonders aloud. Keep them all in frame on a portrait screen.
+     const focus=still?0:T.MathUtils.smoothstep(elapsed-voiceAt,2.36,3.75);
+     const x=observation.x+roofSite.x,y=observation.y+roofSite.y,z=observation.z+roofSite.z-4.5*focus;
+     const span=Math.max(roofSite.height*(still?1.75:1.53),roofSite.width*1.14/camera.aspect);
+     // Backing down any further on a very tall display would cross the floor.
+     const distance=Math.min(72,span/(2*Math.tan(camera.fov*Math.PI/360)))*(1-.48*focus);
+     camera.position.set(x,y-distance,z+distance*.16);
+     camera.lookAt(x,y,z);
+     return true;
+    }
     let start=0;
     const shot=filmShots.find(candidate=>{
      if(elapsed<candidate.until)return true;
@@ -400,14 +556,14 @@ export function createTideCaveObservation({host,view,context,clearInput,onRead,k
     const [x,y,z]=shot.from.map((value,index)=>T.MathUtils.lerp(value,shot.to[index],drift));
     const [aimX,aimY,aimZ]=shot.aim;
     const portrait=camera.aspect<1;
-    const glance=T.MathUtils.smoothstep(elapsed,3.16,3.75)-T.MathUtils.smoothstep(elapsed,4.46,5.11);
-    camera.position.set(observation.x+x,observation.y+y,observation.z+z-(portrait?17:0));
-    camera.lookAt(observation.x+aimX-9*glance,observation.y+aimY-2*glance,observation.z+aimZ);
+    camera.position.set(observation.x+x,observation.y+y,observation.z+z-(portrait&&elapsed<3.04?17:0));
+    camera.lookAt(observation.x+aimX,observation.y+aimY,observation.z+aimZ);
     return true;
    }
-   const depth=camera.aspect<1?105:81;
-   camera.position.set(observation.x+9,observation.y+49,observation.z-depth);
-   camera.lookAt(observation.x+6,observation.y+15,observation.z);
+   // Center the chart above the controls, also on narrow portrait screens.
+   const depth=Math.max(72,55/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));
+   camera.position.set(observation.x+22,observation.y+35,observation.z-depth);
+   camera.lookAt(observation.x+22,observation.y+12,observation.z);
    return true;
   }
  };
@@ -427,6 +583,7 @@ export function createTideCaveView({surface=()=>{},collider=()=>{},ceiling=()=>{
   // The open section includes the route ahead, not only a pinhole to the actor.
   // No ray casts, transparent overdraw, camera shift or physical roof removal.
   for(const roof of roofs)roof.visible=!inside;
+  if(skyDiagram?.showingCeiling)roofs[roofs.length-1].visible=true;
  }
  // Beveled, flat-topped stones: the walkable octagon is the actual mesh top.
  const vertices=[],indices=[];for(const y of[0,-30])for(const [x,z]of CAVE_TOP)vertices.push(x,y,z);vertices.push(0,0,0,0,-30,0);for(let n=0;n<8;n++){const j=(n+1)%8;indices.push(16,j,n,17,n+8,j+8,n,j,j+8,n,j+8,n+8);}const floatingGeo=new T.BufferGeometry();floatingGeo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));floatingGeo.setIndex(indices);floatingGeo.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap((v,n)=>n%3===0?[v/48+.5,vertices[n+2]/46+.5]:[]),2));floatingGeo.computeVertexNormals();

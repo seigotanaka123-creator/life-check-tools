@@ -1,3 +1,4 @@
+import {driveFactor} from './imasora-construction-travel-input.mjs?v=121cw';
 import {nativeDeckBoxes} from './imasora-construction-native-decks.mjs?v=120ps';
 import {transportArea,transportDigProtection} from './imasora-construction-transport-field.mjs?v=120ov';
 import {nativeDumpPose,nativeDumpLocal,nativeDumpBox,nativeDumpAnchorPoint,boxExtent,boxesOverlap3D} from './imasora-construction-native-dump-pose.mjs?v=120pv';
@@ -100,7 +101,7 @@ export function turnDumpWalker(s,h){idle(s);check(s.mode==='foot','人物の向�
 export function driveDumpWork(s,throttle,steer,dt,{fast=false,contactTurn=false,canMove=()=>true}={}){
  idle(s);check(s.mode==='driving','ドアの前で車に乗ってください。');check(finite(throttle,-1,1)&&finite(steer,-1,1)&&finite(dt,Number.EPSILON,.05),'走行の入力が不正です。');if(!throttle)return s;
  const steering=steer*(s.frame.soil.schema===3?CONSTRUCTION_STEERING_FACTOR:1);
- const slope=nativeDumpSupport(s.frame),up=throttle*Math.tan(slope.pitch??0),load=s.frame.soil.containers.dump.amount/SOIL_CAPACITY.dump,grade=up>0?Math.max(.45,1-up*(1.2+load)):up<0?Math.max(.55,1+up*(1.2+load)):1,speed=(throttle>0?150:88)*(1-load*.3)*(fast?2.5:1);
+ const slope=nativeDumpSupport(s.frame),up=throttle*Math.tan(slope.pitch??0),load=s.frame.soil.containers.dump.amount/SOIL_CAPACITY.dump,grade=up>0?Math.max(.45,1-up*(1.2+load)):up<0?Math.max(.55,1+up*(1.2+load)):1,speed=(throttle>0?150:88)*(1-load*.3)*driveFactor({fast});
  const nominal=throttle*speed*dt,travelFactor=Math.min(grade,ascentTravelFactor(1,Math.sign(nominal)*Math.tan(slope.pitch??0)),quarryAscentFactor(nativeDumpHeightReader(s.frame),s.frame.dump,nominal));
  const length=nominal*travelFactor,n=Math.max(1,Math.ceil(Math.abs(length)/.5));let frame=s.frame,moved=0;
  const checked=dump=>{

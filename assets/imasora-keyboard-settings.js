@@ -288,7 +288,7 @@
    const keys=canonical?defaults:(bindings[action]??[]);
    const slot=b.dataset.directionSlot;
    if(slot!==undefined)return keys[slot]?[keys[slot]]:[];
-   return b.id==='ufoSpaceFireButton'?[...keys,'KeyJ']:keys;
+   return b.id==='ufoSpaceFireButton'&&!b.hasAttribute('data-ufo-turn-on-j')?[...keys,'KeyJ']:keys;
   }
   const direct=explicitKeys(b);
   if(direct.length)return direct;

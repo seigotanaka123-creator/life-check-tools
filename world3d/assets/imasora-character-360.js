@@ -1372,6 +1372,7 @@ function buildGenericMatureCharacter(descriptor, options = {}) {
     z: BODY_DEPTH_OFFSET + profile.handZ
   }, profile.handAttachmentOffsets, "right"), "hand-right");
   model.add(leftHand, rightHand);
+  for(const hand of [leftHand,rightHand])hand.userData.storySideAnchor=hand.position.clone();
 
   let soraDama = null;
   if (profile.hasSoraDama) {
@@ -1574,6 +1575,7 @@ export function buildWhiteMichiRoadSaberRen360(options = {}) {
   const leftHand = makeHand((28 - 58) * SVG_SCALE, (77 - 58) * SVG_SCALE, "left", "hand-left");
   const rightHand = makeHand((88 - 58) * SVG_SCALE, (84 - 58) * SVG_SCALE, "right", "hand-right");
   model.add(leftHand, rightHand);
+  for(const hand of [leftHand,rightHand])hand.userData.storySideAnchor=hand.position.clone();
 
   const makeFoot = (x, z, side, name) => {
     const foot = new THREE.Mesh(new THREE.SphereGeometry(1, 30, 20), materials.foot);
@@ -2023,10 +2025,11 @@ export function storyFootStep(walk,height,side){
 }
 
 const storyPalmPoint=new THREE.Vector3();
+const storySideAnchor=new THREE.Vector3();
 const storyBodyInverse=new THREE.Matrix4();
 
 // Cutscene palms follow the body surface even when pointing or carrying.
-export function keepStoryPalmClose(model,hand){
+export function keepStoryPalmClose(model,hand,sideGrip=false){
   const body=model.userData.body;
   if(!body?.geometry||hand.parent!==body.parent)return;
   const {geometry}=body,positions=geometry.attributes.position;
@@ -2035,10 +2038,29 @@ export function keepStoryPalmClose(model,hand){
   const ringSize=geometry.type==='BufferGeometry'&&(positions.count-2)%72===0?72:0;
   geometry.boundingBox??=new THREE.Box3().setFromBufferAttribute(positions);
   const {min,max}=geometry.boundingBox;
-  const radius=.84*Math.min(hand.scale.x,hand.scale.z)/Math.max(body.scale.x,body.scale.z);
+  const radius=Math.min(hand.scale.x,hand.scale.y,hand.scale.z)/Math.max(body.scale.x,body.scale.y,body.scale.z);
+  const attachment=hand.userData.storySideAnchor;
+  if(!attachment)return;
   body.updateMatrix();
   storyPalmPoint.copy(hand.position).applyMatrix4(storyBodyInverse.copy(body.matrix).invert());
-  const y=THREE.MathUtils.clamp(storyPalmPoint.y,min.y+(max.y-min.y)*.09,max.y-(max.y-min.y)*.09);
+  // Motion is measured from this hand's own authored flank, in body space.
+  // Pointing, pouring and carrying all stay below the face.
+  storySideAnchor.copy(attachment).applyMatrix4(storyBodyInverse);
+  const eye=model.userData.faceFeatures?.[0];
+  const maxHeight=sideGrip?storySideAnchor.y+radius*.96:Math.min(storySideAnchor.y+radius*3.25,eye?eye.position.y-eye.scale.y*.38:max.y);
+  const y=THREE.MathUtils.clamp(storyPalmPoint.y,storySideAnchor.y-radius*(sideGrip ? .75 : 2.5),maxHeight);
+  function flankDirection(cx,cz){
+    const rest=Math.atan2(storySideAnchor.z-cz,storySideAnchor.x-cx);
+    const aim=Math.atan2(storyPalmPoint.z-cz,storyPalmPoint.x-cx);
+    const delta=Math.atan2(Math.sin(aim-rest),Math.cos(aim-rest));
+    const swing=sideGrip ? .20 : .90;
+    const angle=rest+THREE.MathUtils.clamp(delta,-swing,swing);
+    // A wider carry may bring a palm towards the front flank, never across
+    // the chest. Keep left and right on their own side of the torso.
+    const side=Math.sign(storySideAnchor.x-cx);
+    if(Math.cos(angle)*side>=.30)return angle;
+    return Math.atan2(Math.sign(Math.sin(angle))*Math.sqrt(1-.30**2),side*.30);
+  }
   let cx=(min.x+max.x)/2,cz=(min.z+max.z)/2,edge=Infinity;
   if(ringSize){
     const last=positions.count-1;
@@ -2054,8 +2076,7 @@ export function keepStoryPalmClose(model,hand){
     const z=k=>THREE.MathUtils.lerp(positions.getZ(index(upper,k)),positions.getZ(index(lower,k)),blend);
     cx=(x(ringSize/4)+x(ringSize*3/4))/2;
     cz=(z(0)+z(ringSize/2))/2;
-    const dx=storyPalmPoint.x-cx,dz=storyPalmPoint.z-cz,length=Math.hypot(dx,dz);
-    if(length<=.0001)return;
+    const angle=flankDirection(cx,cz),dx=Math.cos(angle),dz=Math.sin(angle);
     let ax=x(ringSize-1)-cx,az=z(ringSize-1)-cz;
     for(let k=0;k<ringSize;k++){
       const bx=x(k)-cx,bz=z(k)-cz,ex=bx-ax,ez=bz-az;
@@ -2063,19 +2084,21 @@ export function keepStoryPalmClose(model,hand){
       if(Math.abs(determinant)>.00001){
         const fraction=(ax*dz-az*dx)/determinant;
         const distance=(ax*ez-az*ex)/determinant;
-        if(fraction>=0&&fraction<=1&&distance>=0)edge=Math.min(edge,distance*length);
+        if(fraction>=0&&fraction<=1&&distance>=0)edge=Math.min(edge,distance);
       }
       ax=bx;az=bz;
     }
   }else{
     const dy=(2*y-max.y-min.y)/(max.y-min.y);
     const rx=(max.x-min.x)/2,rz=(max.z-min.z)/2;
-    const direction=Math.atan2(storyPalmPoint.x-cx,storyPalmPoint.z-cz);
+    const direction=Math.PI/2-flankDirection(cx,cz);
     edge=Math.sqrt(Math.max(0,1-dy*dy))/Math.hypot(Math.sin(direction)/rx,Math.cos(direction)/rz);
   }
-  const dx=storyPalmPoint.x-cx,dz=storyPalmPoint.z-cz;
-  const scale=Math.min(1,(edge+radius)/Math.max(.0001,Math.hypot(dx,dz)));
-  storyPalmPoint.set(cx+dx*scale,y,cz+dz*scale).applyMatrix4(body.matrix);
+  if(!Number.isFinite(edge))return;
+  const angle=flankDirection(cx,cz);
+  const wanted=Math.hypot(storyPalmPoint.x-cx,storyPalmPoint.z-cz);
+  const distance=sideGrip?edge+.38*radius:THREE.MathUtils.clamp(wanted,Math.max(0,edge-.65*radius),edge+.84*radius);
+  storyPalmPoint.set(cx+Math.cos(angle)*distance,y,cz+Math.sin(angle)*distance).applyMatrix4(body.matrix);
   hand.position.copy(storyPalmPoint);
 }
 

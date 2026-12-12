@@ -1,3 +1,4 @@
+import {driveFactor} from './imasora-construction-travel-input.mjs?v=121cw';
 import {nativeDeckBoxes} from './imasora-construction-native-decks.mjs?v=120ps';
 import {excavatorGroundFrame} from './imasora-construction-native-excavator-ground.mjs?v=120pv';
 import {shovelExcavatorBody,shovelMachineState,shovelSoilContactCandidates,shovelDumpBody,shovelMachines,shovelNearbySoil} from './imasora-construction-shovel-work.mjs?v=120pv';
@@ -44,7 +45,7 @@ export function driveTransportExcavator(work,throttle,steer,dt,{fast=false,conta
  if(!finite(throttle,-1,1)||!finite(steer,-1,1)||!finite(dt,Number.EPSILON,.05)||typeof fast!=='boolean')throw Error('走行の入力を確認してください。');
  if(!throttle&&!steer)return work;
  const steering=steer*(throttle?.84*CONSTRUCTION_STEERING_FACTOR:.89);
- let length=throttle*(throttle>0?140:86)*(fast?2.5:1)*dt;
+ let length=throttle*(throttle>0?140:86)*driveFactor({fast})*dt;
  if(length){
   const {frame}=work;
   let fitted=1;

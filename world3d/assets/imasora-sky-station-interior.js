@@ -4,7 +4,7 @@ import {positionCoastCrewCharacter} from './imasora-coast-crew-character.mjs?v=1
 import {createDriftingCloudTexture} from './imasora-sky-map-atmosphere.mjs?v=121jo';
 import {createStoryFootPlacement,keepStoryPalmClose,keepStoryPalmsClose,storyWalk} from './imasora-character-360.js?v=121mv-story-palms';
 
-import {WATER_SOURCE_SITE,createRainWaterTagCanvas} from './imasora-coast-tide-cave-view.mjs?v=121ne2-water-label';
+import {WATER_SOURCE_SITE,createRainWaterTagCanvas} from './imasora-coast-tide-cave-view.mjs?v=121zg-site';
 
 const placeStoryFeet=createStoryFootPlacement(THREE);
 
@@ -335,14 +335,16 @@ export const SKY_RESCUE_EXIT=Object.freeze([86,0,-28]);
 export const SKY_RESCUE_EXIT_HEADING=Math.PI;
 export const SKY_RESCUE_SECONDS=79;
 const skyRescueDialogue=[
- [10.9,12.8,'バルティア「……ごめんね」'],
- [17.0,22.2,'運転士「セハルネは、空駅の裏の足場に入った。あの雲が空駅にかかったら、帰りの足場が持たない」'],
+ [7.25,10.05,'セハルネ「家のタンクのこと、私が話した晩から？」'],
+ [11.28,14.48,'セハルネ「街で、待ってるって」'],
+ [17.0,22.2,'運転士「バルティアはまだ点検から戻ってない。セハルネも、あの道へ入った」'],
  [22.7,24.7,'住民「迎えに行けないの？」'],
  [25.0,29.3,'運転士「捜しに来た人には駅で待つように伝えてくれって。……そう言って行った」'],
- [31.9,33.8,'子「……帰ってきて」'],
- [36.0,37.3,'バルティア「ごめんね……」'],
- [37.45,38.4,'セハルネ「バルティア！」'],
- [44.4,47.6,'バルティア「……駅へ戻る通路だ。あの壁の中にある」'],
+ [31.9,34.5,'子「二人とも……帰ってきて」'],
+ [35.5,36.9,'バルティア「上にいて！」'],
+ [37.02,39.48,'セハルネ「バルティアーーーッ！」'],
+ [47.75,50.5,'バルティア「駅へ戻る通路だ。あの壁の中にある」'],
+ [53.95,55.45,'バルティア「ここにいる」'],
  [73.7,77.2,'運転士「二人とも無事だよ。空駅に戻った」'],
 ];
 export function skyRescueFrame(seconds){
@@ -480,20 +482,60 @@ export function addSkyStationInspectionWorks(station){
  water.position.set(112,-88,-540);water.rotation.x=-Math.PI/2;water.userData.nonCollidable=true;far.add(water);
  const cape=new THREE.Shape();
  cape.moveTo(-310,-480);cape.lineTo(476,-450);cape.lineTo(437,-290);cape.lineTo(300,-263);
- cape.quadraticCurveTo(246,-310,181,-267);cape.quadraticCurveTo(134,-232,84,-243);
- cape.quadraticCurveTo(32,-254,-18,-204);cape.quadraticCurveTo(-103,-225,-310,-168);cape.closePath();
+ // Leave open sea at the light, and connect the landward end to the headland.
+ cape.quadraticCurveTo(218,-334,128,-317);cape.quadraticCurveTo(50,-314,53,-251);
+ cape.lineTo(54,-239);cape.lineTo(153,-237);cape.quadraticCurveTo(194,-207,146,-193);
+ cape.quadraticCurveTo(89,-181,30,-195);cape.lineTo(-18,-204);
+ cape.quadraticCurveTo(-103,-225,-310,-168);cape.closePath();
  const land=new THREE.Mesh(new THREE.ShapeGeometry(cape,26),standard(0x6b806c,{roughness:1,side:THREE.DoubleSide}));
  land.rotation.x=Math.PI/2;land.position.y=-86.8;land.userData.nonCollidable=true;far.add(land);
  const shelf=(name,[x,z,w,d],y,h,ink)=>box(far,name,x,y,z,w,h,d,ink,'visual');
  const [basinX,basinZ,basinWidth,basinDepth]=WATER_SOURCE_SITE.basin;
  shelf('catchment-terrace',WATER_SOURCE_SITE.terrace,-88.13,2.98,standard(0x9d947b,{roughness:1}));
- shelf('harbour-breakwater',WATER_SOURCE_SITE.breakwater,-85.5,1.2,stone);
- shelf('catchment-stone-sill',[basinX,basinZ,basinWidth+3,basinDepth+3],-86.4,2,stone);
- shelf('catchment-water',WATER_SOURCE_SITE.basin,-85.37,.06,basin);
- box(far,'catchment-service-wall',125,-84.5,-226,4.5,4,6.8,stone,'visual');
- box(far,'catchment-service-roof',125,-82.1,-226,5.6,.8,7.9,iron,'visual');
- shelf('catchment-collector',WATER_SOURCE_SITE.collector,-86.39,.52,basin);
- WATER_SOURCE_SITE.channels.forEach((channel,i)=>shelf('harbour-channel-'+(i+1),channel,-86.39,.52,basin));
+ // The same bend seen on the cave ceiling and water label. One solid
+ // mitered top rather than two intersecting coplanar slabs at the turn.
+ const [foot,elbow,tip]=WATER_SOURCE_SITE.mole,half=WATER_SOURCE_SITE.moleWidth/2;
+ const dx=tip[0]-elbow[0],dz=tip[1]-elbow[1],length=Math.hypot(dx,dz);
+ const nx=-dz/length,nz=dx/length,join=nx/(1+nz);
+ const bankSide=k=>[
+  [foot[0],-foot[1]-k],
+  [elbow[0]+join*k,-elbow[1]-k],
+  [tip[0]+nx*k,-tip[1]-nz*k],
+ ];
+ const bankPoints=[...bankSide(half),...bankSide(-half).reverse()];
+ const wall=new THREE.Shape(bankPoints.map(([x,y])=>new THREE.Vector2(x,y)));
+ const mole=new THREE.Mesh(new THREE.ExtrudeGeometry(wall,{depth:3.6,bevelEnabled:false}),stone);
+ mole.name='harbour-breakwater';mole.rotation.x=-Math.PI/2;mole.position.y=-88.5;
+ mole.userData.nonCollidable=true;mole.receiveShadow=true;far.add(mole);
+ const red=standard(0xb34131);
+ box(far,'harbour-beacon',tip[0],-82.9,tip[1],1.7,4,1.7,red,'visual');
+ box(far,'harbour-beacon-light',tip[0],-80.55,tip[1],1.98,.7,1.98,standard(0xffca6d,{emissive:0xd46f22}),'visual');
+ // Stone banks surround the water. Keep the outlet open and the four
+ // reflective surfaces continuous with the header channel on the drawing.
+ const edge=(x,z,w,d)=>shelf('catchment-bank',[x,z,w,d],-86.16,1.24,stone);
+ const [cx,cz,cw,cd]=WATER_SOURCE_SITE.collector;
+ edge(basinX,basinZ-basinDepth/2-.68,basinWidth+2.6,1.36);
+ for(const side of [-1,1]){
+  edge(basinX+side*(basinWidth/2+.65),basinZ,1.3,basinDepth);
+  edge(cx+side*(cw+basinWidth)/4,cz-cd/2-.49,(cw-basinWidth)/2,.98);
+  edge(cx+side*(cw/2+.45),cz,.9,cd+1.8);
+ }
+ shelf('catchment-water',[basinX,basinZ-.2,basinWidth,basinDepth-.4],-86,.42,basin);
+ box(far,'catchment-service-wall',126,-84.64,-226,4.5,4,6.8,stone,'visual');
+ box(far,'catchment-service-roof',126,-82.24,-226,5.6,.8,7.9,iron,'visual');
+ shelf('catchment-collector',WATER_SOURCE_SITE.collector,-86,.42,basin);
+ const reflectedWater=standard(0x65999d,{roughness:.19,emissive:0x69efff,emissiveIntensity:0});
+ let left=cx-cw/2;
+ WATER_SOURCE_SITE.channels.forEach(([x,z,w,d],i)=>{
+  const head=cz+cd/2,end=z+d/2;
+  const right=x-w/2;
+  edge((left+right)/2,head+.43,right-left,.86);
+  left=x+w/2;
+  for(const side of [-1,1])edge(x+side*(w/2+.43),(head+.86+end)/2,.86,end-head-.86);
+  shelf('harbour-channel-'+(i+1),[x,(head+end)/2,w,end-head],-86,.42,reflectedWater);
+  edge(x,end+.32,w,.64);
+ });
+ edge((left+cx+cw/2)/2,cz+cd/2+.43,cx+cw/2-left,.86);
  const bank=new THREE.Group();bank.visible=false;root.add(bank);
  bank.name='点検路を通る雨雲';
  let cloudTexture=null;
@@ -533,6 +575,8 @@ export function addSkyStationInspectionWorks(station){
   const storm=filming&&t>=34.7&&t<52.8;
   const coastShot=filming&&t>=8.16&&t<10.12;
   far.visible=coastShot;
+  // The four channels catch the light only after the air current turns.
+  reflectedWater.emissiveIntensity=coastShot?1.18*smooth(8.41,8.93,t)*(1-.32*smooth(9.48,10.12,t)):0;
   bank.visible=filming&&(t<14.7||storm);
   const turn=filming?smooth(7.1,8.6,t):0;
   for(const [i,cloud] of clouds.entries()){
@@ -644,6 +688,30 @@ function walkPose(cast,track,time,reduced,deckHeight,passageClearance=0){
  return p;
 }
 
+// Keep the bend, red light and all four mouths in the shot together. Fit
+// against the camera's actual aspect, including portrait and split screen.
+export function frameCoastalCatchment(eye,aim,filmCamera,pan){
+ const {mole,channels}=WATER_SOURCE_SITE;
+ const [start,,tip]=mole;
+ aim.set((start[0]+tip[0])*.5,-85,-231-3*pan);
+ const back=new THREE.Vector3(33-6*pan,125,76-5*pan).normalize();
+ const right=new THREE.Vector3().crossVectors(filmCamera.up,back).normalize();
+ const up=new THREE.Vector3().crossVectors(back,right);
+ const vSlope=Math.tan(filmCamera.fov*Math.PI/360),hSlope=vSlope*filmCamera.aspect;
+ let distance=0;
+ const point=new THREE.Vector3();
+ const include=(x,y,z)=>{
+  point.set(x,y,z).sub(aim);
+  const margin=Math.max(Math.abs(point.dot(right))/(hSlope*.83),Math.abs(point.dot(up))/(vSlope*.72));
+  distance=Math.max(distance,point.dot(back)+margin);
+ };
+ for(const [x,z] of mole)include(x,-84.9,z);
+ include(tip[0],-80,tip[1]);
+ for(const [x,z,w,d] of channels){include(x+w/2,-86,z+d/2);include(x-w/2,-86,z+d/2)}
+ // Reserve headroom for the rest of the shore on wide screens.
+ eye.copy(aim).addScaledVector(back,Math.max(119,distance));
+}
+
 export function createSkyRescuePlayback(station,{start,heading,makeModel,disposeModel,heroId,baltiaId,guideExit,reduced=false}){
  const stage=station.userData.rainInspection;
  const castRoot=new THREE.Group();castRoot.name='sky-rescue-cast';station.add(castRoot);
@@ -689,8 +757,8 @@ export function createSkyRescuePlayback(station,{start,heading,makeModel,dispose
   [5.25,[113,29,-31],[139,12,-66]],[6.02,[169,20,-102],[153,9.8,-70]],
   [8.15,[169,19,-97],[152,9.7,-70]],
   [10.12,[173,18,-92],[148,12,-71]],[14.7,[159,21,-88],[135,13,-74]],
-  [34.8,[143,26,-36],[130,14,-58]],[36.2,[146,25,-44],[135,12,-66]],
-  [37.45,[149,25,-62],[135,12,-72]],[39,[159,21,-57],[140,9.6,-80]],
+[34.8,[161,29,-79],[137,14,-69]],[36.2,[157,24,-79],[135,14.5,-66]],
+  [37.45,[155,23,-79],[135,14.1,-67]],[39.48,[159,21,-62],[140,10,-80]],
   [43.95,[159,19,-57],[137,9,-78]],[47.7,[125,21,-48],[115,8,-74]],
   [55.9,[111,19,-51],[95,6,-74]],[57.1,[70,11.5,-51],[64,5,-73]],
   [64.16,[83,11,-16],[64,4.5,-28]],
@@ -726,14 +794,23 @@ export function createSkyRescuePlayback(station,{start,heading,makeModel,dispose
   const baltiaDeck=(s,x,y)=>s>=49.7&&s<=57.54?lower(x,y):y;
   const tuck=smooth(59.0,60.05,t)*(1-smooth(64.4,65.45,t));
   const hp=walkPose(hero,h,t,reduced,heroDeck),bp=walkPose(baltia,b,t,reduced,baltiaDeck,tuck);
+  baltia.model.rotation.x+=.095*(smooth(10.08,10.46,t)-smooth(10.46,10.92,t));
   stage.userData.pose(t);
   if(diverterLock){
    const nearFace=Math.sign(diverterLock.worldToLocal(baltia.actor.getWorldPosition(aim)).z);
    reachForLatch(diverterLock,smooth(5.98,6.39,t)*(1-smooth(7.93,8.32,t)),nearFace*1.24);
   }
   reachForLatch(insideLatch,smooth(61.26,61.57,t)*(1-smooth(61.98,62.24,t)),.85);
-  const shout=smooth(37.4,37.57,t)*(1-smooth(38.15,38.43,t));
-  if(hero.mouth){hero.mouth.visible=shout>.02;hero.mouth.scale.set(2.1+shout*.4,.33+shout*2,.62);}
+  // Catch the breath at the lip, open on the name, then hold the final vowel through the descent.
+  const inhale=smooth(36.78,36.98,t)*(1-smooth(37.02,37.12,t));
+  const call=smooth(37.02,37.18,t)*(1-smooth(39.21,39.48,t));
+  const vowel=call*(.55+.45*smooth(37.47,37.75,t));
+  const speaks=frame.line.startsWith('セハルネ');
+  if(hero.mouth){
+   hero.mouth.visible=inhale>.02||speaks;
+   const syllable=speaks&&!call?(reduced?.36:.35+.13*Math.sin(t*13)):0;
+   hero.mouth.scale.set(2.05+.44*call,.33+.42*inhale+2.42*vowel+syllable,.62);
+  }
   const speaking=frame.line.startsWith('バルティア');
   if(baltia.mouth){
    baltia.mouth.visible=speaking;
@@ -742,15 +819,22 @@ export function createSkyRescuePlayback(station,{start,heading,makeModel,dispose
   // Palms stay on their respective bodies. The small shared displacement
   // after the grab carries the contact through the slide.
   const touch=smooth(39.25,40.5,t)*(1-smooth(41.7,43,t));
-  if(hero.hands[1])hero.hands[1].mesh.position.y+=touch*1.7;
-  if(baltia.hands[0])baltia.hands[0].mesh.position.y+=touch*1.2;
+  if(touch>0 && hero.hands[1]){
+   const palm=hero.hands[1].mesh;
+   palm.position.y+=touch*1.7;
+   keepStoryPalmClose(hero.model,palm);
+  }
+  if(touch>0 && baltia.hands[0]){
+   const palm=baltia.hands[0].mesh;
+   palm.position.y+=touch*1.2;
+   keepStoryPalmClose(baltia.model,palm);
+  }
   let i=lens.findIndex(row=>row[0]>t);if(i<0)i=lens.length-1;i=Math.max(1,i);
   const [a,z]=[lens[i-1],lens[i]],u=smooth(a[0],z[0],t);
   eye.fromArray(a[1]).lerp(v(...z[1]),u);aim.fromArray(a[2]).lerp(v(...z[2]),u);
   if(t>=8.16&&t<10.12){
    const pan=smooth(8.16,10.12,t);
-   eye.set(168,38+2*pan,-122-6*pan);
-   aim.set(113,-43-5*pan,-223-12*pan);
+   frameCoastalCatchment(eye,aim,filmCamera,pan);
   }
   if(t>=57.85&&t<61.32){
    const follow=smooth(57.85,61.32,t);
@@ -765,7 +849,7 @@ export function createSkyRescuePlayback(station,{start,heading,makeModel,dispose
    filmCamera.fov=Math.max(filmCamera.fov,52);
    filmCamera.updateProjectionMatrix();
   }
-  if(filmCamera.aspect<1.0)eye.lerp(aim,-.42*(1-filmCamera.aspect));
+  if(filmCamera.aspect<1.0&&(t<8.16||t>=10.12))eye.lerp(aim,-.42*(1-filmCamera.aspect));
   filmCamera.position.copy(station.localToWorld(eye));filmCamera.lookAt(station.localToWorld(aim));
   return {...frame,hero:hp,baltia:bp};
  }
@@ -1514,9 +1598,9 @@ export function createSkyWorksBriefing(station,{makeModel,disposeModel,heroId,ba
   row(19.05,guide,faceVisitor,.045),row(23.35,guide,faceVisitor,.09),row(duration,guide,guideHeading)];
  const lines=[
   [5.0,10.72,baltia,'バルティア「山道の手前で水が分かれてたんだ。ここをつなぎ直せば、沢の水を集落に送れる」'],
-  [11.22,13.35,hero,'セハルネ「ここなら、一人で直せる」'],
-  [14.22,18.35,baltia,'バルティア「……両親の家まで水が届くか、確かめてきてくれる？」'],
-  [19.15,23.03,hero,'セハルネ「うん。帰ったら、雨雲を街のほうへ戻そう」'],
+  [11.05,14.12,hero,'セハルネ「次の雨に、工事が間に合わなかったら？」'],
+  [14.26,19.18,baltia,'バルティア「それでも雨は街に戻すよ。家に運ぶ分は、みんなに頼む」'],
+  [19.45,23.45,hero,'セハルネ「上流と下流の二つ、私が作る。家まで水が届くところも見てくる」'],
  ];
  const diagram=new THREE.Group();diagram.name='旧資料室から持ち帰った水路の図';root.add(diagram);
  const cover=new THREE.MeshStandardMaterial({color:0x826144,roughness:.96});
@@ -1752,12 +1836,11 @@ function applyPose(character, from, to, placement, turning, tucking, lift = plac
 }
 
 export function createSkyStationActivities({button, label, guide, canvas, station, camera, character, state,
-  allowed, clearInput, walk, isClear, ticketPreview=null, notify=()=>{},
+  allowed, clearInput, walk, isClear, ticketPreview=null, notify=()=>{}, prepareGateSound=()=>{}, onTicketAccepted=()=>{}, onGateOpening=()=>{},
   trainAvailable=()=>false, boardTrain=()=>{}}) {
   const trainActivity = {kind:'train'};
   let owner = null, options = [], rest = null, pointer = null, sights = null;
   let ticket = null, noticeTime = 0, offeredActivity = null;
-  const readerTone = createStationReaderTone();
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function reset() {
     sights?.dispose();
@@ -1778,7 +1861,7 @@ export function createSkyStationActivities({button, label, guide, canvas, statio
       reset();
       owner = current;
       options = readSkyStationActivities(current);
-      if (current) sights = createStationSightGags(current);
+      if (current) {sights = createStationSightGags(current,onGateOpening);prepareGateSound();}
     }
     return allowed() ? nearbySkyStationActivity(options, state.position, state.groundY, state.heading) : null;
   }
@@ -1822,7 +1905,7 @@ export function createSkyStationActivities({button, label, guide, canvas, statio
       ticket = null;
       if (ticketPreview) ticketPreview.hidden = true;
       sights.puff(activity.z);
-      readerTone();
+      onTicketAccepted();
       return true;
     }
     const actor = character();
@@ -1965,7 +2048,7 @@ export function skyStationTicket(date=new Date()){
   return {phase,...STATION_TICKET_ART[phase]};
 }
 
-function createStationSightGags(station){
+function createStationSightGags(station,onGateOpening){
   const root=new THREE.Group();
   root.name='sky-station-small-sights';
   station.add(root);
@@ -2111,6 +2194,8 @@ function createStationSightGags(station){
           const exiting=offset<-3&&offset>-17&&across<10;
           if(g.openBy>0)g.openBy=Math.max(0,g.openBy-dt);
           const opening=g.openBy>0||exiting||g.phase>.88&&inside;
+          if(opening&&!g.wasOpening&&g.phase<.99)onGateOpening();
+          g.wasOpening=opening;
           if(!opening&&!g.phase)continue;
           g.phase=THREE.MathUtils.clamp(g.phase+dt*(opening?2.7:-2),0,1);
           for(const leaf of g.leaves){leaf.scale.z=Math.max(.001,1-ease(0,1,g.phase));leaf.visible=g.phase<1;}
@@ -2136,33 +2221,6 @@ function createStationSightGags(station){
       updateBird(dt,actor,seated);
     },
     dispose(){root.removeFromParent();dispose.forEach(resource=>resource.dispose());},
-  };
-}
-
-function createStationReaderTone(){
-  let audio=null;
-  return ()=>{
-    let volume=1;
-    try {
-      const config=JSON.parse(localStorage.getItem('lifeQuestWalkV1')||'{}');
-      volume=Number(config.soundVolumes?.sfx??1);
-    } catch {}
-    if(!(volume>0)||!globalThis.AudioContext)return;
-    try{
-      audio??=new AudioContext();
-      const play=()=>{
-        const now=audio.currentTime,gain=audio.createGain(),tone=audio.createOscillator();
-        tone.frequency.setValueAtTime(970,now);
-        tone.frequency.setValueAtTime(1150,now+.044);
-        gain.gain.setValueAtTime(0,now);
-        gain.gain.linearRampToValueAtTime(Math.min(volume,5)*.035,now+.013);
-        gain.gain.exponentialRampToValueAtTime(.0001,now+.15);
-        tone.connect(gain);gain.connect(audio.destination); tone.onended=()=>{tone.disconnect();gain.disconnect();};
-        tone.start(now);tone.stop(now+.16);
-      };
-      if(audio.state==='running')play();
-      else audio.resume().then(play,()=>{});
-    }catch {}
   };
 }
 

@@ -1,0 +1,63 @@
+.space-readouts,.space-notifications{display:contents}
+.space-guide{display:none}
+body:not([data-ufo-world-map="sky"]) .station-walk-preview{display:none}
+body[data-ufo-world-map="space"] .space-readouts{
+  position:absolute;inset:12px max(108px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
+  z-index:7;display:grid;grid-template-columns:minmax(170px,232px) minmax(0,1fr) minmax(150px,224px);
+  grid-template-areas:"flight message energy";align-items:start;gap:10px;pointer-events:none;
+}
+body[data-ufo-world-map="space"] .space-readouts :is(#ufoSpaceCombat,#ufoSpaceLife,#ufoForwardScrollRewardFeed,#toast){
+  position:static;inset:auto;width:100%;max-width:none;min-width:0;box-sizing:border-box;margin:0;transform:none;
+}
+body[data-ufo-world-map="space"] #ufoSpaceCombat{grid-area:flight;pointer-events:auto}
+body[data-ufo-world-map="space"] #ufoSpaceLife{grid-area:energy;pointer-events:auto}
+body[data-ufo-world-map="space"] .space-notifications{grid-area:message;display:grid;align-content:start;gap:6px;justify-items:center}
+body[data-ufo-world-map="space"] .space-readouts #toast:not(.is-visible){display:none}
+body[data-ufo-world-map="space"] .space-readouts #ufoForwardScrollRewardFeed{justify-items:center}
+body[data-ufo-world-map="space"] #viewport>#walkDashButton.ufo-dash{
+  left:auto!important;top:auto!important;right:max(10px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;
+  width:82px;height:auto;min-height:58px;gap:1px;padding:5px 7px;border:1px solid #8ae7ef;border-radius:19px 8px;
+  color:#e8ffff!important;background:linear-gradient(155deg,#245474,#11364b 54%,#142738)!important;
+  border-color:#8ae7ef!important;border-radius:19px 8px!important;
+  box-shadow:inset 0 2px 2px #affaff66,inset 0 -3px #091b2c,0 2px 8px #020d20a6!important;
+}
+body[data-ufo-world-map="space"] #walkDashButton.ufo-dash>span:first-child{
+  font-size:0!important;line-height:0!important;width:30px;height:14px;display:block!important;
+  background:linear-gradient(90deg,#ffbd53,#dcffff 62%,#62eeff);
+  clip-path:polygon(0 30%,55% 38%,60% 0,100% 50%,60% 100%,55% 62%,4% 78%,22% 52%);
+}
+body[data-ufo-world-map="space"] #viewport>#walkDashButton.ufo-dash[aria-pressed="true"]{background:linear-gradient(135deg,#17647a,#1f8496)!important;box-shadow:inset 0 0 13px #99ffff99!important}
+body[data-ufo-world-map="space"]:is([data-ufo-forward-scroll="launch"],[data-ufo-forward-scroll="mars-descent"],[data-ufo-forward-scroll="mars-arrival-development"]) #viewport>#walkDashButton.ufo-dash{display:none!important;visibility:hidden!important}
+body[data-ufo-world-map="space"] #ufoFlightControls{right:100px;width:auto}
+body[data-ufo-world-map="space"] #viewport .world-camera-controls.camera-distance-control{
+  inset:auto auto max(100px,calc(92px + env(safe-area-inset-bottom))) max(10px,env(safe-area-inset-left))!important;
+  transform:none!important;display:flex;flex-flow:row wrap;gap:4px;max-width:calc(100% - 20px);
+}
+body[data-ufo-world-map="space"] #viewport .world-camera-controls button{min-height:38px;padding:3px 8px}
+body[data-ufo-world-map="space"] #cameraReticle{visibility:hidden}
+body[data-ufo-world-map="space"]:is([data-ufo-forward-scroll="launch"],[data-ufo-forward-scroll="mars-descent"],[data-ufo-forward-scroll="mars-arrival-development"])
+  #viewport :is(.world-camera-controls,#walkDashButton,#ufoFlightControls,.world-direction-guide,#touchPad,#ufoSpaceCombat,#ufoSpaceLife,#ufoSpaceReticle,.space-notifications){display:none!important}
+@media(max-width:1030px),(max-height:570px){
+  body[data-ufo-world-map="space"] .space-readouts{gap:5px;grid-template-columns:minmax(200px,1.2fr) minmax(0,1.3fr) minmax(112px,.75fr);right:88px;top:8px}
+  body[data-ufo-world-map="space"] .space-readouts :is(#ufoSpaceLifeNote,#ufoSpaceCombatNote){display:none}
+  body[data-ufo-world-map="space"] .space-guide{display:block;margin-top:3px;font-size:12px;color:#cdf5ff}
+  .space-guide summary{cursor:pointer;min-height:24px;padding:4px 0}
+  .space-guide p{margin:4px 0;white-space:pre-line;line-height:1.45;max-height:16vh;overflow:auto}
+  body[data-ufo-world-map="space"] #ufoSpaceCombat{padding:7px 9px}
+  body[data-ufo-world-map="space"] #ufoSpaceLife{padding:8px 10px}
+  body[data-ufo-world-map="space"] .space-readouts #toast{font-size:11px;padding:6px 8px;line-height:1.4}
+}
+@media(max-width:600px){
+  body[data-ufo-world-map="space"] .space-readouts{inset:8px 8px auto;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"flight energy" "message message";padding-top:49px}
+  body[data-ufo-world-map="space"] .space-notifications{width:100%;max-height:18vh;overflow:auto}
+  body[data-ufo-world-map="space"] #viewport .world-camera-controls.camera-distance-control{bottom:96px!important}
+  body[data-ufo-world-map="space"] #ufoFlightControls{right:85px}
+  body[data-ufo-world-map="space"] #viewport>#walkDashButton.ufo-dash{width:67px;min-height:54px}
+}
+@media(max-height:520px){
+  body[data-ufo-world-map="space"] .space-readouts{left:8px;gap:6px}
+  body[data-ufo-world-map="space"] #viewport .world-camera-controls.camera-distance-control{bottom:81px!important}
+  body[data-ufo-world-map="space"] #ufoSpaceCombat :is(.ufo-space-combat-heading,.ufo-space-combat-stats){margin:0}
+  body[data-ufo-world-map="space"] #ufoSpaceCombat #ufoSpaceFireButton{min-height:32px;margin-top:4px}
+  body[data-ufo-world-map="space"] .space-notifications{max-height:35vh;overflow:auto}
+}
